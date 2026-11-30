@@ -6,7 +6,7 @@ import { sendLoggedEmail } from '../../shared/messageLog.ts';
 // Every customer read and write goes through here: other people's bookings are masked,
 // rules and credits are checked on the server, and double bookings are rejected.
 
-const ACTIVE = ['confirmed', 'pending_approval'];
+const ACTIVE = ['confirmed', 'pending_approval', 'awaiting_payment'];
 const DEFAULT_RULES = {
   edit_cutoff_value: 1, edit_cutoff_unit: 'hours', hours_from: '07:00', hours_to: '21:00',
   max_consecutive_hours: 4, max_advance_days: 30, min_lead_minutes: 0, slot_minutes: 30,
@@ -141,6 +141,12 @@ const bookingCredits = (space, account, start, end) => {
   return space.booking_unit === 'day' ? rate : round2(((toMin(end) - toMin(start)) / 60) * rate);
 };
 
+// Amount before VAT for a booking that is not paid with credits. Internal staff bookings carry no amount.
+const bookingAmount = (space, account, credits, start, end) => {
+  if (!account || credits > 0 || !(space.price > 0)) return 0;
+  return space.booking_unit === 'day' ? space.price : round2(((toMin(end) - toMin(start)) / 60) * space.price);
+};
+
 const pub = (b) => ({
   id: b.id, booking_number: b.booking_number, space_id: b.space_id, space_name: b.space_name, date: b.date, start: b.start, end: b.end,
   unit: b.unit, title: b.title || '', notes: b.notes || '', attendees: b.attendees || null, credits: b.credits || 0,
@@ -180,6 +186,22 @@ function emailBooker(base44, template, key, rows, variables) {
       ...variables,
     },
   }).catch((e) => console.error('booking email failed', e.message)));
+}
+
+// Tells the manager address from the settings that a booking waits for approval.
+async function alertStaff(base44, b) {
+  const rules = (await base44.asServiceRole.entities.BookingRules.filter({ key: 'default' }, { limit: 1 })).items[0];
+  if (!rules?.notify_email) return;
+  await sendLoggedEmail(base44, {
+    source: 'bookings', key: 'booking_pending_staff', recipientType: 'manager', to: rules.notify_email,
+    template_name: 'BookingStaffAlert', category: 'transactional',
+    variables: {
+      customer: b.account_name || b.user_name || '', space_name: b.space_name, booking_number: b.booking_number,
+      when: `יום ${DAY_NAMES[weekday(b.date)]}, ${dayMonth(b.date)}.${b.date.slice(0, 4)}`,
+      hours: b.unit === 'day' ? 'יום שלם' : `${b.start}–${b.end}`,
+      cta_url: 'https://service.workies.co.il/room-booking/manage',
+    },
+  });
 }
 
 export default async function (req) {
@@ -306,7 +328,7 @@ export default async function (req) {
         space_id: space.id, space_name: space.name, unit: space.booking_unit, attendees,
         title: String(body.title || '').trim().slice(0, 120), notes: String(body.notes || '').trim().slice(0, 1000),
         user_id: user.id, user_name: user.full_name, user_email: user.email,
-        account_id: account?.id, account_name: account?.name, credits,
+        account_id: account?.id, account_name: account?.name, credits, amount: bookingAmount(space, account, credits, start, end),
         payment_method: credits > 0 ? 'credits' : account ? 'invoice' : 'staff',
         status, source: staff ? 'staff' : 'portal', series_id: seriesId, series_count: seriesId ? plan.length : undefined,
         log: [{ at: new Date().toISOString(), by: user.full_name || user.email, action: 'ההזמנה נוצרה' }],
@@ -333,10 +355,11 @@ export default async function (req) {
         intro: status === 'confirmed' ? 'החדר שמור עבורך ונכנס ליומן.' : 'הבקשה ממתינה לאישור הצוות. אפשר לעקוב אחרי הסטטוס ברשימת ההזמנות.',
         payment: charged ? creditsText(charged) : account ? 'חשבונית ללקוח' : 'ללא חיוב',
       });
+      if (status === 'pending_approval') waitUntil(alertStaff(base44, kept[0]).catch((e) => console.error('staff alert failed', e.message)));
       return Response.json({ created: kept.map(pub), skipped });
     }
 
-    if (!['update', 'cancel', 'decide'].includes(action)) return fail(400, 'Unknown action');
+    if (!['update', 'cancel', 'decide', 'mark_paid'].includes(action)) return fail(400, 'Unknown action');
     const booking = body.id ? await sr.entities.SpaceBooking.get(body.id).catch(notFound) : null;
     if (!booking) return fail(404, 'ההזמנה לא נמצאה');
     if (!staff && booking.user_id !== user.id) return fail(403, 'Forbidden');
@@ -346,9 +369,29 @@ export default async function (req) {
       if (!staff) return fail(403, 'Forbidden');
       if (booking.status !== 'pending_approval') return fail(409, 'ההזמנה אינה ממתינה לאישור');
       const approve = !!body.approve;
+      const reason = String(body.reason || '').trim().slice(0, 300);
+      // An approved booking with an amount waits for payment, and still holds its slot.
+      const toPay = approve && booking.amount > 0;
       const updated = await sr.entities.SpaceBooking.update(booking.id, {
-        status: approve ? 'confirmed' : 'rejected', decision_reason: String(body.reason || '').slice(0, 300),
-        log: logLine(booking, user, approve ? 'ההזמנה אושרה' : 'ההזמנה נדחתה'),
+        status: !approve ? 'rejected' : toPay ? 'awaiting_payment' : 'confirmed', decision_reason: reason,
+        log: logLine(booking, user, !approve ? `ההזמנה נדחתה${reason ? `: ${reason}` : ''}` : toPay ? 'ההזמנה אושרה וממתינה לתשלום' : 'ההזמנה אושרה'),
+      });
+      emailBooker(base44, 'BookingConfirmed', approve ? 'booking_approved' : 'booking_rejected', [updated], !approve
+        ? { headline: 'הבקשה לא אושרה', intro: `${reason ? `הסיבה: ${reason}. ` : ''}המועד שוחרר ביומן. אפשר לבחור מועד אחר או לפנות לצוות.`, payment: 'ללא חיוב' }
+        : toPay
+          ? { headline: 'הבקשה אושרה', intro: 'המועד שמור עבורך. צוות Workies ייצור קשר להסדרת התשלום.', payment: `₪${booking.amount} + מע״מ` }
+          : { headline: 'ההזמנה אושרה', intro: 'החדר שמור עבורך ונכנס ליומן.', payment: booking.credits ? creditsText(booking.credits) : 'ללא חיוב' });
+      return Response.json({ booking: pub(updated) });
+    }
+
+    if (action === 'mark_paid') {
+      if (!staff) return fail(403, 'Forbidden');
+      if (booking.status !== 'awaiting_payment') return fail(409, 'ההזמנה אינה ממתינה לתשלום');
+      const updated = await sr.entities.SpaceBooking.update(booking.id, {
+        status: 'confirmed', paid_at: new Date().toISOString(), log: logLine(booking, user, 'סומנה כשולמה'),
+      });
+      emailBooker(base44, 'BookingConfirmed', 'booking_paid', [updated], {
+        headline: 'התשלום התקבל', intro: 'ההזמנה אושרה, והחדר שמור עבורך.', payment: `₪${booking.amount} + מע״מ · שולם`,
       });
       return Response.json({ booking: pub(updated) });
     }
@@ -396,9 +439,9 @@ export default async function (req) {
       const used = (await usedByMonth(sr, account.id, date, date, booking.id))[m] || 0;
       if (used + credits > (account.monthly_credits || 0) + 1e-9) return fail(402, 'אין מספיק קרדיטים לשינוי הזה.', { code: 'INSUFFICIENT_CREDITS' });
     }
-    const previous = { space_id: booking.space_id, space_name: booking.space_name, unit: booking.unit, date: booking.date, start: booking.start, end: booking.end, credits: booking.credits, payment_method: booking.payment_method };
+    const previous = { space_id: booking.space_id, space_name: booking.space_name, unit: booking.unit, date: booking.date, start: booking.start, end: booking.end, credits: booking.credits, amount: booking.amount || 0, payment_method: booking.payment_method };
     const updated = await sr.entities.SpaceBooking.update(booking.id, {
-      space_id: space.id, space_name: space.name, unit: space.booking_unit, date, start, end, attendees, credits,
+      space_id: space.id, space_name: space.name, unit: space.booking_unit, date, start, end, attendees, credits, amount: bookingAmount(space, account, credits, start, end),
       payment_method: credits > 0 ? 'credits' : account ? 'invoice' : 'staff',
       title: String(body.title ?? booking.title ?? '').trim().slice(0, 120), notes: String(body.notes ?? booking.notes ?? '').trim().slice(0, 1000),
       log: logLine(booking, user, 'ההזמנה עודכנה'),

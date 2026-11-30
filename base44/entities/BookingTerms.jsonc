@@ -1,0 +1,90 @@
+{
+  "name": "BookingTerms",
+  "type": "object",
+  "properties": {
+    "doc_type": {
+      "type": "string",
+      "enum": [
+        "terms",
+        "cancellation",
+        "privacy",
+        "package_terms"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "gray",
+        "purple"
+      ],
+      "description": "\u05e1\u05d5\u05d2 \u05d4\u05de\u05e1\u05de\u05da"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "version": {
+      "type": "number",
+      "description": "\u05de\u05e1\u05e4\u05e8 \u05d2\u05e8\u05e1\u05d4, \u05e2\u05d5\u05dc\u05d4 \u05d1\u05db\u05dc \u05e9\u05de\u05d9\u05e8\u05d4"
+    },
+    "highlights": {
+      "type": "string",
+      "maxLength": 1500,
+      "description": "\u05e2\u05d9\u05e7\u05e8\u05d9 \u05d4\u05d3\u05d1\u05e8\u05d9\u05dd, \u05e9\u05d5\u05e8\u05d4 \u05dc\u05db\u05dc \u05e2\u05d9\u05e7\u05e8"
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 20000,
+      "description": "\u05d4\u05e0\u05d5\u05e1\u05d7 \u05d4\u05de\u05dc\u05d0"
+    },
+    "requires_consent": {
+      "type": "boolean",
+      "default": true,
+      "description": "\u05e0\u05d3\u05e8\u05e9 \u05d0\u05d9\u05e9\u05d5\u05e8 \u05e9\u05dc \u05d4\u05dc\u05e7\u05d5\u05d7"
+    }
+  },
+  "required": [
+    "doc_type",
+    "version",
+    "body"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
