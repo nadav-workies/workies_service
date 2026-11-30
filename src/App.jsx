@@ -56,10 +56,11 @@ const EventorGame = lazy(() => import('@/pages/EventorGame'));
 const EventorGameHost = lazy(() => import('@/pages/EventorGameHost'));
 const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
 const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
+const BookSpace = lazy(() => import('@/pages/BookSpace'));
 import WorkiesAI from '@/pages/WorkiesAI';
 
 
-const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game'];
+const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book'];
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -146,6 +147,7 @@ const AuthenticatedApp = () => {
       <Route path="/catering-order/:token" element={<CateringOrderPage />} />
       <Route path="/workies-events" element={<WorkiesEvents />} />
       <Route path="/eventor-game" element={<EventorGame />} />
+      <Route path="/book" element={<BookSpace />} />
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
       <Route path="/workies-ai" element={<WorkiesAI />} />
       <Route path="*" element={<PageNotFound />} />

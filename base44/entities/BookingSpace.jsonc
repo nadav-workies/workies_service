@@ -122,6 +122,63 @@
     "is_active": {
       "type": "boolean",
       "default": true
+    },
+    "aio_id": {
+      "type": "string",
+      "description": "\u05de\u05d6\u05d4\u05d4 \u05d4\u05d7\u05dc\u05dc \u05d1-AIO"
+    },
+    "guest_bookable": {
+      "type": "boolean",
+      "default": false,
+      "description": "\u05de\u05d5\u05e6\u05d2 \u05d1\u05d3\u05e3 \u05d4\u05d4\u05d6\u05de\u05e0\u05d4 \u05dc\u05d0\u05d5\u05e8\u05d7\u05d9\u05dd"
+    },
+    "guest_price": {
+      "type": "number",
+      "description": "\u05de\u05d7\u05d9\u05e8 \u05dc\u05d0\u05d5\u05e8\u05d7 \u05dc\u05e4\u05e0\u05d9 \u05de\u05e2\u05f4\u05de"
+    },
+    "pricing_model": {
+      "type": "string",
+      "enum": [
+        "hourly",
+        "daily",
+        "package"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "hourly",
+      "description": "\u05d0\u05d5\u05e4\u05df \u05d4\u05ea\u05de\u05d7\u05d5\u05e8 \u05dc\u05d0\u05d5\u05e8\u05d7\u05d9\u05dd"
+    },
+    "min_minutes": {
+      "type": "number",
+      "default": 60,
+      "description": "\u05de\u05d9\u05e0\u05d9\u05de\u05d5\u05dd \u05d6\u05de\u05df \u05d4\u05d6\u05de\u05e0\u05d4 \u05d1\u05d3\u05e7\u05d5\u05ea"
+    },
+    "buffer_before_min": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05de\u05e8\u05d5\u05d5\u05d7 \u05dc\u05e4\u05e0\u05d9 \u05d4\u05d4\u05d6\u05de\u05e0\u05d4 \u05d1\u05d3\u05e7\u05d5\u05ea"
+    },
+    "buffer_after_min": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05de\u05e8\u05d5\u05d5\u05d7 \u05d0\u05d7\u05e8\u05d9 \u05d4\u05d4\u05d6\u05de\u05e0\u05d4 \u05d1\u05d3\u05e7\u05d5\u05ea"
+    },
+    "income_code": {
+      "type": "string",
+      "maxLength": 10,
+      "description": "\u05e7\u05d5\u05d3 \u05d7\u05e9\u05d1\u05d5\u05df \u05d4\u05db\u05e0\u05e1\u05d4 \u05d1-SAP"
+    },
+    "income_account_name": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "requires_quote": {
+      "type": "boolean",
+      "default": false,
+      "description": "\u05d0\u05d5\u05e8\u05d7\u05d9\u05dd \u05e9\u05d5\u05dc\u05d7\u05d9\u05dd \u05d1\u05e7\u05e9\u05d4 \u05dc\u05d4\u05e6\u05e2\u05ea \u05de\u05d7\u05d9\u05e8"
     }
   },
   "required": [

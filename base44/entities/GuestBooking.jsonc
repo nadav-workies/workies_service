@@ -1,0 +1,290 @@
+{
+  "name": "GuestBooking",
+  "type": "object",
+  "properties": {
+    "booking_number": {
+      "type": "string",
+      "description": "\u05de\u05e1\u05e4\u05e8 \u05d4\u05d6\u05de\u05e0\u05d4, BK-1001 \u05d5\u05de\u05e2\u05dc\u05d4"
+    },
+    "token": {
+      "type": "string",
+      "description": "\u05e7\u05d5\u05d3 \u05d0\u05e7\u05e8\u05d0\u05d9 \u05dc\u05e7\u05d9\u05e9\u05d5\u05e8 \u05d4\u05d0\u05d9\u05e9\u05d9 \u05e9\u05dc \u05d4\u05dc\u05e7\u05d5\u05d7"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "awaiting_payment",
+        "paid_pending_approval",
+        "confirmed",
+        "quote_requested",
+        "quote_sent",
+        "cancelled_refund_pending",
+        "refunded",
+        "expired",
+        "cancelled"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green",
+        "purple",
+        "blue",
+        "red",
+        "gray",
+        "gray",
+        "gray"
+      ],
+      "default": "awaiting_payment"
+    },
+    "space_id": {
+      "type": "string"
+    },
+    "space_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "description": "\u05ea\u05d0\u05e8\u05d9\u05da YYYY-MM-DD (\u05e9\u05e2\u05d5\u05df \u05d9\u05e9\u05e8\u05d0\u05dc)"
+    },
+    "start": {
+      "type": "string",
+      "description": "\u05e9\u05e2\u05ea \u05d4\u05ea\u05d7\u05dc\u05d4 HH:MM"
+    },
+    "end": {
+      "type": "string",
+      "description": "\u05e9\u05e2\u05ea \u05e1\u05d9\u05d5\u05dd HH:MM"
+    },
+    "block_start": {
+      "type": "string",
+      "description": "\u05ea\u05d7\u05d9\u05dc\u05ea \u05d4\u05d7\u05e1\u05d9\u05de\u05d4 \u05d1\u05d9\u05d5\u05de\u05df, \u05db\u05d5\u05dc\u05dc \u05de\u05e8\u05d5\u05d5\u05d7 \u05dc\u05e4\u05e0\u05d9"
+    },
+    "block_end": {
+      "type": "string",
+      "description": "\u05e1\u05d5\u05e3 \u05d4\u05d7\u05e1\u05d9\u05de\u05d4 \u05d1\u05d9\u05d5\u05de\u05df, \u05db\u05d5\u05dc\u05dc \u05de\u05e8\u05d5\u05d5\u05d7 \u05d0\u05d7\u05e8\u05d9"
+    },
+    "start_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "minutes": {
+      "type": "number",
+      "description": "\u05de\u05e9\u05da \u05d4\u05d4\u05d6\u05de\u05e0\u05d4 \u05d1\u05d3\u05e7\u05d5\u05ea"
+    },
+    "people_count": {
+      "type": "number"
+    },
+    "lines": {
+      "type": "array",
+      "description": "\u05e9\u05d5\u05e8\u05d5\u05ea \u05d4\u05d7\u05d9\u05d5\u05d1, \u05db\u05dc \u05e9\u05d5\u05e8\u05d4 \u05e2\u05dd \u05e7\u05d5\u05d3 \u05d4\u05d4\u05db\u05e0\u05e1\u05d4 \u05e9\u05dc\u05d4",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "addon_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "net": {
+            "type": "number"
+          },
+          "vat": {
+            "type": "number"
+          },
+          "gross": {
+            "type": "number"
+          },
+          "income_code": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "total_net": {
+      "type": "number",
+      "description": "\u05e1\u05d4\u05f4\u05db \u05dc\u05e4\u05e0\u05d9 \u05de\u05e2\u05f4\u05de"
+    },
+    "total_vat": {
+      "type": "number"
+    },
+    "total_gross": {
+      "type": "number",
+      "description": "\u05e1\u05d4\u05f4\u05db \u05dc\u05ea\u05e9\u05dc\u05d5\u05dd"
+    },
+    "coupon_code": {
+      "type": "string"
+    },
+    "discount_total": {
+      "type": "number",
+      "default": 0
+    },
+    "customer_name": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "customer_email": {
+      "type": "string",
+      "maxLength": 150
+    },
+    "customer_phone": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "customer_id_number": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "\u05ea.\u05d6. \u05d0\u05d5 \u05d7.\u05e4."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "terms_version": {
+      "type": "string"
+    },
+    "terms_accepted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payment_provider": {
+      "type": "string",
+      "default": "sumit"
+    },
+    "payment_external_id": {
+      "type": "string",
+      "description": "\u05de\u05d6\u05d4\u05d4 \u05d4\u05ea\u05e9\u05dc\u05d5\u05dd \u05d1-Sumit"
+    },
+    "payment_url": {
+      "type": "string"
+    },
+    "paid_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "hold_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u05e2\u05d3 \u05de\u05ea\u05d9 \u05d4\u05d7\u05dc\u05dc \u05e9\u05de\u05d5\u05e8 \u05dc\u05e4\u05e0\u05d9 \u05ea\u05e9\u05dc\u05d5\u05dd"
+    },
+    "approval_reason": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "no_live_sync"
+      ],
+      "enumColors": [
+        "purple",
+        "gray"
+      ]
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aio_booking_id": {
+      "type": "string"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "local",
+        "synced",
+        "failed"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red"
+      ],
+      "default": "local"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancel_reason": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "refund_done_by": {
+      "type": "string"
+    },
+    "refund_done_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "booking_number",
+    "token",
+    "status",
+    "space_id",
+    "date",
+    "start",
+    "end"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
