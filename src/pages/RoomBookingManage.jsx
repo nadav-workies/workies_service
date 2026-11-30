@@ -1,43 +1,45 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { cn } from "@/lib/utils";
 import { isManagerOrAdmin } from "@/lib/permissions";
-import ManageBookings from "@/components/room-booking/manage/ManageBookings";
+import { SECTIONS } from "@/lib/bookingAdmin";
+import ManageNav from "@/components/room-booking/manage/ManageNav";
+import BookingsBoard from "@/components/room-booking/manage/BookingsBoard";
 import ManageLinks from "@/components/room-booking/manage/ManageLinks";
 import ManageAccounts from "@/components/room-booking/manage/ManageAccounts";
 import ManageSpaces from "@/components/room-booking/manage/ManageSpaces";
 import ManageRules from "@/components/room-booking/manage/ManageRules";
+import AddonsPanel from "@/components/room-booking/manage/AddonsPanel";
+import PackagesPanel from "@/components/room-booking/manage/PackagesPanel";
+import CouponsPanel from "@/components/room-booking/manage/CouponsPanel";
+import TermsPanel from "@/components/room-booking/manage/TermsPanel";
+import SettingsPanel from "@/components/room-booking/manage/SettingsPanel";
 
-const TABS = [["bookings", "הזמנות"], ["links", "משתמשים ושיוך"], ["accounts", "לקוחות וקרדיטים"], ["spaces", "חללים"], ["rules", "כללי הזמנה"]];
+const PANELS = { bookings: BookingsBoard, links: ManageLinks, accounts: ManageAccounts, spaces: ManageSpaces, rules: ManageRules, addons: AddonsPanel, packages: PackagesPanel, coupons: CouponsPanel, terms: TermsPanel, settings: SettingsPanel };
 
 export default function RoomBookingManage() {
   const [user, setUser] = useState(undefined);
-  const [tab, setTab] = useState("bookings");
+  const [params, setParams] = useSearchParams();
   useEffect(() => { base44.auth.me().then(setUser); }, []);
+  const allowed = !!user && isManagerOrAdmin(user);
+  const attention = useQuery({ queryKey: ["room-admin-bookings", "attention"], queryFn: () => base44.entities.SpaceBooking.count({ status: "pending_approval" }), enabled: allowed });
   if (user === undefined) return null;
-  if (!isManagerOrAdmin(user)) return <Navigate to="/room-booking" replace />;
+  if (!allowed) return <Navigate to="/room-booking" replace />;
+
+  const section = SECTIONS.find((s) => s.key === params.get("tab") && !s.to) || SECTIONS[0];
+  const Panel = PANELS[section.key];
 
   return (
-    <div className="booking-theme font-body text-foreground space-y-5" dir="rtl">
-      <div>
-        <Link to="/room-booking" className="inline-flex items-center gap-1 text-sm text-muted-foreground underline min-h-11"><ChevronRight className="w-4 h-4" />חזרה ליומן החדרים</Link>
-        <h1 className="text-2xl md:text-3xl font-bold">ניהול הזמנות חללים</h1>
+    <div className="booking-theme font-body text-foreground space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6" dir="rtl">
+      <ManageNav active={section.key} onSelect={(key) => setParams({ tab: key })} attention={attention.data} />
+      <div className="min-w-0 space-y-5">
+        <header>
+          <h1 className="text-2xl md:text-3xl font-bold">{section.title || section.label}</h1>
+          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">{section.desc}</p>
+        </header>
+        {Panel && <Panel user={user} />}
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist">
-        {TABS.map(([key, label]) => (
-          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={cn("h-11 px-5 rounded-full border text-sm font-medium whitespace-nowrap", tab === key ? "bg-foreground text-background border-foreground" : "bg-card border-input text-muted-foreground")}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === "bookings" && <ManageBookings />}
-      {tab === "links" && <ManageLinks user={user} />}
-      {tab === "accounts" && <ManageAccounts />}
-      {tab === "spaces" && <ManageSpaces />}
-      {tab === "rules" && <ManageRules />}
     </div>
   );
 }

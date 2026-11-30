@@ -11,6 +11,7 @@ export const GROUPS = [
 export const STATUS = {
   confirmed: { label: "מאושרת", cls: "bg-emerald-100 text-emerald-800" },
   pending_approval: { label: "ממתינה לאישור", cls: "bg-amber-100 text-amber-900" },
+  awaiting_payment: { label: "ממתינה לתשלום", cls: "bg-blue-100 text-blue-900" },
   cancelled: { label: "בוטלה", cls: "bg-muted text-muted-foreground" },
   rejected: { label: "נדחתה", cls: "bg-red-100 text-red-800" },
 };
