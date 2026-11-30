@@ -31,7 +31,7 @@ export default function ManageSpaces() {
                   {[GROUPS.find((g) => g.key === s.group)?.label, s.capacity && `עד ${s.capacity}`, s.booking_unit === "day" ? "יום שלם" : "לפי שעה"].filter(Boolean).join(" · ")}
                 </p>
                 <p className="text-sm">
-                  {[MODE[s.booking_mode], s.credits_eligible ? `${creditsLabel(s.credit_rate ?? 1)} ${s.booking_unit === "day" ? "ליום" : "לשעה"}` : "ללא קרדיטים", s.tenant_self_booking === false && "סגור להזמנה עצמית", `${s.images?.length || 0} תמונות`].filter(Boolean).join(" · ")}
+                  {[MODE[s.booking_mode], s.credits_eligible ? `${creditsLabel(s.credit_rate ?? 1)} ${s.booking_unit === "day" ? "ליום" : "לשעה"}` : "ללא קרדיטים", s.tenant_self_booking === false && "סגור להזמנה עצמית", s.tenant_default_visible === false && "מוסתר מלקוחות", `${s.images?.length || 0} תמונות`].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="px-4 pb-4"><Button variant="outline" className="h-11 w-full" onClick={() => setEditing(s)}>עריכה</Button></div>

@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { waitUntil } from 'base44:runtime';
+import { sendLoggedEmail } from '../../shared/messageLog.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -157,6 +159,29 @@ const logLine = (b, user, action) => [...(b.log || []), { at: new Date().toISOSt
 const cutoffPassed = (b, rules, now) => naive(b.date, b.start) - naive(now.date, now.time) < (rules.edit_cutoff_value || 0) * (UNIT_MS[rules.edit_cutoff_unit] || UNIT_MS.hours);
 const cutoffText = (rules) => `אי אפשר לשנות או לבטל פחות מ-${rules.edit_cutoff_value} ${{ minutes: 'דקות', hours: 'שעות', days: 'ימים' }[rules.edit_cutoff_unit] || 'שעות'} לפני תחילת הפגישה. לשינוי, פנו לצוות.`;
 
+const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const dayMonth = (d) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}`;
+const creditsText = (n) => (n === 1 ? 'קרדיט אחד' : `${n} קרדיטים`);
+
+// Emails the person who made the booking, after the response is sent. A failed email never fails the booking.
+function emailBooker(base44, template, key, rows, variables) {
+  const b = rows[0];
+  if (!b.user_email) return;
+  const dates = rows.map((r) => r.date).sort();
+  waitUntil(sendLoggedEmail(base44, {
+    source: 'bookings', key, to: b.user_email, template_name: template, category: 'transactional',
+    variables: {
+      first_name: String(b.user_name || '').trim().split(' ')[0] || 'שלום',
+      space_name: b.space_name,
+      when: rows.length > 1 ? `${rows.length} מופעים: ${dates.map(dayMonth).join(', ')}` : `יום ${DAY_NAMES[weekday(b.date)]}, ${dayMonth(b.date)}.${b.date.slice(0, 4)}`,
+      hours: b.unit === 'day' ? 'יום שלם' : `${b.start}–${b.end}`,
+      booking_number: rows.map((r) => r.booking_number).join(', '),
+      cta_url: 'https://service.workies.co.il/room-booking',
+      ...variables,
+    },
+  }).catch((e) => console.error('booking email failed', e.message)));
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -174,7 +199,7 @@ export default async function (req) {
     if (action === 'calendar') {
       const { from, to } = body;
       if (!DATE_RE.test(from || '') || !DATE_RE.test(to || '') || to < from || to > addDays(from, 45)) return fail(400, 'טווח התאריכים אינו תקין');
-      const spaces = (await loadSpaces()).filter((s) => s.is_active !== false);
+      const spaces = (await loadSpaces()).filter((s) => s.is_active !== false && (staff || s.tenant_default_visible !== false));
       const [rows, mine] = await Promise.all([
         all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
         all(sr.entities.SpaceBooking, { user_id: user.id, date: { $gte: now.date }, status: { $in: ACTIVE } }),
@@ -230,7 +255,7 @@ export default async function (req) {
       const spaces = await loadSpaces();
       const space = spaces.find((s) => s.id === body.space_id && s.is_active !== false);
       if (!space) return fail(404, 'החלל לא נמצא');
-      if (!staff && (space.tenant_self_booking === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
+      if (!staff && (space.tenant_self_booking === false || space.tenant_default_visible === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
       const account = staff
         ? (body.account_id ? await sr.entities.BookingAccount.get(body.account_id).catch(notFound) : null)
         : me.account;
@@ -302,6 +327,12 @@ export default async function (req) {
       const kept = created.filter((c) => !lost.includes(c));
       if (!kept.length) return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
       skipped.push(...lost.map((c) => ({ date: c.date, reason: 'busy' })));
+      const charged = round2(kept.reduce((s, c) => s + (c.credits || 0), 0));
+      emailBooker(base44, 'BookingConfirmed', 'booking_confirmed', kept, {
+        headline: status === 'confirmed' ? 'ההזמנה אושרה' : 'הבקשה התקבלה',
+        intro: status === 'confirmed' ? 'החדר שמור עבורך ונכנס ליומן.' : 'הבקשה ממתינה לאישור הצוות. אפשר לעקוב אחרי הסטטוס ברשימת ההזמנות.',
+        payment: charged ? creditsText(charged) : account ? 'חשבונית ללקוח' : 'ללא חיוב',
+      });
       return Response.json({ created: kept.map(pub), skipped });
     }
 
@@ -334,14 +365,19 @@ export default async function (req) {
           log: logLine(t, user, 'ההזמנה בוטלה'),
         });
       }
-      return Response.json({ cancelled: targets.length, credits: round2(targets.reduce((s, t) => s + (t.payment_method === 'credits' ? t.credits || 0 : 0), 0)) });
+      const refund = round2(targets.reduce((s, t) => s + (t.payment_method === 'credits' ? t.credits || 0 : 0), 0));
+      emailBooker(base44, 'BookingCancelled', 'booking_cancelled', targets, {
+        intro: booking.user_id === user.id ? 'ביטלת את ההזמנה, והמועד שוחרר ביומן.' : 'ההזמנה בוטלה על ידי צוות Workies, והמועד שוחרר ביומן.',
+        refund: refund ? `${creditsText(refund)} חזרו ליתרה` : 'ללא חיוב',
+      });
+      return Response.json({ cancelled: targets.length, credits: refund });
     }
 
     // update
     const spaces = await loadSpaces();
     const space = spaces.find((s) => s.id === (body.space_id || booking.space_id) && s.is_active !== false);
     if (!space) return fail(404, 'החלל לא נמצא');
-    if (!staff && (space.tenant_self_booking === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
+    if (!staff && (space.tenant_self_booking === false || space.tenant_default_visible === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
     const account = booking.account_id ? await sr.entities.BookingAccount.get(booking.account_id).catch(notFound) : null;
     const eff = effectiveRules(rules, account);
     const date = String(body.date || booking.date);

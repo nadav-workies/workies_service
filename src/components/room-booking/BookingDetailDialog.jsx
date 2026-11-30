@@ -58,7 +58,7 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
           </div>
         ) : (
           <div className="flex gap-2">
-            <Button className="h-11 flex-1" disabled={locked} onClick={() => onEdit(b)}>עריכה</Button>
+            <Button className="h-11 flex-1" disabled={locked || !data.spaces.some((s) => s.id === b.space_id)} onClick={() => onEdit(b)}>עריכה</Button>
             <Button variant="outline" className="h-11 flex-1" disabled={locked} onClick={() => setConfirming(true)}>ביטול הזמנה</Button>
           </div>
         )}

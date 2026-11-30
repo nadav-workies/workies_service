@@ -74,7 +74,7 @@ export default function SpaceFormDialog({ space, spaces, onClose, onSaved }) {
           <div className="grid sm:grid-cols-2 gap-x-3">
             {check("credits_eligible", "אפשר להזמין בקרדיטים")}
             {check("tenant_self_booking", "פתוח להזמנה עצמית של לקוחות")}
-            {check("tenant_default_visible", "מוצג בכניסה ליומן")}
+            {check("tenant_default_visible", "מוצג ללקוחות ביומן (כבוי = מוסתר מלקוחות)")}
             {check("is_active", "חלל פעיל")}
           </div>
           <div className="space-y-1.5">
