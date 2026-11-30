@@ -57,6 +57,7 @@ const EventorGameHost = lazy(() => import('@/pages/EventorGameHost'));
 const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
 const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
 const BookSpace = lazy(() => import('@/pages/BookSpace'));
+const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
 import WorkiesAI from '@/pages/WorkiesAI';
 
 
@@ -148,6 +149,7 @@ const AuthenticatedApp = () => {
       <Route path="/workies-events" element={<WorkiesEvents />} />
       <Route path="/eventor-game" element={<EventorGame />} />
       <Route path="/book" element={<BookSpace />} />
+      <Route path="/book/:token" element={<BookingStatus />} />
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
       <Route path="/workies-ai" element={<WorkiesAI />} />
       <Route path="*" element={<PageNotFound />} />

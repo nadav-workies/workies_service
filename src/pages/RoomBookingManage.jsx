@@ -15,8 +15,9 @@ import PackagesPanel from "@/components/room-booking/manage/PackagesPanel";
 import CouponsPanel from "@/components/room-booking/manage/CouponsPanel";
 import TermsPanel from "@/components/room-booking/manage/TermsPanel";
 import SettingsPanel from "@/components/room-booking/manage/SettingsPanel";
+import GuestBookingsPanel from "@/components/room-booking/manage/GuestBookingsPanel";
 
-const PANELS = { bookings: BookingsBoard, links: ManageLinks, accounts: ManageAccounts, spaces: ManageSpaces, rules: ManageRules, addons: AddonsPanel, packages: PackagesPanel, coupons: CouponsPanel, terms: TermsPanel, settings: SettingsPanel };
+const PANELS = { guests: GuestBookingsPanel, bookings: BookingsBoard, links: ManageLinks, accounts: ManageAccounts, spaces: ManageSpaces, rules: ManageRules, addons: AddonsPanel, packages: PackagesPanel, coupons: CouponsPanel, terms: TermsPanel, settings: SettingsPanel };
 
 export default function RoomBookingManage() {
   const [user, setUser] = useState(undefined);

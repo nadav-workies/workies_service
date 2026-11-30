@@ -6,19 +6,20 @@ import { cn } from "@/lib/utils";
 import { FIELD } from "@/lib/roomBooking";
 import { ADDON_PRICING, CARD } from "@/lib/bookingAdmin";
 import Field from "@/components/room-booking/manage/Field";
+import { INCOME_CODES } from "@/lib/guestBooking";
 
 export default function AddonForm({ addon, spaces, count, onClose, onSaved }) {
-  const [f, setF] = useState({ name: addon?.name || "", pricing: addon?.pricing || "fixed", price: addon?.price ?? "", menu_url: addon?.menu_url || "", space_ids: addon?.space_ids || [], is_active: !!addon?.is_active });
+  const [f, setF] = useState({ name: addon?.name || "", pricing: addon?.pricing || "fixed", price: addon?.price ?? "", menu_url: addon?.menu_url || "", income_code: addon?.income_code || "", space_ids: addon?.space_ids || [], is_active: !!addon?.is_active });
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
-  const priced = ["fixed", "per_person"].includes(f.pricing);
+  const priced = ["fixed", "per_person", "quantity"].includes(f.pricing);
   const linked = f.space_ids.filter((id) => spaces.some((s) => s.id === id));
   const toggle = (id) => set("space_ids", linked.includes(id) ? linked.filter((x) => x !== id) : [...linked, id]);
 
   const save = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const data = { name: f.name.trim(), pricing: f.pricing, price: priced ? Number(f.price) || 0 : 0, menu_url: f.menu_url.trim(), space_ids: linked, is_active: f.is_active && linked.length > 0 };
+    const data = { name: f.name.trim(), pricing: f.pricing, price: priced ? Number(f.price) || 0 : 0, menu_url: f.menu_url.trim(), income_code: f.income_code, space_ids: linked, is_active: f.is_active && linked.length > 0 };
     if (addon) await base44.entities.BookingAddon.update(addon.id, data);
     else await base44.entities.BookingAddon.create({ ...data, sort_order: count + 1 });
     setSaving(false);
@@ -40,6 +41,12 @@ export default function AddonForm({ addon, spaces, count, onClose, onSaved }) {
           <input id="ad-price" type="number" min={0} step="0.01" disabled={!priced} required={priced} className={cn(FIELD, "disabled:opacity-50")} value={priced ? f.price : ""} onChange={(e) => set("price", e.target.value)} />
         </Field>
       </div>
+      <Field label="קוד חשבון הכנסה" htmlFor="ad-income">
+        <select id="ad-income" required className={FIELD} value={f.income_code} onChange={(e) => set("income_code", e.target.value)}>
+          <option value="">בחירה…</option>
+          {INCOME_CODES.map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
+        </select>
+      </Field>
       {f.pricing === "quote" && <p className="text-sm text-muted-foreground">הלקוח מסמן את התוספת בלי לראות מחיר, והצוות חוזר אליו עם הצעה.</p>}
       <Field label="קישור לתפריט או לקטלוג הספק (לא חובה)" htmlFor="ad-menu"><input id="ad-menu" type="url" maxLength={500} dir="ltr" className={FIELD} value={f.menu_url} onChange={(e) => set("menu_url", e.target.value)} /></Field>
       <fieldset className="space-y-1">

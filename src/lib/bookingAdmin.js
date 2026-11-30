@@ -4,6 +4,7 @@ import { PAYMENT, creditsLabel } from "@/lib/roomBooking";
 // Back office navigation. An item with `to` leaves the back office.
 export const SECTIONS = [
   { key: "bookings", label: "כל ההזמנות", desc: "כל הזמנה בשורה משלה, עם הסטטוס והפעולות. אישור, דחייה, ביטול וסימון תשלום נעשים מכאן, בלי לעבור מסך." },
+  { key: "guests", label: "הזמנות אורחים", desc: "הזמנות של לקוחות מזדמנים מדף ההזמנה הציבורי. הזמנה ששולמה ממתינה כאן לאישור מול היומן, ומכאן שולחים הצעות מחיר ומסמנים החזרים." },
   { key: "calendar", label: "יומן וזמינות", to: "/room-booking" },
   { key: "spaces", label: "חללים ומוצרים", desc: "החללים שמוצגים ביומן, המחיר שלהם, התמונות ואופן ההזמנה." },
   { key: "addons", label: "תוספות", desc: "כל תוספת שייכת למוצר אחד לפחות. תוספת בלי מוצר לא ניתנת להפעלה. תוספת ״בהצעת מחיר״ נכנסת להזמנה בלי מחיר, והצוות חוזר ללקוח." },
@@ -25,8 +26,8 @@ export const ADMIN_STATUS = {
   rejected: { label: "נדחתה", tag: "bg-red-100 text-red-800", bar: "bg-red-400" },
 };
 
-export const ADDON_PRICING = { fixed: "מחיר קבוע", per_person: "מחיר לאדם", included: "כלול", quote: "בהצעת מחיר" };
-export const addonPrice = (a) => (a.pricing === "quote" || a.pricing === "included" ? ADDON_PRICING[a.pricing] : `${shekel(a.price)}${a.pricing === "per_person" ? " לאדם" : ""}`);
+export const ADDON_PRICING = { fixed: "מחיר קבוע", quantity: "לפי כמות", per_person: "מחיר לאדם", included: "כלול", quote: "בהצעת מחיר" };
+export const addonPrice = (a) => (a.pricing === "quote" || a.pricing === "included" ? ADDON_PRICING[a.pricing] : `${shekel(a.price)}${a.pricing === "per_person" ? " לאדם" : a.pricing === "quantity" ? " ליחידה" : ""}`);
 
 // Source: the main price list in the contracts. Prices before VAT.
 export const PACKAGES = [

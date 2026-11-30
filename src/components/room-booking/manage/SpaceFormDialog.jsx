@@ -4,6 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FIELD, GROUPS } from "@/lib/roomBooking";
+import { INCOME_CODES } from "@/lib/guestBooking";
+import GuestSpaceFields from "@/components/room-booking/manage/GuestSpaceFields";
 
 const MODES = [["instant", "הזמנה מיידית"], ["approval", "באישור הצוות"], ["quote_only", "בתיאום עם הצוות בלבד"]];
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
@@ -47,6 +49,9 @@ export default function SpaceFormDialog({ space, spaces, onClose, onSaved }) {
       credits_eligible: f.credits_eligible, credit_rate: Number(f.credit_rate) || 0, price: num(f.price), description: f.description, color: f.color,
       amenities: f.amenities.split(",").map((a) => a.trim()).filter(Boolean), images: f.images, linked_space_ids: f.linked_space_ids,
       sort_order: Number(f.sort_order) || 0, tenant_self_booking: f.tenant_self_booking, tenant_default_visible: f.tenant_default_visible, is_active: f.is_active,
+      guest_bookable: !!f.guest_bookable, requires_quote: !!f.requires_quote, income_code: f.income_code || "",
+      income_account_name: INCOME_CODES.find(([c]) => c === f.income_code)?.[1] || "", pricing_model: f.pricing_model || "hourly", guest_price: num(f.guest_price),
+      min_minutes: Number(f.min_minutes) || 60, buffer_before_min: Number(f.buffer_before_min) || 0, buffer_after_min: Number(f.buffer_after_min) || 0,
     };
     if (space) await base44.entities.BookingSpace.update(space.id, data);
     else await base44.entities.BookingSpace.create(data);
@@ -77,6 +82,7 @@ export default function SpaceFormDialog({ space, spaces, onClose, onSaved }) {
             {check("tenant_default_visible", "מוצג ללקוחות ביומן (כבוי = מוסתר מלקוחות)")}
             {check("is_active", "חלל פעיל")}
           </div>
+          <GuestSpaceFields f={f} set={set} />
           <div className="space-y-1.5">
             <label htmlFor="sp-description" className="text-sm font-medium">תיאור</label>
             <textarea id="sp-description" rows={2} maxLength={600} className={`${FIELD} h-auto py-2`} value={f.description || ""} onChange={set("description")} />

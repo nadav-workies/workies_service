@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
+import { guestBlocks } from '../../shared/guestBooking.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -105,7 +106,11 @@ const blockIds = (space, spaces) => [...new Set([
   ...spaces.filter((s) => (s.linked_space_ids || []).includes(space.id)).map((s) => s.id),
 ])];
 
-const fetchActive = (sr, ids, dates) => all(sr.entities.SpaceBooking, { space_id: { $in: ids }, date: { $in: dates }, status: { $in: ACTIVE } });
+// Guest bookings hold their slot too, so a customer booking can never land on top of one.
+const fetchActive = async (sr, ids, dates) => [
+  ...await all(sr.entities.SpaceBooking, { space_id: { $in: ids }, date: { $in: dates }, status: { $in: ACTIVE } }),
+  ...await guestBlocks(sr, { space_id: { $in: ids }, date: { $in: dates } }),
+];
 
 async function usedByMonth(sr, accountId, fromDate, toDate, excludeId) {
   const rows = await all(sr.entities.SpaceBooking, {
@@ -239,6 +244,11 @@ export default async function (req) {
             ...((own || staff) && !linked ? { booking: pub(b) } : {}),
           });
         }
+      }
+      for (const g of await guestBlocks(sr, { date: { $gte: from, $lte: to } })) {
+        const space = byId[g.space_id];
+        if (!space) continue;
+        for (const id of blockIds(space, spaces)) busy.push({ key: `${g.id}:${id}`, space_id: id, date: g.date, start: g.start, end: g.end, linked: id !== g.space_id, mine: false });
       }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
       out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
