@@ -54,6 +54,8 @@ const CateringOrderPage = lazy(() => import('@/pages/CateringOrderPage'));
 const CateringManagement = lazy(() => import('@/pages/CateringManagement'));
 const EventorGame = lazy(() => import('@/pages/EventorGame'));
 const EventorGameHost = lazy(() => import('@/pages/EventorGameHost'));
+const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
+const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
 import WorkiesAI from '@/pages/WorkiesAI';
 
 
@@ -127,6 +129,8 @@ const AuthenticatedApp = () => {
           <Route path="/landing-pages/:campaign" element={<LandingPageManage />} />
           <Route path="/leads" element={<Navigate to="/landing-pages/office" replace />} />
           <Route path="/catering" element={<CateringManagement />} />
+          <Route path="/room-booking" element={<RoomBooking />} />
+          <Route path="/room-booking/manage" element={<RoomBookingManage />} />
         </Route>
       </Route>
       <Route path="/onboarding/access/:token" element={<OnboardingAccessPage />} />

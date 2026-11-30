@@ -1,0 +1,29 @@
+/* Rooms calendar grid */
+.rb-scroll { overflow-x: auto; }
+.rb-grid { display: grid; min-width: 100%; user-select: none; }
+.rb-corner { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-size: 11px; color: hsl(var(--muted-foreground)); }
+.rb-head { min-width: 0; padding: 8px 6px 10px; text-align: center; border-inline-start: 1px solid hsl(var(--border)); border-top: 3px solid var(--rb-color, hsl(var(--border))); }
+.rb-head[data-today="true"] { background: hsl(var(--accent)); }
+.rb-thumb { position: relative; display: block; width: 100%; height: 62px; border-radius: 8px; overflow: hidden; background: hsl(var(--muted)); border: 2px solid transparent; cursor: pointer; padding: 0; }
+.rb-thumb:hover, .rb-thumb:focus-visible { border-color: hsl(var(--foreground)); outline: none; }
+.rb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rb-thumb span { position: absolute; bottom: 4px; inset-inline-start: 4px; background: hsl(var(--foreground) / .8); color: hsl(var(--background)); font-size: 10px; border-radius: 5px; padding: 1px 6px; }
+.rb-time { height: var(--rb-slot); font-size: 11px; color: hsl(var(--muted-foreground)); text-align: center; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+.rb-col { position: relative; border-inline-start: 1px solid hsl(var(--border)); }
+.rb-cell { display: block; width: 100%; height: var(--rb-slot); padding: 0; border: 0; border-top: 1px solid hsl(var(--border) / .45); background: transparent; cursor: pointer; }
+.rb-cell[data-hour="true"] { border-top-color: hsl(var(--border)); }
+.rb-cell:hover:not(:disabled) { background: hsl(var(--primary) / .3); }
+.rb-cell:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.rb-cell[data-sel="true"] { background: hsl(var(--primary) / .65); }
+.rb-cell:disabled { cursor: default; background: repeating-linear-gradient(135deg, hsl(var(--muted) / .7) 0 6px, transparent 6px 12px); }
+.rb-block { position: absolute; inset-inline: 3px; border-radius: 8px; padding: 3px 6px; font-size: 11px; line-height: 1.3; overflow: hidden; text-align: start; border: 1px solid transparent; z-index: 1; }
+.rb-block b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-busy { background: repeating-linear-gradient(135deg, hsl(var(--muted)) 0 6px, hsl(var(--border)) 6px 12px); color: hsl(var(--muted-foreground)); }
+.rb-mine { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--foreground) / .3); cursor: pointer; }
+.rb-other { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); cursor: pointer; }
+.rb-pending { border-style: dashed; border-color: hsl(var(--foreground) / .6); }
+.rb-mine:focus-visible, .rb-other:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.rb-now { position: absolute; inset-inline: 0; height: 2px; background: hsl(var(--foreground)); pointer-events: none; z-index: 2; }
+.rb-day { position: absolute; inset: 4px; border-radius: 10px; border: 1.5px dashed hsl(var(--input)); background: transparent; font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground)); cursor: pointer; }
+.rb-day:hover, .rb-day:focus-visible { background: hsl(var(--primary) / .3); color: hsl(var(--foreground)); outline: none; }
+.rb-closed { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); pointer-events: none; }

@@ -1,0 +1,192 @@
+{
+  "name": "SpaceBooking",
+  "type": "object",
+  "properties": {
+    "booking_number": {
+      "type": "string",
+      "description": "\u05de\u05e1\u05e4\u05e8 \u05d4\u05d6\u05de\u05e0\u05d4"
+    },
+    "space_id": {
+      "type": "string"
+    },
+    "space_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "description": "\u05ea\u05d0\u05e8\u05d9\u05da YYYY-MM-DD (\u05e9\u05e2\u05d5\u05df \u05d9\u05e9\u05e8\u05d0\u05dc)"
+    },
+    "start": {
+      "type": "string",
+      "description": "\u05e9\u05e2\u05ea \u05d4\u05ea\u05d7\u05dc\u05d4 HH:MM"
+    },
+    "end": {
+      "type": "string",
+      "description": "\u05e9\u05e2\u05ea \u05e1\u05d9\u05d5\u05dd HH:MM"
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "hour",
+        "day"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "\u05e0\u05d5\u05e9\u05d0"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "attendees": {
+      "type": "number"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "\u05d4\u05de\u05d6\u05de\u05d9\u05df/\u05d4"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "account_id": {
+      "type": "string",
+      "description": "\u05d7\u05e9\u05d1\u05d5\u05df \u05d4\u05dc\u05e7\u05d5\u05d7 \u05e9\u05d7\u05d5\u05d9\u05d1"
+    },
+    "account_name": {
+      "type": "string"
+    },
+    "credits": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05e7\u05e8\u05d3\u05d9\u05d8\u05d9\u05dd \u05e9\u05d7\u05d5\u05d9\u05d1\u05d5"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "credits",
+        "invoice",
+        "staff"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "gray"
+      ],
+      "description": "\u05e7\u05e8\u05d3\u05d9\u05d8\u05d9\u05dd, \u05d7\u05e9\u05d1\u05d5\u05e0\u05d9\u05ea \u05dc\u05dc\u05e7\u05d5\u05d7, \u05d0\u05d5 \u05d4\u05d6\u05de\u05e0\u05ea \u05e6\u05d5\u05d5\u05ea"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "pending_approval",
+        "cancelled",
+        "rejected"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "gray",
+        "red"
+      ],
+      "default": "confirmed"
+    },
+    "series_id": {
+      "type": "string"
+    },
+    "series_index": {
+      "type": "number"
+    },
+    "series_count": {
+      "type": "number"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "portal",
+        "staff"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "default": "portal"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancelled_by": {
+      "type": "string"
+    },
+    "decision_reason": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "log": {
+      "type": "array",
+      "description": "\u05d9\u05d5\u05de\u05df \u05e4\u05e2\u05d9\u05dc\u05d5\u05ea",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "space_id",
+    "date",
+    "start",
+    "end",
+    "user_id",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+import { useRef } from "react";
+import { toMin, fromMin, parseYmd, addDays, dayLabel, creditsLabel } from "@/lib/roomBooking";
+
+// One calendar column: a room on a given day. Click books an hour, dragging down marks a longer range.
+export default function GridColumn({ col, entries, data, slot, from, count, slotH, drag, setDrag, onSelect, onOpen }) {
+  const { rules, today, now, me } = data;
+  const { space, date } = col;
+  const staff = me.kind === "staff";
+  const ptr = useRef("mouse");
+  const isDay = space.booking_unit === "day";
+  const bookable = staff || (space.tenant_self_booking && space.booking_mode !== "quote_only");
+  const closedDay = !staff && ((rules.closed_weekdays || []).includes(parseYmd(date).getDay()) || date < today || date > addDays(today, rules.max_advance_days));
+  const occupied = Array.from({ length: count }, (_, i) => entries.some((e) => toMin(e.start) < from + (i + 1) * slot && toMin(e.end) > from + i * slot));
+  const past = (i) => !staff && date === today && fromMin(from + i * slot) < now;
+  const maxSlots = staff ? count : Math.round((rules.max_consecutive_hours * 60) / slot);
+
+  const finish = (a, b) => {
+    const lo = Math.min(a, b);
+    let hi = Math.max(a, b);
+    if (lo === hi) hi = lo + Math.ceil(60 / slot) - 1;
+    hi = Math.min(hi, count - 1, lo + maxSlots - 1);
+    let end = lo;
+    while (end < hi && !occupied[end + 1] && !past(end + 1)) end++;
+    onSelect({ space_id: space.id, date, start: fromMin(from + lo * slot), end: fromMin(from + (end + 1) * slot) });
+  };
+  const sel = drag?.key === col.key ? [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] : null;
+  const pos = (e) => {
+    const top = Math.max(0, ((toMin(e.start) - from) / slot) * slotH);
+    const bottom = Math.min(count * slotH, ((toMin(e.end) - from) / slot) * slotH);
+    return { top: top + 1, height: Math.max(16, bottom - top - 2) };
+  };
+  const nowTop = date === today ? ((toMin(now) - from) / slot) * slotH : -1;
+  const dayFree = isDay && bookable && !closedDay && !entries.length && !(date === today && !staff && rules.hours_from < now);
+
+  return (
+    <div className="rb-col" style={{ height: count * slotH }}>
+      {!isDay && Array.from({ length: count }, (_, i) => {
+        const time = fromMin(from + i * slot);
+        return (
+          <button
+            key={i} type="button" className="rb-cell" data-hour={(from + i * slot) % 60 === 0}
+            data-sel={!!sel && i >= sel[0] && i <= sel[1]}
+            disabled={closedDay || !bookable || occupied[i] || past(i)}
+            aria-label={`${dayLabel(date)} · ${time} · ${space.name} · פנוי`}
+            onPointerDown={(e) => { ptr.current = e.pointerType; if (e.pointerType === "mouse" && e.button === 0) setDrag({ key: col.key, a: i, b: i, finish }); }}
+            onPointerEnter={() => drag?.key === col.key && setDrag({ ...drag, b: i })}
+            onClick={(e) => { if (e.detail === 0 || ptr.current !== "mouse") finish(i, i); }}
+          />
+        );
+      })}
+      {isDay && dayFree && (
+        <button type="button" className="rb-day" aria-label={`${dayLabel(date)} · ${space.name} · פנוי ליום שלם`} onClick={() => onSelect({ space_id: space.id, date, start: rules.hours_from, end: rules.hours_to })}>
+          פנוי · הזמנת יום שלם
+        </button>
+      )}
+      {((isDay && !dayFree && !entries.length) || (!isDay && !bookable)) && (
+        <div className="rb-closed">{bookable ? "סגור" : "בתיאום עם הצוות"}</div>
+      )}
+      {entries.map((e) => {
+        const b = e.booking;
+        if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{e.start}–{e.end}</div>;
+        const cls = `rb-block ${e.mine ? "rb-mine" : "rb-other"} ${b.status === "pending_approval" ? "rb-pending" : ""}`;
+        return (
+          <button key={e.key} type="button" className={cls} style={pos(e)} onClick={() => onOpen(b)}>
+            <b>{e.mine ? b.title || "ההזמנה שלי" : b.account_name || b.user_name || "הזמנה"}</b>
+            {e.start}–{e.end}{b.credits ? ` · ${creditsLabel(b.credits)}` : ""}
+          </button>
+        );
+      })}
+      {nowTop >= 0 && nowTop <= count * slotH && <div className="rb-now" style={{ top: nowTop }} />}
+    </div>
+  );
+}

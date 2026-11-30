@@ -1,0 +1,378 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+
+// Room booking, managed locally until the AIO API is connected.
+// Every customer read and write goes through here: other people's bookings are masked,
+// rules and credits are checked on the server, and double bookings are rejected.
+
+const ACTIVE = ['confirmed', 'pending_approval'];
+const DEFAULT_RULES = {
+  edit_cutoff_value: 1, edit_cutoff_unit: 'hours', hours_from: '07:00', hours_to: '21:00',
+  max_consecutive_hours: 4, max_advance_days: 30, min_lead_minutes: 0, slot_minutes: 30,
+  recurrence_enabled: true, recurrence_max_months: 3, closed_weekdays: [5, 6],
+  default_groups: ['meeting', 'daily_office', 'podcast', 'other'], default_monthly_credits: 0, customer_note: '',
+};
+const UNIT_MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const isStaff = (u) => ['admin', 'manager'].includes(u?.role);
+const fail = (status, error, extra = {}) => Response.json({ error, ...extra }, { status });
+const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+const naive = (date, time = '00:00') => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3));
+const addDays = (date, n) => new Date(naive(date) + n * 86_400_000).toISOString().slice(0, 10);
+const weekday = (date) => new Date(naive(date)).getUTCDay();
+const round2 = (n) => Math.round(n * 100) / 100;
+const normName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const overlap = (a, b) => a.date === b.date && a.start < b.end && b.start < a.end;
+const notFound = (e) => (e.status === 404 ? null : Promise.reject(e));
+
+function nowIL() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+async function all(entity, query, sort = 'date') {
+  const rows = [];
+  let cursor;
+  do {
+    const page = await entity.filter(query, { limit: 500, cursor, sort });
+    rows.push(...page.items);
+    cursor = page.has_more ? page.next_cursor : null;
+  } while (cursor);
+  return rows;
+}
+
+async function getRules(sr) {
+  const { items } = await sr.entities.BookingRules.filter({ key: 'default' }, { limit: 1 });
+  const saved = items[0] || await sr.entities.BookingRules.create({ key: 'default', ...DEFAULT_RULES });
+  const rules = { ...DEFAULT_RULES };
+  for (const k of Object.keys(DEFAULT_RULES)) if (saved[k] !== undefined && saved[k] !== null) rules[k] = saved[k];
+  return rules;
+}
+
+// Finds the active customer card this email belongs to, in the existing customers database.
+async function findTenant(sr, email) {
+  const emails = [...new Set([email, String(email).toLowerCase()])];
+  const direct = await sr.entities.RoomTenant.filter({ email: { $in: emails } }, { limit: 10 });
+  const active = direct.items.find((t) => t.customer_status !== 'archived');
+  if (active) return active;
+  const emp = await sr.entities.CustomerEmployee.filter({ email: { $in: emails } }, { limit: 5 });
+  for (const e of emp.items) {
+    const t = await sr.entities.RoomTenant.get(e.tenant_id).catch(notFound);
+    if (t && t.customer_status !== 'archived') return t;
+  }
+  return null;
+}
+
+async function resolveMe(sr, user, rules) {
+  if (isStaff(user)) return { kind: 'staff' };
+  let member = (await sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1, sort: '-created_date' })).items[0];
+  if (!member) {
+    const tenant = await findTenant(sr, user.email);
+    if (tenant) {
+      const key = normName(tenant.customer_name);
+      const found = await sr.entities.BookingAccount.filter({ name_key: key }, { limit: 1 });
+      const account = found.items[0] || await sr.entities.BookingAccount.create({
+        name: tenant.customer_name, name_key: key, room_number: tenant.room_number || '',
+        monthly_credits: rules.default_monthly_credits || 0, is_active: true,
+      });
+      member = await sr.entities.BookingMember.create({
+        user_id: user.id, user_name: user.full_name, user_email: user.email,
+        account_id: account.id, account_name: account.name, status: 'approved', source: 'auto',
+      });
+    }
+  }
+  if (!member) return { kind: 'none' };
+  if (member.status !== 'approved') return { kind: member.status, request: { text: member.requested_text || '', reason: member.reason || '' } };
+  const account = await sr.entities.BookingAccount.get(member.account_id).catch(notFound);
+  if (!account || account.is_active === false) return { kind: 'none' };
+  return { kind: 'member', account };
+}
+
+function effectiveRules(rules, account) {
+  const eff = { ...rules };
+  if (account?.max_advance_days > 0) eff.max_advance_days = account.max_advance_days;
+  if (account?.max_consecutive_hours > 0) eff.max_consecutive_hours = account.max_consecutive_hours;
+  return eff;
+}
+
+const blockIds = (space, spaces) => [...new Set([
+  space.id, ...(space.linked_space_ids || []),
+  ...spaces.filter((s) => (s.linked_space_ids || []).includes(space.id)).map((s) => s.id),
+])];
+
+const fetchActive = (sr, ids, dates) => all(sr.entities.SpaceBooking, { space_id: { $in: ids }, date: { $in: dates }, status: { $in: ACTIVE } });
+
+async function usedByMonth(sr, accountId, fromDate, toDate, excludeId) {
+  const rows = await all(sr.entities.SpaceBooking, {
+    account_id: accountId, payment_method: 'credits', status: { $in: ACTIVE },
+    date: { $gte: `${fromDate.slice(0, 7)}-01`, $lte: `${toDate.slice(0, 7)}-31` },
+  });
+  const used = {};
+  for (const r of rows) if (r.id !== excludeId) used[r.date.slice(0, 7)] = (used[r.date.slice(0, 7)] || 0) + (r.credits || 0);
+  return used;
+}
+
+// Returns a Hebrew error message, or null when the slot is allowed.
+function checkSlot({ space, date, start, end, attendees, eff, now, staff, first }) {
+  if (!DATE_RE.test(date) || !TIME_RE.test(start) || !TIME_RE.test(end) || start >= end) return 'המועד שנבחר אינו תקין';
+  if (attendees && space.capacity && attendees > space.capacity) return `החלל מתאים לעד ${space.capacity} משתתפים`;
+  if (staff) return null;
+  if ((eff.closed_weekdays || []).includes(weekday(date))) return 'אי אפשר להזמין ביום הזה';
+  if (start < eff.hours_from || end > eff.hours_to) return `אפשר להזמין בין ${eff.hours_from} ל-${eff.hours_to}`;
+  if (space.booking_unit === 'hour') {
+    const slot = eff.slot_minutes || 30;
+    if (toMin(start) % slot || toMin(end) % slot) return `בוחרים שעות במרווחים של ${slot} דקות`;
+    if (toMin(end) - toMin(start) > eff.max_consecutive_hours * 60) return `אפשר להזמין עד ${eff.max_consecutive_hours} שעות ברצף`;
+  }
+  const lead = (eff.min_lead_minutes || 0) * 60_000;
+  if (naive(date, start) < naive(now.date, now.time) + lead) return lead ? `אפשר להזמין לפחות ${eff.min_lead_minutes} דקות מראש` : 'המועד הזה כבר עבר';
+  if (first && date > addDays(now.date, eff.max_advance_days)) return `אפשר להזמין עד ${eff.max_advance_days} ימים קדימה`;
+  return null;
+}
+
+const bookingCredits = (space, account, start, end) => {
+  if (!account || !space.credits_eligible) return 0;
+  const rate = space.credit_rate ?? 1;
+  return space.booking_unit === 'day' ? rate : round2(((toMin(end) - toMin(start)) / 60) * rate);
+};
+
+const pub = (b) => ({
+  id: b.id, booking_number: b.booking_number, space_id: b.space_id, space_name: b.space_name, date: b.date, start: b.start, end: b.end,
+  unit: b.unit, title: b.title || '', notes: b.notes || '', attendees: b.attendees || null, credits: b.credits || 0,
+  payment_method: b.payment_method, status: b.status, series_id: b.series_id || null, series_index: b.series_index || null,
+  series_count: b.series_count || null, account_id: b.account_id || null, account_name: b.account_name || '', user_name: b.user_name || '',
+});
+
+const pubSpace = (s) => ({
+  id: s.id, name: s.name, group: s.group, capacity: s.capacity || null, booking_unit: s.booking_unit, booking_mode: s.booking_mode || 'instant',
+  credits_eligible: !!s.credits_eligible, credit_rate: s.credit_rate ?? 1, price: s.price || null, description: s.description || '',
+  amenities: s.amenities || [], images: s.images || [], color: s.color || '', tenant_self_booking: s.tenant_self_booking !== false,
+  tenant_default_visible: s.tenant_default_visible !== false,
+});
+
+const logLine = (b, user, action) => [...(b.log || []), { at: new Date().toISOString(), by: user.full_name || user.email, action }];
+const cutoffPassed = (b, rules, now) => naive(b.date, b.start) - naive(now.date, now.time) < (rules.edit_cutoff_value || 0) * (UNIT_MS[rules.edit_cutoff_unit] || UNIT_MS.hours);
+const cutoffText = (rules) => `אי אפשר לשנות או לבטל פחות מ-${rules.edit_cutoff_value} ${{ minutes: 'דקות', hours: 'שעות', days: 'ימים' }[rules.edit_cutoff_unit] || 'שעות'} לפני תחילת הפגישה. לשינוי, פנו לצוות.`;
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return fail(401, 'Unauthorized');
+    const sr = base44.asServiceRole;
+    const body = await req.json().catch(() => ({}));
+    const action = body.action;
+    const now = nowIL();
+    const rules = await getRules(sr);
+    const me = await resolveMe(sr, user, rules);
+    const staff = me.kind === 'staff';
+    const loadSpaces = async () => (await sr.entities.BookingSpace.list({ limit: 200, sort: 'sort_order' })).items;
+
+    if (action === 'calendar') {
+      const { from, to } = body;
+      if (!DATE_RE.test(from || '') || !DATE_RE.test(to || '') || to < from || to > addDays(from, 45)) return fail(400, 'טווח התאריכים אינו תקין');
+      const spaces = (await loadSpaces()).filter((s) => s.is_active !== false);
+      const [rows, mine] = await Promise.all([
+        all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
+        all(sr.entities.SpaceBooking, { user_id: user.id, date: { $gte: now.date }, status: { $in: ACTIVE } }),
+      ]);
+      const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
+      const busy = [];
+      for (const b of rows) {
+        const space = byId[b.space_id];
+        if (!space) continue;
+        const own = b.user_id === user.id;
+        for (const id of blockIds(space, spaces)) {
+          const linked = id !== b.space_id;
+          busy.push({
+            key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked, mine: own && !linked,
+            ...((own || staff) && !linked ? { booking: pub(b) } : {}),
+          });
+        }
+      }
+      const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
+      out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
+      out.me = { kind: me.kind, name: user.full_name || '', request: me.request || null };
+      if (me.account) {
+        const month = now.date.slice(0, 7);
+        const used = (await usedByMonth(sr, me.account.id, now.date, now.date))[month] || 0;
+        const monthly = me.account.monthly_credits || 0;
+        out.me.account = { id: me.account.id, name: me.account.name, monthly, used: round2(used), balance: round2(monthly - used) };
+      }
+      if (staff) {
+        const accounts = await sr.entities.BookingAccount.list({ limit: 500, sort: 'name' });
+        out.accounts = accounts.items.filter((a) => a.is_active !== false).map((a) => ({ id: a.id, name: a.name, monthly: a.monthly_credits || 0 }));
+      }
+      return Response.json(out);
+    }
+
+    if (action === 'history') {
+      const { items } = await sr.entities.SpaceBooking.filter({ user_id: user.id }, { limit: 100, sort: '-date' });
+      return Response.json({ items: items.filter((b) => b.date < now.date || !ACTIVE.includes(b.status)).map(pub) });
+    }
+
+    if (action === 'request_link') {
+      if (staff || me.kind === 'member') return fail(400, 'החשבון כבר משויך');
+      const text = String(body.text || '').trim().replace(/\s+/g, ' ');
+      if (text.length < 2 || text.length > 150) return fail(400, 'יש להזין שם חברה או מספר משרד');
+      const existing = (await sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1, sort: '-created_date' })).items[0];
+      const data = { user_id: user.id, user_name: user.full_name, user_email: user.email, status: 'pending', source: 'request', requested_text: text, reason: '' };
+      if (existing) await sr.entities.BookingMember.update(existing.id, data);
+      else await sr.entities.BookingMember.create(data);
+      return Response.json({ ok: true });
+    }
+
+    if (action === 'create') {
+      if (!staff && me.kind !== 'member') return fail(403, 'החשבון עדיין לא שויך ללקוח. אפשר לשלוח בקשת שיוך מהמסך הזה.');
+      const spaces = await loadSpaces();
+      const space = spaces.find((s) => s.id === body.space_id && s.is_active !== false);
+      if (!space) return fail(404, 'החלל לא נמצא');
+      if (!staff && (space.tenant_self_booking === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
+      const account = staff
+        ? (body.account_id ? await sr.entities.BookingAccount.get(body.account_id).catch(notFound) : null)
+        : me.account;
+      if (staff && body.account_id && !account) return fail(404, 'הלקוח לא נמצא');
+      const eff = effectiveRules(rules, account);
+      const date = String(body.date || '');
+      const start = space.booking_unit === 'day' ? eff.hours_from : String(body.start || '');
+      const end = space.booking_unit === 'day' ? eff.hours_to : String(body.end || '');
+      const attendees = Number(body.attendees) || null;
+      const invalid = checkSlot({ space, date, start, end, attendees, eff, now, staff, first: true });
+      if (invalid) return fail(422, invalid, { code: 'RULE_VIOLATION' });
+
+      const weekly = body.repeat?.type === 'weekly';
+      if (weekly && (space.booking_unit !== 'hour' || (!staff && !eff.recurrence_enabled))) return fail(422, 'הזמנה חוזרת אינה זמינה לחלל הזה');
+      const count = weekly ? Math.min(12, Math.max(2, Number(body.repeat.count) || 2)) : 1;
+      const lastAllowed = addDays(now.date, (eff.recurrence_max_months || 3) * 31);
+      const dates = Array.from({ length: count }, (_, i) => addDays(date, i * 7));
+      const ids = blockIds(space, spaces);
+      const existing = await fetchActive(sr, ids, dates);
+      const skipped = [];
+      const plan = [];
+      for (const d of dates) {
+        const slot = { date: d, start, end };
+        if (count > 1 && d > lastAllowed) skipped.push({ date: d, reason: 'range' });
+        else if (count > 1 && d !== date && checkSlot({ space, date: d, start, end, attendees, eff, now, staff })) skipped.push({ date: d, reason: 'closed' });
+        else if (existing.some((o) => overlap(o, slot))) {
+          if (count === 1 || !body.repeat?.skip_busy) return fail(409, count === 1 ? 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.' : `החדר תפוס ב-${d.slice(8)}.${d.slice(5, 7)}. אפשר לסמן דילוג על מופעים תפוסים.`, { code: 'SLOT_TAKEN' });
+          skipped.push({ date: d, reason: 'busy' });
+        } else plan.push(slot);
+      }
+      if (!plan.length) return fail(409, 'אין מופעים פנויים בסדרה הזו', { code: 'SLOT_TAKEN' });
+
+      const credits = bookingCredits(space, account, start, end);
+      if (credits > 0) {
+        const used = await usedByMonth(sr, account.id, plan[0].date, plan[plan.length - 1].date);
+        for (const p of plan) {
+          const m = p.date.slice(0, 7);
+          used[m] = (used[m] || 0) + credits;
+          if (used[m] > (account.monthly_credits || 0) + 1e-9) {
+            return fail(402, `אין מספיק קרדיטים בחודש ${m.slice(5)}/${m.slice(0, 4)}. ההקצאה החודשית: ${account.monthly_credits || 0}.`, { code: 'INSUFFICIENT_CREDITS' });
+          }
+        }
+      }
+
+      const seriesId = plan.length > 1 ? crypto.randomUUID() : undefined;
+      const status = !staff && space.booking_mode === 'approval' ? 'pending_approval' : 'confirmed';
+      const base = {
+        space_id: space.id, space_name: space.name, unit: space.booking_unit, attendees,
+        title: String(body.title || '').trim().slice(0, 120), notes: String(body.notes || '').trim().slice(0, 1000),
+        user_id: user.id, user_name: user.full_name, user_email: user.email,
+        account_id: account?.id, account_name: account?.name, credits,
+        payment_method: credits > 0 ? 'credits' : account ? 'invoice' : 'staff',
+        status, source: staff ? 'staff' : 'portal', series_id: seriesId, series_count: seriesId ? plan.length : undefined,
+        log: [{ at: new Date().toISOString(), by: user.full_name || user.email, action: 'ההזמנה נוצרה' }],
+      };
+      const created = [];
+      for (let i = 0; i < plan.length; i += 6) {
+        created.push(...await Promise.all(plan.slice(i, i + 6).map((p, j) => sr.entities.SpaceBooking.create({
+          ...base, ...p, series_index: seriesId ? i + j + 1 : undefined,
+          booking_number: `BK-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
+        }))));
+      }
+      // Two people can pass the check at the same moment: the booking saved first keeps the slot.
+      const mineIds = new Set(created.map((c) => c.id));
+      const after = await fetchActive(sr, ids, plan.map((p) => p.date));
+      const lost = created.filter((c) => after.some((o) => !mineIds.has(o.id) && overlap(o, c)
+        && (o.created_date < c.created_date || (o.created_date === c.created_date && o.id < c.id))));
+      for (const c of lost) await sr.entities.SpaceBooking.delete(c.id);
+      const kept = created.filter((c) => !lost.includes(c));
+      if (!kept.length) return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+      skipped.push(...lost.map((c) => ({ date: c.date, reason: 'busy' })));
+      return Response.json({ created: kept.map(pub), skipped });
+    }
+
+    if (!['update', 'cancel', 'decide'].includes(action)) return fail(400, 'Unknown action');
+    const booking = body.id ? await sr.entities.SpaceBooking.get(body.id).catch(notFound) : null;
+    if (!booking) return fail(404, 'ההזמנה לא נמצאה');
+    if (!staff && booking.user_id !== user.id) return fail(403, 'Forbidden');
+    if (!ACTIVE.includes(booking.status)) return fail(409, 'ההזמנה כבר אינה פעילה');
+
+    if (action === 'decide') {
+      if (!staff) return fail(403, 'Forbidden');
+      if (booking.status !== 'pending_approval') return fail(409, 'ההזמנה אינה ממתינה לאישור');
+      const approve = !!body.approve;
+      const updated = await sr.entities.SpaceBooking.update(booking.id, {
+        status: approve ? 'confirmed' : 'rejected', decision_reason: String(body.reason || '').slice(0, 300),
+        log: logLine(booking, user, approve ? 'ההזמנה אושרה' : 'ההזמנה נדחתה'),
+      });
+      return Response.json({ booking: pub(updated) });
+    }
+
+    if (!staff && cutoffPassed(booking, rules, now)) return fail(403, cutoffText(rules), { code: 'EDIT_CUTOFF' });
+
+    if (action === 'cancel') {
+      const targets = body.scope === 'following' && booking.series_id
+        ? await all(sr.entities.SpaceBooking, { series_id: booking.series_id, date: { $gte: booking.date }, status: { $in: ACTIVE } })
+        : [booking];
+      for (const t of targets) {
+        await sr.entities.SpaceBooking.update(t.id, {
+          status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: user.full_name || user.email,
+          log: logLine(t, user, 'ההזמנה בוטלה'),
+        });
+      }
+      return Response.json({ cancelled: targets.length, credits: round2(targets.reduce((s, t) => s + (t.payment_method === 'credits' ? t.credits || 0 : 0), 0)) });
+    }
+
+    // update
+    const spaces = await loadSpaces();
+    const space = spaces.find((s) => s.id === (body.space_id || booking.space_id) && s.is_active !== false);
+    if (!space) return fail(404, 'החלל לא נמצא');
+    if (!staff && (space.tenant_self_booking === false || space.booking_mode === 'quote_only')) return fail(403, 'החלל הזה מוזמן בתיאום עם הצוות');
+    const account = booking.account_id ? await sr.entities.BookingAccount.get(booking.account_id).catch(notFound) : null;
+    const eff = effectiveRules(rules, account);
+    const date = String(body.date || booking.date);
+    const start = space.booking_unit === 'day' ? eff.hours_from : String(body.start || booking.start);
+    const end = space.booking_unit === 'day' ? eff.hours_to : String(body.end || booking.end);
+    const attendees = Number(body.attendees) || null;
+    const invalid = checkSlot({ space, date, start, end, attendees, eff, now, staff, first: true });
+    if (invalid) return fail(422, invalid, { code: 'RULE_VIOLATION' });
+    const ids = blockIds(space, spaces);
+    const slot = { date, start, end };
+    const taken = (rows) => rows.some((o) => o.id !== booking.id && overlap(o, slot));
+    if (taken(await fetchActive(sr, ids, [date]))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+    const credits = bookingCredits(space, account, start, end);
+    if (credits > 0) {
+      const m = date.slice(0, 7);
+      const used = (await usedByMonth(sr, account.id, date, date, booking.id))[m] || 0;
+      if (used + credits > (account.monthly_credits || 0) + 1e-9) return fail(402, 'אין מספיק קרדיטים לשינוי הזה.', { code: 'INSUFFICIENT_CREDITS' });
+    }
+    const previous = { space_id: booking.space_id, space_name: booking.space_name, unit: booking.unit, date: booking.date, start: booking.start, end: booking.end, credits: booking.credits, payment_method: booking.payment_method };
+    const updated = await sr.entities.SpaceBooking.update(booking.id, {
+      space_id: space.id, space_name: space.name, unit: space.booking_unit, date, start, end, attendees, credits,
+      payment_method: credits > 0 ? 'credits' : account ? 'invoice' : 'staff',
+      title: String(body.title ?? booking.title ?? '').trim().slice(0, 120), notes: String(body.notes ?? booking.notes ?? '').trim().slice(0, 1000),
+      log: logLine(booking, user, 'ההזמנה עודכנה'),
+    });
+    if (taken(await fetchActive(sr, ids, [date]))) {
+      await sr.entities.SpaceBooking.update(booking.id, previous);
+      return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+    }
+    return Response.json({ booking: pub(updated) });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

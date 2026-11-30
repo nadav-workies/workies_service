@@ -1,7 +1,7 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed } from "lucide-react";
+import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays } from "lucide-react";
 import useNavOrder from "@/components/layout/useNavOrder";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export default function AppLayout() {
   { label: "פתיחת קריאה מהירה", path: "/", icon: Plus },
   { label: "דשבורד", path: "/dashboard", icon: LayoutDashboard },
   { label: "כל הקריאות", path: "/tickets", icon: Ticket, managerOnly: true },
+  { label: "הזמנת חדרים", path: "/room-booking", icon: CalendarDays },
   { label: "חבר מביא חבר", path: "/friend-referral", icon: Gift },
   { label: "עמודי נחיתה", path: "/landing-pages", icon: Megaphone, leadsAccess: true },
   { label: "דיוור", path: "/mailing", icon: Mail, leadsAccess: true },
