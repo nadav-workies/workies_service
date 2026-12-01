@@ -60,7 +60,7 @@ export default function SpaceFormDialog({ space, spaces, onClose, onSaved }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="booking-theme max-w-2xl max-h-[92dvh] overflow-y-auto" dir="rtl">
+      <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto" dir="rtl">
         <DialogHeader className="text-start">
           <DialogTitle>{space ? `עריכת ${space.name}` : "חלל חדש"}</DialogTitle>
           <DialogDescription>השינויים נכנסים לתוקף מיד ביומן החדרים.</DialogDescription>

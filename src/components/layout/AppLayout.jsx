@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays } from "lucide-react";
 import useNavOrder from "@/components/layout/useNavOrder";
+import RoomBookingSubNav from "@/components/layout/RoomBookingSubNav";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { isAdmin, isManagerOrAdmin, canManageLeads, canManagePermissions, canManageCustomers, canManageMaintenancePlan } from "@/lib/permissions";
@@ -120,9 +121,10 @@ export default function AppLayout() {
                 <button onClick={() => move(item.path, -1)} disabled={idx === 0} aria-label="למעלה" className="p-1 rounded hover:bg-sidebar-accent disabled:opacity-30"><ChevronUp className="w-4 h-4" /></button>
                 <button onClick={() => move(item.path, 1)} disabled={idx === sorted.length - 1} aria-label="למטה" className="p-1 rounded hover:bg-sidebar-accent disabled:opacity-30"><ChevronDown className="w-4 h-4" /></button>
               </div>);
+            const subNav = item.path === "/room-booking" && mgrOrAdmin && active;
             return (
+              <div key={item.path}>
               <Link
-                key={item.path}
                 to={item.path}
                 onClick={closeMobile}
                 className={cn(
@@ -134,7 +136,9 @@ export default function AppLayout() {
                 
                 <item.icon className="w-4 h-4 shrink-0" />
                 {item.label}
-              </Link>);
+              </Link>
+              {subNav && <RoomBookingSubNav onNavigate={closeMobile} />}
+              </div>);
 
           })}
         </nav>

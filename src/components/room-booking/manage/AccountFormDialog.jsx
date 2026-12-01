@@ -33,7 +33,7 @@ export default function AccountFormDialog({ account, onClose, onSaved }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="booking-theme max-w-md" dir="rtl">
+      <DialogContent className="max-w-md" dir="rtl">
         <DialogHeader className="text-start">
           <DialogTitle>{account ? "עריכת לקוח" : "הוספת לקוח"}</DialogTitle>
           <DialogDescription>ההקצאה החודשית מתחדשת בתחילת כל חודש. שם זהה לשם במאגר הלקוחות מאפשר זיהוי אוטומטי.</DialogDescription>
