@@ -14,7 +14,7 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
   const staff = me.kind === "staff";
   const [f, setF] = useState({
     space_id: draft.space_id, date: draft.date, start: draft.start, end: draft.end,
-    title: editing?.title || "", notes: editing?.notes || "", account_id: editing?.account_id || "", repeat: "none", count: 4, skip: true,
+    title: editing?.title || "", notes: editing?.notes || "", account_id: editing ? editing.account_id || "" : me.account?.id || "", repeat: "none", count: 4, skip: true,
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -58,7 +58,7 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
       <DialogContent className="booking-theme max-w-lg max-h-[92dvh] overflow-y-auto" dir="rtl">
         <DialogHeader className="text-start">
           <DialogTitle>{editing ? "עריכת הזמנה" : "הזמנה חדשה"}</DialogTitle>
-          <DialogDescription>{staff ? "הזמנה מטעם הצוות" : `${me.account.name} · ${me.name}`}</DialogDescription>
+          <DialogDescription>{me.account ? `${me.account.name} · ${me.name}` : "הזמנה מטעם הצוות"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           {staff && !editing && (

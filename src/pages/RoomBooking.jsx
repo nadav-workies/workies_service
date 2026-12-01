@@ -90,7 +90,7 @@ export default function RoomBooking() {
           ? <CalendarGrid columns={columns} data={data} weekly={view === "week"} onSelect={select} onOpen={setDetail} onPreview={setPreview} />
           : <p className="p-8 text-center text-sm text-muted-foreground">לא נבחרו חללים להצגה.</p>}
         <p className="p-4 text-xs text-muted-foreground border-t border-border">
-          לחיצה על משבצת פנויה פותחת הזמנה של שעה. גרירה כלפי מטה מסמנת טווח ארוך יותר. הזמנות של אחרים מוצגות כ״תפוס״ בלי פרטים.
+          לחיצה על משבצת פנויה פותחת הזמנה של שעה. לסימון טווח: גוררים כלפי מטה, ובטלפון לוחצים לחיצה קצרה־ארוכה ומחליקים את האצבע. הזמנות של אחרים מוצגות כ״תפוס״ בלי פרטים.
         </p>
       </section>
 

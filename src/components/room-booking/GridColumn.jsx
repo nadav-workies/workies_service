@@ -23,6 +23,31 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
     while (end < hi && !occupied[end + 1] && !past(end + 1)) end++;
     onSelect({ space_id: space.id, date, start: fromMin(from + lo * slot), end: fromMin(from + (end + 1) * slot) });
   };
+  // Touch: a quick tap books an hour; holding a moment then sliding the finger marks a range.
+  const hold = useRef(null);
+  const touchStart = (e, i) => {
+    const t = e.touches[0];
+    hold.current = { x: t.clientX, y: t.clientY, dragging: false };
+    hold.current.timer = setTimeout(() => {
+      hold.current.dragging = true;
+      navigator.vibrate?.(15);
+      setDrag({ key: col.key, a: i, b: i, finish, touch: true });
+    }, 250);
+  };
+  const touchMove = (e) => {
+    const h = hold.current;
+    if (!h || h.dragging) return;
+    const t = e.touches[0];
+    if (Math.abs(t.clientX - h.x) > 8 || Math.abs(t.clientY - h.y) > 8) { clearTimeout(h.timer); hold.current = null; }
+  };
+  const touchEnd = (e, i) => {
+    const h = hold.current;
+    hold.current = null;
+    if (!h) return;
+    clearTimeout(h.timer);
+    e.preventDefault();
+    if (!h.dragging) finish(i, i);
+  };
   const sel = drag?.key === col.key ? [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] : null;
   const pos = (e) => {
     const top = Math.max(0, ((toMin(e.start) - from) / slot) * slotH);
@@ -42,9 +67,14 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
             data-sel={!!sel && i >= sel[0] && i <= sel[1]}
             disabled={closedDay || !bookable || occupied[i] || past(i)}
             aria-label={`${dayLabel(date)} · ${time} · ${space.name} · פנוי`}
+            data-col={col.key} data-idx={i}
             onPointerDown={(e) => { ptr.current = e.pointerType; if (e.pointerType === "mouse" && e.button === 0) setDrag({ key: col.key, a: i, b: i, finish }); }}
-            onPointerEnter={() => drag?.key === col.key && setDrag({ ...drag, b: i })}
-            onClick={(e) => { if (e.detail === 0 || ptr.current !== "mouse") finish(i, i); }}
+            onPointerEnter={() => drag?.key === col.key && !drag.touch && setDrag({ ...drag, b: i })}
+            onTouchStart={(e) => touchStart(e, i)}
+            onTouchMove={touchMove}
+            onTouchEnd={(e) => touchEnd(e, i)}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={(e) => { if (e.detail === 0 || ptr.current === "pen") finish(i, i); }}
           />
         );
       })}

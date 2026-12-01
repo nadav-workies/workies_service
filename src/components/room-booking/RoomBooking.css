@@ -10,7 +10,7 @@
 .rb-thumb span { position: absolute; bottom: 4px; inset-inline-start: 4px; background: hsl(var(--foreground) / .8); color: hsl(var(--background)); font-size: 10px; border-radius: 5px; padding: 1px 6px; }
 .rb-time { height: var(--rb-slot); font-size: 11px; color: hsl(var(--muted-foreground)); text-align: center; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
 .rb-col { position: relative; border-inline-start: 1px solid hsl(var(--border)); }
-.rb-cell { display: block; width: 100%; height: var(--rb-slot); padding: 0; border: 0; border-top: 1px solid hsl(var(--border) / .45); background: transparent; cursor: pointer; }
+.rb-cell { -webkit-touch-callout: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: block; width: 100%; height: var(--rb-slot); padding: 0; border: 0; border-top: 1px solid hsl(var(--border) / .45); background: transparent; cursor: pointer; }
 .rb-cell[data-hour="true"] { border-top-color: hsl(var(--border)); }
 .rb-cell:hover:not(:disabled) { background: hsl(var(--primary) / .3); }
 .rb-cell:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }

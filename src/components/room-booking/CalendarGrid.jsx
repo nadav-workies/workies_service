@@ -14,9 +14,24 @@ export default function CalendarGrid({ columns, data, weekly, onSelect, onOpen, 
   dragRef.current = drag;
 
   useEffect(() => {
-    const up = () => { const d = dragRef.current; if (d) { setDrag(null); d.finish(d.a, d.b); } };
+    const up = () => { const d = dragRef.current; if (d) { dragRef.current = null; setDrag(null); d.finish(d.a, d.b); } };
+    // Finger drag: once a long press started a range, follow the finger instead of scrolling.
+    const move = (e) => {
+      const d = dragRef.current;
+      if (!d || !d.touch) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      const cell = document.elementFromPoint(t.clientX, t.clientY)?.closest(".rb-cell");
+      if (cell?.dataset.col === d.key && Number(cell.dataset.idx) !== d.b) setDrag({ ...d, b: Number(cell.dataset.idx) });
+    };
     window.addEventListener("pointerup", up);
-    return () => window.removeEventListener("pointerup", up);
+    window.addEventListener("touchend", up);
+    window.addEventListener("touchmove", move, { passive: false });
+    return () => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchmove", move);
+    };
   }, []);
 
   return (

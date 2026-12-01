@@ -69,8 +69,14 @@ async function findTenant(sr, email) {
   return null;
 }
 
+// Staff keep full staff rights, and still get their own customer account when they have one.
 async function resolveMe(sr, user, rules) {
-  if (isStaff(user)) return { kind: 'staff' };
+  const me = await resolveMember(sr, user, rules);
+  if (!isStaff(user)) return me;
+  return { kind: 'staff', account: me.kind === 'member' ? me.account : undefined };
+}
+
+async function resolveMember(sr, user, rules) {
   let member = (await sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1, sort: '-created_date' })).items[0];
   if (!member) {
     const tenant = await findTenant(sr, user.email);
