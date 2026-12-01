@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { bookingApi, ymd } from "@/lib/roomBooking";
 import BookingStats from "@/components/room-booking/BookingStats";
-import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
 
 // Personal room-booking summary for the home dashboard.
@@ -17,7 +16,6 @@ export default function HomeBookingStats() {
         <h2 className="text-lg font-bold">החדרים שלי</h2>
         <Link to="/room-booking" className="text-sm text-blue-600 font-medium hover:underline">ליומן החדרים</Link>
       </div>
-      {data.me.preview && <PreviewBanner name={data.me.name} />}
       <BookingStats data={data} />
     </section>
   );

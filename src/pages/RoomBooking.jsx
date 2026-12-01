@@ -15,7 +15,6 @@ import RoomPreviewDialog from "@/components/room-booking/RoomPreviewDialog";
 import CreditsCard from "@/components/room-booking/CreditsCard";
 import BuyCreditsDialog from "@/components/room-booking/BuyCreditsDialog";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
-import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
 
 export default function RoomBooking() {
@@ -77,7 +76,6 @@ export default function RoomBooking() {
 
   return (
     <div className="booking-theme font-body text-foreground space-y-5" dir="rtl">
-      {me.preview && <PreviewBanner name={me.name} />}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">{staff ? "יומן החדרים" : "היומן שלי בוורקיז"}</h1>

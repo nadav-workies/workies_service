@@ -1,16 +1,28 @@
 import { useSyncExternalStore } from "react";
+import { base44 } from "@/api/base44Client";
 
-// Staff "view as customer" mode for the room booking area. Kept for the browser tab only.
+// Staff "view as customer" mode for the whole app. Kept for the browser tab only.
+// While it is on, every screen gets a regular customer's profile, so menus and pages show what that customer sees.
+// The server still knows the real staff user: only the booking service acts as the customer, and saves nothing.
 const KEY = "rb_view_as";
 const listeners = new Set();
 const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } };
 let current = read();
 
+const realMe = base44.auth.me.bind(base44.auth);
+base44.auth.me = async (...args) => {
+  const u = await realMe(...args);
+  if (!current || !["admin", "manager"].includes(u?.role)) return u;
+  return { ...u, role: "user", internal_role: null, full_name: current.name, default_room_number: current.room || u.default_room_number };
+};
+
+// Switching reloads the app so every screen starts fresh with the right profile.
 export function setViewAs(v) {
   current = v;
   if (v) sessionStorage.setItem(KEY, JSON.stringify(v));
   else sessionStorage.removeItem(KEY);
   listeners.forEach((l) => l());
+  window.location.assign(v ? "/" : "/room-booking");
 }
 export const viewAsId = () => current?.id;
 export const useViewAs = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);

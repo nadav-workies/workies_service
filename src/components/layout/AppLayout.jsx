@@ -4,6 +4,9 @@ import { base44 } from "@/api/base44Client";
 import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays } from "lucide-react";
 import useNavOrder from "@/components/layout/useNavOrder";
 import RoomBookingSubNav from "@/components/layout/RoomBookingSubNav";
+import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
+import PreviewBanner from "@/components/room-booking/PreviewBanner";
+import { useViewAs } from "@/lib/viewAs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { isAdmin, isManagerOrAdmin, canManageLeads, canManagePermissions, canManageCustomers, canManageMaintenancePlan } from "@/lib/permissions";
@@ -13,6 +16,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const viewAs = useViewAs();
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {});
@@ -145,7 +149,8 @@ export default function AppLayout() {
 
         {/* User */}
         {user &&
-        <div className="p-3 border-t border-sidebar-border">
+        <div className="p-3 border-t border-sidebar-border space-y-2">
+            {mgrOrAdmin && <ViewAsPicker className="h-9 text-xs bg-sidebar-accent border-sidebar-border text-sidebar-foreground" />}
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center text-xs font-bold shrink-0">
                 {user.full_name?.[0] || "U"}
@@ -185,6 +190,7 @@ export default function AppLayout() {
           </div>
         </header>
 
+        {viewAs && <PreviewBanner name={viewAs.name} />}
         <main className="p-3 sm:p-4 md:p-6 max-w-[1400px] mx-auto overflow-x-hidden">
           <Outlet />
         </main>
