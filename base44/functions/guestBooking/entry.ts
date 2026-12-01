@@ -23,7 +23,7 @@ function readUtm(u) {
 const hits = new Map();
 function limited(req, action) {
   const ip = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-  const max = ['create', 'requestQuote'].includes(action) ? 6 : 60;
+  const max = ['create', 'requestQuote', 'ticket'].includes(action) ? 6 : 60;
   const key = `${ip}:${max}`;
   const now = Date.now();
   const list = (hits.get(key) || []).filter((t) => now - t < 60_000);
@@ -119,6 +119,24 @@ async function openPayment(sr, booking, rules) {
   return { booking: updated, payment_url: url, payment_ready: true };
 }
 
+const me = (base44) => base44.auth.me().catch(() => null);
+const ACTIVE = ['confirmed', 'paid_pending_approval'];
+const profileOf = (u) => ({ name: u.guest_profile?.name || u.full_name || '', phone: u.guest_profile?.phone || u.phone || '', id_number: u.guest_profile?.id_number || '' });
+
+// A signed-in visitor who is not staff and not a Workies office customer becomes an occasional customer:
+// they get their own bookings area instead of the building calendar.
+async function asGuest(sr, user) {
+  if (user.account_type === 'guest') return true;
+  if (user.role !== 'user' || user.default_room_number) return false;
+  const [member, tenant] = await Promise.all([
+    sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1 }),
+    sr.entities.RoomTenant.filter({ email: { $in: [...new Set([user.email, user.email.toLowerCase()])] } }, { limit: 1 }),
+  ]);
+  if (member.items.length || tenant.items.length) return false;
+  await sr.entities.User.update(user.id, { account_type: 'guest' });
+  return true;
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -136,6 +154,55 @@ export default async function (req) {
         today: now.date, hours_from: rules.hours_from, hours_to: rules.hours_to, closed_weekdays: rules.closed_weekdays, contact: rules.guest_contact,
         terms: terms.map((t) => ({ type: t.doc_type, title: t.title || '', version: t.version, highlights: t.highlights || '', body: t.body || '' })),
       });
+    }
+
+    // Who is signed in, for the booking page and the personal area. Never fails for a visitor.
+    if (action === 'account') {
+      const user = await me(base44);
+      if (!user) return Response.json({ authed: false });
+      const guest = body.join === true ? await asGuest(sr, user) : user.account_type === 'guest';
+      return Response.json({ authed: true, guest, email: user.email, profile: profileOf(user) });
+    }
+
+    // The signed-in customer's own bookings and service calls. The email was verified at sign-in.
+    if (action === 'mine') {
+      const user = await me(base44);
+      if (!user) return fail(401, 'יש להתחבר');
+      const [rows, spaces, tickets] = await Promise.all([
+        sr.entities.GuestBooking.filter({ customer_email: user.email.toLowerCase() }, { limit: 200, sort: '-date' }),
+        loadSpaces(sr),
+        sr.entities.ServiceTicket.filter({ created_by_id: user.id, location_type: 'guest' }, { limit: 20, sort: '-created_date' }),
+      ]);
+      const photo = Object.fromEntries(spaces.map((s) => [s.id, (s.images || [])[0] || '']));
+      return Response.json({
+        today: now.date,
+        bookings: rows.items.map((b) => ({ ...publicView(b, rules), token: b.token, photo_url: photo[b.space_id] || '', can_ticket: ACTIVE.includes(b.status) })),
+        tickets: tickets.items.map((t) => ({ id: t.id, ticket_number: t.ticket_number, status: t.status, room_label: t.room_label || '', issue_description: t.issue_description || '', opened_at: t.opened_at })),
+      });
+    }
+
+    // A service call about a room the customer booked. Only their own active bookings can be chosen.
+    if (action === 'ticket') {
+      const user = await me(base44);
+      if (!user) return fail(401, 'יש להתחבר');
+      const booking = await byToken(sr, body.token);
+      if (!booking || booking.customer_email !== user.email.toLowerCase()) return fail(404, 'ההזמנה לא נמצאה');
+      if (!ACTIVE.includes(booking.status)) return fail(409, 'אפשר לפתוח קריאה רק להזמנה פעילה');
+      const description = clean(body.description, 1000);
+      if (description.length < 3) return fail(422, 'יש לתאר את הבקשה');
+      const opened = new Date();
+      const d = now.date.replace(/-/g, '').slice(2);
+      const who = profileOf(user);
+      // Saved as the customer, so the call belongs to them and the usual notifications apply.
+      const ticket = await base44.entities.ServiceTicket.create({
+        ticket_number: `BK${d}-${Math.floor(Math.random() * 9000 + 1000)}`, ticket_type: 'הזמנת חדר ישיבות',
+        customer_name: booking.customer_name || who.name, phone: booking.customer_phone || who.phone, email: user.email,
+        room_label: booking.space_name, room_area: 'חדרי ישיבות', location_type: 'guest', area: 'חדר ישיבות', priority: 'רגילה', status: 'פתוחה',
+        issue_description: description, notes: `הזמנה ${booking.booking_number} · ${booking.date} ${booking.start}–${booking.end}`,
+        opened_at: opened.toISOString(), opened_at_ms: opened.getTime(), source_system: 'Base44-ServiceTickets',
+        created_by_name: who.name, update_history: [{ date: opened.toISOString(), action: 'קריאה נפתחה', user: who.name || 'לקוח מזדמן', note: '' }],
+      });
+      return Response.json({ ticket: { id: ticket.id, ticket_number: ticket.ticket_number } });
     }
 
     // Busy times of one space on one date, widened by the space's own buffers. Times only, no booking details.
@@ -192,11 +259,17 @@ export default async function (req) {
       if (action === 'quote') return Response.json({ ...view, start: slot.start, end: slot.end, coupon_invalid: !!clean(body.coupon, 30) && !coupon });
       if (space.requires_quote !== (action === 'requestQuote')) return fail(422, space.requires_quote ? 'החלל הזה מוזמן בהצעת מחיר' : 'החלל הזה מוזמן ישירות');
 
-      const { customer, error } = readCustomer(body);
+      // Booking needs a signed-in customer. The booking is kept under the account's own verified email.
+      const user = await me(base44);
+      if (!user) return fail(401, 'יש להתחבר כדי להשלים את ההזמנה', { code: 'LOGIN_REQUIRED' });
+      const { customer, error } = readCustomer({ ...body, customer: { ...body.customer, email: user.email } });
       if (error) return fail(422, error);
       if (await tooMany(sr, customer.customer_email)) return fail(429, 'נפתחו יותר מדי הזמנות מהכתובת הזו. נסו שוב מאוחר יותר או פנו לצוות.');
       if (!isFree(await busyFor(sr, all, when.date), space.id, slot)) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
 
+      await asGuest(sr, user);
+      waitUntil(sr.entities.User.update(user.id, { guest_profile: { name: customer.customer_name, phone: customer.customer_phone, id_number: customer.customer_id_number } })
+        .catch((e) => console.error('guest profile save failed', e.message)));
       const terms = await loadTerms(sr);
       const base = {
         token: crypto.randomUUID() + crypto.randomUUID().replace(/-/g, ''),

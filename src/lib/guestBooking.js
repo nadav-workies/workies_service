@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 
 export async function guestApi(action, payload = {}) {
@@ -16,12 +17,22 @@ export async function guestAdminApi(action, payload = {}) {
   }
 }
 
+// Who is signed in on the public booking pages.
+export const useAccount = () => useQuery({ queryKey: ["guest-account"], queryFn: () => guestApi("account"), staleTime: 60_000 });
+
+// The choice made before signing in. It lives in the browser tab, so it survives the trip to Google and back.
+const DRAFT = "book_draft";
+export const saveDraft = (d) => sessionStorage.setItem(DRAFT, JSON.stringify(d));
+export function takeDraft() {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT)); } catch { return null; } finally { sessionStorage.removeItem(DRAFT); }
+}
+
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 export const money = (n) => `₪${Number(n || 0).toLocaleString("he-IL", { maximumFractionDigits: 2 })}`;
 export const niceDate = (s) => (s ? `יום ${DAYS[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()]}, ${+s.slice(8, 10)}.${+s.slice(5, 7)}.${s.slice(0, 4)}` : "");
 export const PRICE_UNIT = { hourly: "לשעה", daily: "ליום", package: "לחבילה" };
 export const priceLabel = (s) => (s.requires_quote ? "בהצעת מחיר" : `${money(s.base_price)} ${PRICE_UNIT[s.pricing_model] || ""} + מע״מ`);
-export const durationLabel = (m) => (m % 60 ? `${Math.floor(m / 60)}.5 שעות` : m === 60 ? "שעה" : m === 120 ? "שעתיים" : `${m / 60} שעות`);
+export const durationLabel = (m) => (m === 30 ? "חצי שעה" : m === 90 ? "שעה וחצי" : m % 60 ? `${Math.floor(m / 60)}.5 שעות` : m === 60 ? "שעה" : m === 120 ? "שעתיים" : `${m / 60} שעות`);
 export const tMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 export const tStr = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const utcDay = (d, n = 0) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n));

@@ -3,8 +3,9 @@ import { Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GUEST_FIELD } from "@/lib/guestBooking";
 
-export default function DetailsStep({ terms = [], quoteOnly, busy, error, coupon, onCoupon, couponInvalid, onSubmit }) {
-  const [f, setF] = useState({ name: "", email: "", phone: "", id_number: "", notes: "", agreed: false });
+// The details start from the signed-in account. The email is the account's and can't be changed here.
+export default function DetailsStep({ terms = [], quoteOnly, busy, error, coupon, onCoupon, couponInvalid, onSubmit, initial = {} }) {
+  const [f, setF] = useState({ name: initial.name || "", email: initial.email || "", phone: initial.phone || "", id_number: initial.id_number || "", notes: "", agreed: false });
   const [code, setCode] = useState(coupon || "");
   const [open, setOpen] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -19,7 +20,7 @@ export default function DetailsStep({ terms = [], quoteOnly, busy, error, coupon
       <div className="grid gap-4 sm:grid-cols-2">
         {field("name", "שם מלא או שם העסק", { maxLength: 120, autoComplete: "name" })}
         {field("id_number", "ת.ז. או ח.פ. (לחשבונית)", { inputMode: "numeric", pattern: "[0-9]{8,9}", maxLength: 9, dir: "ltr" })}
-        {field("email", "מייל", { type: "email", maxLength: 150, dir: "ltr", autoComplete: "email" })}
+        {field("email", "מייל", { type: "email", maxLength: 150, dir: "ltr", autoComplete: "email", readOnly: !!initial.email })}
         {field("phone", "טלפון", { type: "tel", maxLength: 20, dir: "ltr", autoComplete: "tel" })}
       </div>
       <label className="block space-y-1.5 text-sm font-medium">הערות (לא חובה)

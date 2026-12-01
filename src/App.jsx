@@ -59,6 +59,8 @@ const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
 const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
 const BookSpace = lazy(() => import('@/pages/BookSpace'));
 const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
+const GuestArea = lazy(() => import('@/pages/GuestArea'));
+const Mfa = lazy(() => import('@/pages/Mfa'));
 import WorkiesAI from '@/pages/WorkiesAI';
 
 
@@ -99,8 +101,10 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/mfa" element={<Mfa />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/eventor-game/host" element={<EventorGameHost />} />
+        <Route path="/my-bookings" element={<GuestArea />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />

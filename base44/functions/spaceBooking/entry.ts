@@ -298,6 +298,8 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return fail(401, 'Unauthorized');
+    // Occasional customers have their own bookings area and never see the building calendar.
+    if (user.account_type === 'guest') return fail(403, 'היומן פתוח ללקוחות המשרדים בלבד');
     const sr = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
     const action = body.action;

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import SpaceInfo from "@/components/guest-booking/SpaceInfo";
 import DayStrip from "@/components/guest-booking/DayStrip";
 import SlotPicker from "@/components/guest-booking/SlotPicker";
+import TimeFields from "@/components/guest-booking/TimeFields";
 import SelectionBar from "@/components/guest-booking/SelectionBar";
 import { guestApi, money, niceDate, tMin, tStr, shiftDate, weekdayOf, nowTimeIL, rangeOpen } from "@/lib/guestBooking";
 
@@ -42,7 +43,13 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
         {avail.isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary" />
           : avail.data?.closed ? <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">אין הזמנות ביום הזה. בחרו יום אחר.</p>
           : daily ? <p className={cn("rounded-xl p-3 text-sm font-medium", choice ? "bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground")}>{choice ? "החלל פנוי לכל היום" : "החלל לא פנוי ביום הזה. בחרו יום אחר."}</p>
-          : <SlotPicker open={open} close={close} busy={busy} earliest={earliest} sel={choice} minMinutes={space.min_minutes || 60} onChange={setSel} />}
+          : (
+            <div className="space-y-4">
+              <TimeFields open={open} close={close} busy={busy} earliest={earliest} sel={sel} minMinutes={space.min_minutes || 60} onChange={setSel} />
+              {sel && !choice && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">השעות האלה לא פנויות ביום הזה. בחרו שעות אחרות.</p>}
+              <SlotPicker open={open} close={close} busy={busy} earliest={earliest} sel={choice} minMinutes={space.min_minutes || 60} onChange={setSel} />
+            </div>
+          )}
       </section>
       <section className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">משתתפים</h2>

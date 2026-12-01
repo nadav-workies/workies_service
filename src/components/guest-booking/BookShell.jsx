@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Check, LogIn } from "lucide-react";
+import { Check, LogIn, CalendarCheck } from "lucide-react";
+import { useAccount } from "@/lib/guestBooking";
 import { cn } from "@/lib/utils";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
@@ -8,6 +9,7 @@ export default function BookShell({ steps = [], current = 0, children }) {
   // embed=1: the page sits inside another site, so it drops its header and reports its height to that site.
   const embed = new URLSearchParams(window.location.search).get("embed") === "1";
   const root = useRef(null);
+  const { data: account } = useAccount();
   useEffect(() => {
     if (!embed || window.parent === window) return;
     const send = () => window.parent.postMessage({ type: "workies-book-height", height: root.current.offsetHeight }, "*");
@@ -25,7 +27,10 @@ export default function BookShell({ steps = [], current = 0, children }) {
               <p className="font-bold leading-tight">הזמנת חלל</p>
               <p className="text-xs text-muted-foreground">וורקיז באר שבע</p>
             </div>
-            <a href="/room-booking" className="mr-auto flex h-11 items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"><LogIn className="h-4 w-4" />כניסה</a>
+            <a href={!account?.authed ? "/login?returnTo=/my-bookings" : account.guest ? "/my-bookings" : "/room-booking"}
+              className="mr-auto flex h-11 items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted">
+              {account?.authed ? <CalendarCheck className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}{!account?.authed ? "כניסה" : account.guest ? "ההזמנות שלי" : "האזור שלי"}
+            </a>
           </div>
         </header>
       )}

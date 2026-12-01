@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays } from "lucide-react";
@@ -59,6 +59,9 @@ export default function AppLayout() {
 
   const { sorted, reorder, reset } = useNavOrder(user, navItems);
   const [editing, setEditing] = useState(false);
+
+  // Occasional customers have their own area: only their room bookings, not the building's screens.
+  if (user?.account_type === "guest") return <Navigate to="/my-bookings" replace />;
 
   const handleLogout = () => base44.auth.logout("/login");
   const closeMobile = () => setMobileOpen(false);
