@@ -37,7 +37,7 @@ const guestSpaces = (spaces) => spaces.filter((s) => s.is_active !== false && s.
 
 const pubSpace = (s, addons) => ({
   id: s.id, name: s.name, capacity: s.capacity || null, base_price: s.guest_price || 0, pricing_model: modelOf(s), min_minutes: s.min_minutes || 60,
-  amenities: s.amenities || [], photo_url: (s.images || [])[0] || '', description: s.description || '', requires_quote: !!s.requires_quote,
+  amenities: s.amenities || [], photo_url: (s.images || [])[0] || '', images: (s.images || []).slice(0, 10), description: s.description || '', requires_quote: !!s.requires_quote,
   addons: addons.filter((a) => (a.space_ids || []).includes(s.id)).map((a) => ({ id: a.id, name: a.name, description: a.description || '', pricing: a.pricing, price: a.pricing === 'included' ? 0 : a.price || 0 })),
 });
 
@@ -130,12 +130,26 @@ export default async function (req) {
     const rules = await getRules(sr);
 
     if (action === 'config') {
-      const terms = await loadTerms(sr);
+      const [terms, all, addons] = await Promise.all([loadTerms(sr), loadSpaces(sr), loadAddons(sr)]);
       return Response.json({
-        spaces: guestSpaces(await loadSpaces(sr)).map((s) => ({ id: s.id, name: s.name })),
+        spaces: guestSpaces(all).map((s) => pubSpace(s, addons)),
         today: now.date, hours_from: rules.hours_from, hours_to: rules.hours_to, closed_weekdays: rules.closed_weekdays, contact: rules.guest_contact,
         terms: terms.map((t) => ({ type: t.doc_type, title: t.title || '', version: t.version, highlights: t.highlights || '', body: t.body || '' })),
       });
+    }
+
+    // Busy times of one space on one date, widened by the space's own buffers. Times only, no booking details.
+    if (action === 'availability') {
+      const date = String(body.date || '');
+      if (!DATE_RE.test(date)) return fail(400, 'התאריך אינו תקין');
+      const all = await loadSpaces(sr);
+      const space = guestSpaces(all).find((s) => s.id === body.space_id);
+      if (!space) return fail(404, 'החלל לא נמצא');
+      const busy = (await busyFor(sr, all, date)).filter((b) => b.space_id === space.id).map((b) => ({
+        start: fromMin(Math.max(0, toMin(b.start) - (space.buffer_after_min || 0))),
+        end: fromMin(Math.min(1439, toMin(b.end) + (space.buffer_before_min || 0))),
+      }));
+      return Response.json({ busy, closed: (rules.closed_weekdays || []).includes(weekday(date)) || date > addDays(now.date, 90) });
     }
 
     if (action === 'search') {

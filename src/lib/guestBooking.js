@@ -19,6 +19,22 @@ export async function guestAdminApi(action, payload = {}) {
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 export const money = (n) => `₪${Number(n || 0).toLocaleString("he-IL", { maximumFractionDigits: 2 })}`;
 export const niceDate = (s) => (s ? `יום ${DAYS[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()]}, ${+s.slice(8, 10)}.${+s.slice(5, 7)}.${s.slice(0, 4)}` : "");
+export const PRICE_UNIT = { hourly: "לשעה", daily: "ליום", package: "לחבילה" };
+export const priceLabel = (s) => (s.requires_quote ? "בהצעת מחיר" : `${money(s.base_price)} ${PRICE_UNIT[s.pricing_model] || ""} + מע״מ`);
+export const durationLabel = (m) => (m % 60 ? `${Math.floor(m / 60)}.5 שעות` : m === 60 ? "שעה" : m === 120 ? "שעתיים" : `${m / 60} שעות`);
+export const tMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+export const tStr = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const utcDay = (d, n = 0) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n));
+export const shiftDate = (d, n) => utcDay(d, n).toISOString().slice(0, 10);
+export const weekdayOf = (d) => utcDay(d).getUTCDay();
+export const nowTimeIL = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+// True when every half hour from start (minutes) is inside opening hours, not past and not busy.
+export function rangeOpen({ busy, start, minutes, earliest, close }) {
+  for (let m = start; m < start + minutes; m += 30) {
+    if (m < earliest || m + 30 > close || busy.some((b) => tMin(b.start) < m + 30 && m < tMin(b.end))) return false;
+  }
+  return true;
+}
 export const GUEST_FIELD = "h-12 w-full rounded-xl border border-input bg-card px-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 export const GUEST_STATUS = {

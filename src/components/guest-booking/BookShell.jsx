@@ -16,10 +16,10 @@ export default function BookShell({ steps = [], current = 0, children }) {
     return () => observer.disconnect();
   }, [embed]);
   return (
-    <div ref={root} dir="rtl" className={cn("landing-font bg-background text-foreground", !embed && "min-h-screen")}>
+    <div ref={root} dir="rtl" className={cn("landing-font w-full overflow-x-clip bg-background text-foreground", !embed && "min-h-screen")}>
       {!embed && (
         <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-4">
+          <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3 md:py-4">
             <img src={LOGO} alt="Workies" className="h-9 w-auto" />
             <div>
               <p className="font-bold leading-tight">הזמנת חלל</p>
@@ -30,7 +30,7 @@ export default function BookShell({ steps = [], current = 0, children }) {
         </header>
       )}
       {steps.length > 0 && (
-        <ol className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-5 pt-6 text-sm">
+        <ol className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-5 pt-4 text-sm md:pt-6">
           {steps.map((label, i) => (
             <li key={label} className="flex shrink-0 items-center gap-2">
               <span className={cn("flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
@@ -45,7 +45,7 @@ export default function BookShell({ steps = [], current = 0, children }) {
           ))}
         </ol>
       )}
-      <main className="mx-auto max-w-5xl px-5 py-8 md:py-10">{children}</main>
+      <main className="mx-auto max-w-5xl px-5 py-5 md:py-10">{children}</main>
     </div>
   );
 }

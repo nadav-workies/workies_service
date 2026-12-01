@@ -30,7 +30,7 @@ export default function SpaceCard({ space, onSelect }) {
           </div>
         )}
         <Button onClick={() => onSelect(space)} variant={space.requires_quote ? "outline" : "default"} className="mt-auto h-11 rounded-xl font-semibold">
-          {space.requires_quote ? "בקשת הצעת מחיר" : "בחירה והמשך"}
+          {space.requires_quote ? "בקשת הצעת מחיר" : "צפייה ובחירת שעות"}
         </Button>
       </div>
     </article>
