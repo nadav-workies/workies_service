@@ -44,7 +44,8 @@ const pubSpace = (s, addons) => ({
 // Returns a Hebrew error, or null when the time is allowed for this space.
 function checkWhen(space, { date, start, minutes, people }, rules, now) {
   if (!DATE_RE.test(date) || !TIME_RE.test(start) || !(minutes > 0)) return 'המועד שנבחר אינו תקין';
-  if (date > addDays(now.date, 90)) return 'אפשר להזמין עד 90 ימים קדימה';
+  const ahead = rules.max_advance_days || 90;
+  if (date > addDays(now.date, ahead)) return `אפשר להזמין עד ${ahead} ימים קדימה`;
   if ((rules.closed_weekdays || []).includes(weekday(date))) return 'אי אפשר להזמין ביום הזה';
   if (people && space.capacity && people > space.capacity) return `החלל מתאים לעד ${space.capacity} משתתפים`;
   const slot = slotFor(space, start, minutes, rules);
@@ -151,7 +152,7 @@ export default async function (req) {
       const [terms, all, addons] = await Promise.all([loadTerms(sr), loadSpaces(sr), loadAddons(sr)]);
       return Response.json({
         spaces: guestSpaces(all).map((s) => pubSpace(s, addons)),
-        today: now.date, hours_from: rules.hours_from, hours_to: rules.hours_to, closed_weekdays: rules.closed_weekdays, contact: rules.guest_contact,
+        today: now.date, hours_from: rules.hours_from, hours_to: rules.hours_to, closed_weekdays: rules.closed_weekdays, contact: rules.guest_contact, max_advance_days: rules.max_advance_days || 90,
         terms: terms.map((t) => ({ type: t.doc_type, title: t.title || '', version: t.version, highlights: t.highlights || '', body: t.body || '' })),
       });
     }

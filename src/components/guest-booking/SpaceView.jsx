@@ -40,7 +40,7 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
       <SpaceInfo space={space} spaces={spaces} onSwitch={(s) => onSwitch(s, current)} />
       <section className="space-y-3">
         <h2 className="text-lg font-bold">באיזה יום?</h2>
-        <DayStrip today={today} closed={closed} value={date} onChange={setDate} />
+        <DayStrip today={today} closed={closed} value={date} onChange={setDate} maxDays={config.max_advance_days || 90} />
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-bold">{quoteOnly ? "מתי פנוי?" : daily ? `יום מלא · ${config.hours_from}–${config.hours_to}` : "באילו שעות?"}</h2>
