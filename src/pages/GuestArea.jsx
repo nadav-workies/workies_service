@@ -71,7 +71,7 @@ export default function GuestArea() {
       )}
 
       {ticketFor && (
-        <GuestTicketDialog booking={ticketFor} bookings={upcoming.filter((b) => b.can_ticket)} onClose={() => setTicketFor(null)}
+        <GuestTicketDialog booking={ticketFor} bookings={upcoming.filter((b) => b.can_ticket)} account={account.data} onClose={() => setTicketFor(null)}
           onDone={(t) => { setTicketFor(null); mine.refetch(); toast({ title: "הקריאה נפתחה", description: `מספר קריאה ${t.ticket_number}. הצוות יטפל בה בהקדם.` }); }} />
       )}
     </BookShell>

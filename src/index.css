@@ -100,9 +100,23 @@
   --font-heading: 'Rubik', sans-serif;
 }
 
-/* Room booking area palette; dialogs opened from it carry the same class. */
+/* Brand palette for the app screens and the booking pages (landing pages keep their own). */
+.brand-theme,
+.dark .brand-theme,
 .booking-theme,
 .dark .booking-theme {
+  --sidebar-background: 216 50% 12%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-primary: 39 100% 68%;
+  --sidebar-primary-foreground: 252 45% 2%;
+  --sidebar-accent: 216 35% 20%;
+  --sidebar-accent-foreground: 0 0% 96%;
+  --sidebar-border: 216 35% 20%;
+  --sidebar-ring: 39 100% 68%;
+  --chart-1: 39 100% 60%;
+  --chart-3: 216 50% 30%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
   --background: 60 11% 97%;
   --foreground: 216 50% 12%;
   --card: 0 0% 100%;

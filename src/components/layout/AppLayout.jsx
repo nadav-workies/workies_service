@@ -9,6 +9,7 @@ import NavEditList from "@/components/layout/NavEditList";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
+import useBrandTheme from "@/lib/useBrandTheme";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { isAdmin, isManagerOrAdmin, canManageLeads, canManagePermissions, canManageCustomers, canManageMaintenancePlan } from "@/lib/permissions";
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const [user, setUser] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const viewAs = useViewAs();
+  useBrandTheme();
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {});

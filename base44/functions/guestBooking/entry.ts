@@ -23,7 +23,7 @@ function readUtm(u) {
 const hits = new Map();
 function limited(req, action) {
   const ip = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-  const max = ['create', 'requestQuote', 'ticket'].includes(action) ? 6 : 60;
+  const max = ['create', 'requestQuote'].includes(action) ? 6 : 60;
   const key = `${ip}:${max}`;
   const now = Date.now();
   const list = (hits.get(key) || []).filter((t) => now - t < 60_000);
@@ -179,30 +179,6 @@ export default async function (req) {
         bookings: rows.items.map((b) => ({ ...publicView(b, rules), token: b.token, photo_url: photo[b.space_id] || '', can_ticket: ACTIVE.includes(b.status) })),
         tickets: tickets.items.map((t) => ({ id: t.id, ticket_number: t.ticket_number, status: t.status, room_label: t.room_label || '', issue_description: t.issue_description || '', opened_at: t.opened_at })),
       });
-    }
-
-    // A service call about a room the customer booked. Only their own active bookings can be chosen.
-    if (action === 'ticket') {
-      const user = await me(base44);
-      if (!user) return fail(401, 'יש להתחבר');
-      const booking = await byToken(sr, body.token);
-      if (!booking || booking.customer_email !== user.email.toLowerCase()) return fail(404, 'ההזמנה לא נמצאה');
-      if (!ACTIVE.includes(booking.status)) return fail(409, 'אפשר לפתוח קריאה רק להזמנה פעילה');
-      const description = clean(body.description, 1000);
-      if (description.length < 3) return fail(422, 'יש לתאר את הבקשה');
-      const opened = new Date();
-      const d = now.date.replace(/-/g, '').slice(2);
-      const who = profileOf(user);
-      // Saved as the customer, so the call belongs to them and the usual notifications apply.
-      const ticket = await base44.entities.ServiceTicket.create({
-        ticket_number: `BK${d}-${Math.floor(Math.random() * 9000 + 1000)}`, ticket_type: 'הזמנת חדר ישיבות',
-        customer_name: booking.customer_name || who.name, phone: booking.customer_phone || who.phone, email: user.email,
-        room_label: booking.space_name, room_area: 'חדרי ישיבות', location_type: 'guest', area: 'חדר ישיבות', priority: 'רגילה', status: 'פתוחה',
-        issue_description: description, notes: `הזמנה ${booking.booking_number} · ${booking.date} ${booking.start}–${booking.end}`,
-        opened_at: opened.toISOString(), opened_at_ms: opened.getTime(), source_system: 'Base44-ServiceTickets',
-        created_by_name: who.name, update_history: [{ date: opened.toISOString(), action: 'קריאה נפתחה', user: who.name || 'לקוח מזדמן', note: '' }],
-      });
-      return Response.json({ ticket: { id: ticket.id, ticket_number: ticket.ticket_number } });
     }
 
     // Busy times of one space on one date, widened by the space's own buffers. Times only, no booking details.

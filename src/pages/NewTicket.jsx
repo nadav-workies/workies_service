@@ -8,8 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight, Loader2, Send, AlertTriangle, Clock, PenLine } from "lucide-react";
 import AttachmentUploader from "@/components/tickets/AttachmentUploader";
-import { generateTicketNumber, calculateSlaWarningAtMs, PRIORITY_SLA_MINUTES, isManagerOrAdmin } from "@/lib/slaUtils";
-import { calculateSlaDeadlineWithinServiceHours, isWithinServiceHours } from "@/lib/slaAgent";
+import { generateTicketNumber, isManagerOrAdmin } from "@/lib/slaUtils";
+import { isWithinServiceHours } from "@/lib/slaAgent";
+import { slaFields } from "@/lib/ticketSla";
 import { QUICK_TICKET_LIST } from "@/lib/quickTickets";
 import { WORKIES_PUBLIC_AREAS } from "@/lib/workiesRooms";
 import QuickTicketSelector from "@/components/tickets/QuickTicketSelector";
@@ -106,16 +107,6 @@ export default function NewTicket() {
       const openedAtDate = new Date();
       const openedAtMs = openedAtDate.getTime();
       const ticketNumber = generateTicketNumber();
-      const slaMin = Number(data.sla_minutes || PRIORITY_SLA_MINUTES[data.priority] || 0) || null;
-
-      let slaDeadlineMs = null, slaStartAtMs = null, slaWarningAtMs = null;
-      if (slaMin) {
-        const { slaStart, slaDeadline } = calculateSlaDeadlineWithinServiceHours(openedAtDate, slaMin);
-        slaStartAtMs = slaStart.getTime();
-        slaDeadlineMs = slaDeadline.getTime();
-        slaWarningAtMs = calculateSlaWarningAtMs(slaStartAtMs, slaMin);
-      }
-
       if (!isWithinServiceHours(openedAtDate)) {
         setOffHoursMsg(openedAtDate.getHours() < 8 ? "קריאתך נרשמה. הטיפול יחל היום בשעה 08:00." : "קריאתך נרשמה. הטיפול יחל ביום הפעילות הבא בשעה 08:00.");
       }
@@ -138,18 +129,7 @@ export default function NewTicket() {
         ticket_number: ticketNumber,
         opened_at: openedAtDate.toISOString(),
         opened_at_ms: openedAtMs,
-        sla_minutes: slaMin,
-        sla_start_at: slaStartAtMs ? new Date(slaStartAtMs).toISOString() : null,
-        sla_start_at_ms: slaStartAtMs,
-        sla_deadline: slaDeadlineMs ? new Date(slaDeadlineMs).toISOString() : null,
-        sla_deadline_ms: slaDeadlineMs,
-        sla_warning_at: slaWarningAtMs ? new Date(slaWarningAtMs).toISOString() : null,
-        sla_warning_at_ms: slaWarningAtMs,
-        sla_breached: false,
-        customer_response_sent: false,
-        manager_alert_sent: false,
-        sla_reminder_sent: false,
-        sla_breach_alert_sent: false,
+        ...slaFields(openedAtDate, data.sla_minutes, data.priority),
         status: "פתוחה",
         source_system: "Base44-ServiceTickets",
         aio_ready: true,

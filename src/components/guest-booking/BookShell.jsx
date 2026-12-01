@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Check, LogIn, CalendarCheck } from "lucide-react";
 import { useAccount } from "@/lib/guestBooking";
+import useBrandTheme from "@/lib/useBrandTheme";
 import { cn } from "@/lib/utils";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
@@ -10,6 +11,7 @@ export default function BookShell({ steps = [], current = 0, children }) {
   const embed = new URLSearchParams(window.location.search).get("embed") === "1";
   const root = useRef(null);
   const { data: account } = useAccount();
+  useBrandTheme();
   useEffect(() => {
     if (!embed || window.parent === window) return;
     const send = () => window.parent.postMessage({ type: "workies-book-height", height: root.current.offsetHeight }, "*");
