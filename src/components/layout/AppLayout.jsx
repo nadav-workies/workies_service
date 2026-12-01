@@ -4,6 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays } from "lucide-react";
 import useNavOrder from "@/components/layout/useNavOrder";
 import RoomBookingSubNav from "@/components/layout/RoomBookingSubNav";
+import NavItem from "@/components/layout/NavItem";
+import NavEditList from "@/components/layout/NavEditList";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
@@ -55,7 +57,7 @@ export default function AppLayout() {
     return true;
   });
 
-  const { sorted, move, reset } = useNavOrder(user, navItems);
+  const { sorted, reorder, reset } = useNavOrder(user, navItems);
   const [editing, setEditing] = useState(false);
 
   const handleLogout = () => base44.auth.logout("/login");
@@ -116,34 +118,17 @@ export default function AppLayout() {
           </div>
         </div>
         <nav className="flex-1 px-2 space-y-0.5 overflow-y-auto">
-          {sorted.map((item, idx) => {
+          {editing ? <NavEditList items={sorted} onReorder={reorder} /> : sorted.map((item) => {
             const active = item.path === "/" ? location.pathname === "/" : location.pathname.startsWith(item.path);
-            if (editing) return (
-              <div key={item.path} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-sidebar-accent/40">
-                <item.icon className="w-4 h-4 shrink-0" />
-                <span className="flex-1 truncate">{item.label}</span>
-                <button onClick={() => move(item.path, -1)} disabled={idx === 0} aria-label="למעלה" className="p-1 rounded hover:bg-sidebar-accent disabled:opacity-30"><ChevronUp className="w-4 h-4" /></button>
-                <button onClick={() => move(item.path, 1)} disabled={idx === sorted.length - 1} aria-label="למטה" className="p-1 rounded hover:bg-sidebar-accent disabled:opacity-30"><ChevronDown className="w-4 h-4" /></button>
-              </div>);
-            const subNav = item.path === "/room-booking" && mgrOrAdmin && active;
+            const hasSub = item.path === "/room-booking" && mgrOrAdmin;
             return (
-              <div key={item.path}>
-              <Link
-                to={item.path}
-                onClick={closeMobile}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors",
-                  active ?
-                  "bg-sidebar-accent text-primary font-semibold" :
-                  "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-                )}>
-                
-                <item.icon className="w-4 h-4 shrink-0" />
-                {item.label}
-              </Link>
-              {subNav && <RoomBookingSubNav onNavigate={closeMobile} />}
-              </div>);
-
+              <NavItem
+                key={item.path}
+                item={item}
+                active={active}
+                onNavigate={closeMobile}
+                sub={hasSub ? <RoomBookingSubNav onNavigate={closeMobile} /> : null}
+                defaultOpen={location.pathname.startsWith("/room-booking/manage")} />);
           })}
         </nav>
 
