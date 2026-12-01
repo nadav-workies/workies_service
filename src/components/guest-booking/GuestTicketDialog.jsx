@@ -22,6 +22,7 @@ export default function GuestTicketDialog({ booking, bookings, account, onClose,
   const [error, setError] = useState("");
   const submit = async (e) => {
     e.preventDefault();
+    if (account.preview) return setError("במצב צפייה כלקוח מזדמן הקריאה לא נשמרת.");
     const b = bookings.find((x) => x.token === token);
     const opened = new Date();
     const name = account.profile.name || b.customer_name;

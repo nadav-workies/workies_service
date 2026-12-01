@@ -13,8 +13,10 @@ const realMe = base44.auth.me.bind(base44.auth);
 base44.auth.me = async (...args) => {
   const u = await realMe(...args);
   if (!current || !["admin", "manager"].includes(u?.role)) return u;
+  if (current.guest) return { ...u, role: "user", internal_role: null, account_type: "guest", default_room_number: null };
   return { ...u, role: "user", internal_role: null, full_name: current.name, default_room_number: current.room || u.default_room_number };
 };
+export const viewAsGuest = () => !!current?.guest;
 
 // Switching reloads the app so every screen starts fresh with the right profile.
 export function setViewAs(v) {

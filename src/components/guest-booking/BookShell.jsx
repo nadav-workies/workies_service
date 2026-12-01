@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Check, LogIn, CalendarCheck } from "lucide-react";
 import { useAccount } from "@/lib/guestBooking";
 import useBrandTheme from "@/lib/useBrandTheme";
+import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { cn } from "@/lib/utils";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
@@ -21,6 +22,7 @@ export default function BookShell({ steps = [], current = 0, children }) {
   }, [embed]);
   return (
     <div ref={root} dir="rtl" className={cn("landing-font w-full overflow-x-clip bg-background text-foreground", !embed && "min-h-screen")}>
+      {account?.preview && <PreviewBanner name="לקוח מזדמן" />}
       {!embed && (
         <header className="border-b border-border bg-card">
           <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3 md:py-4">

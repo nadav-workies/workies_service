@@ -23,8 +23,8 @@ export default function DetailsStep({ terms = [], quoteOnly, busy, error, coupon
         {field("email", "מייל", { type: "email", maxLength: 150, dir: "ltr", autoComplete: "email", readOnly: !!initial.email })}
         {field("phone", "טלפון", { type: "tel", maxLength: 20, dir: "ltr", autoComplete: "tel" })}
       </div>
-      <label className="block space-y-1.5 text-sm font-medium">הערות (לא חובה)
-        <textarea rows={3} maxLength={1000} className={`${GUEST_FIELD} h-auto py-3`} value={f.notes} onChange={set("notes")} />
+      <label className="block space-y-1.5 text-sm font-medium">{quoteOnly ? "אילו שעות מתאימות ומה צריך באירוע?" : "הערות (לא חובה)"}
+        <textarea rows={3} required={quoteOnly} maxLength={1000} className={`${GUEST_FIELD} h-auto py-3`} value={f.notes} onChange={set("notes")} />
       </label>
       {!quoteOnly && (
         <div className="flex items-end gap-2">

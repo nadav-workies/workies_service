@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { viewAsGuest } from "@/lib/viewAs";
 
 export async function guestApi(action, payload = {}) {
   try {
@@ -18,7 +19,10 @@ export async function guestAdminApi(action, payload = {}) {
 }
 
 // Who is signed in on the public booking pages.
-export const useAccount = () => useQuery({ queryKey: ["guest-account"], queryFn: () => guestApi("account"), staleTime: 60_000 });
+export const useAccount = () => useQuery({ queryKey: ["guest-account"], queryFn: () => guestApi("account").then(asPreview), staleTime: 60_000 });
+
+// Staff previewing as an occasional customer: shown as one, while nothing they do is saved.
+export const asPreview = (a) => (a.authed && viewAsGuest() ? { ...a, guest: true, preview: true } : a);
 
 // The choice made before signing in. It lives in the browser tab, so it survives the trip to Google and back.
 const DRAFT = "book_draft";

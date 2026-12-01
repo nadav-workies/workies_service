@@ -15,10 +15,14 @@ export default function SpaceCard({ space, onSelect }) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-lg font-bold leading-snug">{space.name}</h3>
-          <div className="shrink-0 text-left">
-            <p className="text-lg font-bold">{money(space.base_price)}</p>
-            <p className="text-xs text-muted-foreground">{MODEL[space.pricing_model]} + מע״מ</p>
-          </div>
+          {space.requires_quote
+            ? <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-semibold">בהצעת מחיר</span>
+            : (
+              <div className="shrink-0 text-left">
+                <p className="text-lg font-bold">{money(space.base_price)}</p>
+                <p className="text-xs text-muted-foreground">{MODEL[space.pricing_model]} + מע״מ</p>
+              </div>
+            )}
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {space.capacity ? <span className="flex items-center gap-1.5"><Users className="h-4 w-4" />עד {space.capacity}</span> : null}

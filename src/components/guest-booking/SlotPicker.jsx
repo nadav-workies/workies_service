@@ -4,7 +4,8 @@ import { tMin, tStr, rangeOpen } from "@/lib/guestBooking";
 
 // Half-hour chips. Drag across them to mark a range (on phones: long press, then slide),
 // or tap the start and then the end.
-export default function SlotPicker({ open, close, busy, earliest, sel, minMinutes, onChange }) {
+// readOnly: shows only when the space is free, nothing can be picked.
+export default function SlotPicker({ open, close, busy, earliest, sel, minMinutes, onChange, readOnly }) {
   const [extending, setExtending] = useState(false);
   const drag = useRef(null);
   const live = useRef({});
@@ -79,10 +80,11 @@ export default function SlotPicker({ open, close, busy, earliest, sel, minMinute
   if (!slots.some((m) => free(m, 30))) return <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">אין שעות פנויות ביום הזה. בחרו יום אחר.</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
+      <p className={cn("text-sm text-muted-foreground", readOnly && "hidden")}>
         <span className="hidden sm:inline">גוררים על השעות כדי לסמן טווח, או לוחצים על שעת ההתחלה ואז על שעת הסיום.</span>
         <span className="sm:hidden">לחיצה ארוכה והחלקה מסמנת טווח. אפשר גם ללחוץ על שעת ההתחלה ואז על שעת הסיום.</span>
       </p>
+      <div aria-disabled={readOnly || undefined} className={cn(readOnly && "pointer-events-none")}>
       <div className="grid select-none grid-cols-4 gap-2 [-webkit-touch-callout:none] sm:grid-cols-6 lg:grid-cols-8" onContextMenu={(ev) => ev.preventDefault()}>
         {slots.map((m) => {
           const taken = !free(m, 30);
@@ -97,9 +99,10 @@ export default function SlotPicker({ open, close, busy, earliest, sel, minMinute
           );
         })}
       </div>
+      </div>
       <div className="flex gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-border bg-card" />פנוי</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-primary" />הבחירה שלך</span>
+        {!readOnly && <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-primary" />הבחירה שלך</span>}
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-muted" />תפוס</span>
       </div>
     </div>

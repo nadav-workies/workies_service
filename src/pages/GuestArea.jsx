@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import BookShell from "@/components/guest-booking/BookShell";
 import GuestBookingCard from "@/components/guest-booking/GuestBookingCard";
 import GuestTicketDialog from "@/components/guest-booking/GuestTicketDialog";
-import { guestApi } from "@/lib/guestBooking";
+import { guestApi, asPreview } from "@/lib/guestBooking";
+import { viewAsGuest } from "@/lib/viewAs";
 
 const OPEN = ["awaiting_payment", "quote_requested", "quote_sent", "paid_pending_approval", "confirmed"];
 
@@ -17,7 +18,7 @@ const OPEN = ["awaiting_payment", "quote_requested", "quote_sent", "paid_pending
 export default function GuestArea() {
   const [tab, setTab] = useState("upcoming");
   const [ticketFor, setTicketFor] = useState(null);
-  const account = useQuery({ queryKey: ["guest-account", "join"], queryFn: () => guestApi("account", { join: true }) });
+  const account = useQuery({ queryKey: ["guest-account", "join"], queryFn: () => guestApi("account", { join: !viewAsGuest() }).then(asPreview) });
   const mine = useQuery({ queryKey: ["guest-mine"], queryFn: () => guestApi("mine"), enabled: !!account.data?.guest });
 
   if (account.isLoading || (account.data?.guest && mine.isLoading)) return <BookShell><div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div></BookShell>;
@@ -29,7 +30,7 @@ export default function GuestArea() {
   const upcoming = bookings.filter((b) => b.date >= today && OPEN.includes(b.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   const past = bookings.filter((b) => !upcoming.includes(b));
   const list = tab === "upcoming" ? upcoming : past;
-  const name = account.data.profile.name.split(" ")[0];
+  const name = (account.data.profile?.name || "").split(" ")[0];
   const tabBtn = (id, label, n) => (
     <button type="button" onClick={() => setTab(id)} aria-pressed={tab === id}
       className={cn("h-10 flex-1 rounded-lg text-sm font-semibold transition", tab === id ? "bg-card shadow-sm" : "text-muted-foreground")}>{label} · {n}</button>

@@ -2,13 +2,15 @@ import { CalendarDays, Clock, Users } from "lucide-react";
 import { money, niceDate } from "@/lib/guestBooking";
 
 // Shows amounts exactly as the server calculated them.
-export default function SummaryCard({ title, date, start, end, people, data, quoteOnly, children }) {
+export default function SummaryCard({ title, photo, date, start, end, people, data, quoteOnly, children }) {
   return (
-    <aside className="rounded-2xl border border-border bg-card p-5 shadow-sm lg:sticky lg:top-6">
+    <aside className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:sticky lg:top-6">
+      {photo && <img src={photo} alt={title} className="aspect-[16/9] w-full object-cover" />}
+      <div className="p-5">
       <h2 className="text-lg font-bold">{title}</h2>
       <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
         <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4" />{niceDate(date)}</li>
-        <li className="flex items-center gap-2"><Clock className="h-4 w-4" />{start && end ? `${start}–${end}` : "…"}</li>
+        <li className="flex items-center gap-2"><Clock className="h-4 w-4" />{quoteOnly ? "שעות לתיאום בהצעה" : start && end ? `${start}–${end}` : "…"}</li>
         {people ? <li className="flex items-center gap-2"><Users className="h-4 w-4" />{people} משתתפים</li> : null}
       </ul>
       {quoteOnly ? (
@@ -33,6 +35,7 @@ export default function SummaryCard({ title, date, start, end, people, data, quo
         <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">מחשב מחיר…</p>
       )}
       {children}
+      </div>
     </aside>
   );
 }

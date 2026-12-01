@@ -241,7 +241,8 @@ export default async function (req) {
       const { customer, error } = readCustomer({ ...body, customer: { ...body.customer, email: user.email } });
       if (error) return fail(422, error);
       if (await tooMany(sr, customer.customer_email)) return fail(429, 'נפתחו יותר מדי הזמנות מהכתובת הזו. נסו שוב מאוחר יותר או פנו לצוות.');
-      if (!isFree(await busyFor(sr, all, when.date), space.id, slot)) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
+      // A quote request holds nothing and its hours are agreed later, so only a direct booking needs the time free.
+      if (action === 'create' && !isFree(await busyFor(sr, all, when.date), space.id, slot)) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
 
       await asGuest(sr, user);
       waitUntil(sr.entities.User.update(user.id, { guest_profile: { name: customer.customer_name, phone: customer.customer_phone, id_number: customer.customer_id_number } })

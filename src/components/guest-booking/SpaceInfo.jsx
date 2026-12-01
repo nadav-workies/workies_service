@@ -1,9 +1,10 @@
-import { Check, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { priceLabel } from "@/lib/guestBooking";
 import PhotoCarousel from "@/components/guest-booking/PhotoCarousel";
+import AmenityList from "@/components/guest-booking/AmenityList";
 
-// Space strip for switching, photos, and what the space offers.
+// Space strip for switching, then the space's details beside its photo gallery.
 export default function SpaceInfo({ space, spaces, onSwitch }) {
   const images = space.images?.length ? space.images : [space.photo_url].filter(Boolean);
   return (
@@ -19,20 +20,20 @@ export default function SpaceInfo({ space, spaces, onSwitch }) {
           ))}
         </div>
       )}
-      <PhotoCarousel images={images} name={space.name} />
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{space.name}</h1>
-          {space.capacity ? <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><Users className="h-4 w-4" />עד {space.capacity} משתתפים</p> : null}
+      <div className="grid gap-5 rounded-2xl border border-border bg-card p-4 shadow-sm md:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start">
+        <div className="order-2 min-w-0 space-y-4 lg:order-none">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{space.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {space.capacity ? <span className="flex items-center gap-1.5"><Users className="h-4 w-4" />עד {space.capacity} משתתפים</span> : null}
+              <span className={cn("rounded-full px-3 py-1 text-sm font-bold", space.requires_quote ? "bg-muted text-foreground" : "bg-accent text-accent-foreground")}>{priceLabel(space)}</span>
+            </div>
+          </div>
+          {space.description && <p className="text-sm leading-relaxed text-muted-foreground">{space.description}</p>}
+          <AmenityList space={space} />
         </div>
-        <p className="shrink-0 rounded-xl bg-primary/10 px-3 py-2 text-sm font-bold text-primary">{priceLabel(space)}</p>
+        <PhotoCarousel key={space.id} images={images} name={space.name} className="order-1 min-w-0 lg:order-none" />
       </div>
-      {space.description && <p className="text-sm leading-relaxed text-muted-foreground">{space.description}</p>}
-      {space.amenities?.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {space.amenities.map((a) => <li key={a} className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs"><Check className="h-3.5 w-3.5 text-primary" />{a}</li>)}
-        </ul>
-      )}
     </div>
   );
 }

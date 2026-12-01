@@ -21,7 +21,11 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
   const open = tMin(config.hours_from), close = tMin(config.hours_to);
   const earliest = date === today ? Math.floor(tMin(nowTimeIL()) / 30) * 30 + 30 : 0;
   const daily = space.pricing_model === "daily";
+  // Quote-only spaces: the customer sees when it is free and picks a day; the hours are agreed in the quote.
+  const quoteOnly = space.requires_quote;
+  const from = Math.max(open, earliest);
   const choice = !avail.data || avail.data.closed ? null
+    : quoteOnly ? (from < close ? { start: tStr(from), minutes: close - from } : null)
     : daily ? (rangeOpen({ busy, start: open, minutes: close - open, earliest, close }) ? { start: config.hours_from, minutes: close - open } : null)
     : sel && rangeOpen({ busy, start: tMin(sel.start), minutes: sel.minutes, earliest, close }) ? sel : null;
   const quote = useQuery({
@@ -39,9 +43,15 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
         <DayStrip today={today} closed={closed} value={date} onChange={setDate} />
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">{daily ? `יום מלא · ${config.hours_from}–${config.hours_to}` : "באילו שעות?"}</h2>
+        <h2 className="text-lg font-bold">{quoteOnly ? "מתי פנוי?" : daily ? `יום מלא · ${config.hours_from}–${config.hours_to}` : "באילו שעות?"}</h2>
         {avail.isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary" />
           : avail.data?.closed ? <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">אין הזמנות ביום הזה. בחרו יום אחר.</p>
+          : quoteOnly ? (
+            <div className="space-y-3">
+              <p className="rounded-xl bg-accent p-3 text-sm text-accent-foreground">זה החלל בהצעת מחיר: בוחרים יום, ואת השעות והצרכים מתאמים איתנו בהצעה.</p>
+              <SlotPicker readOnly open={open} close={close} busy={busy} earliest={earliest} sel={null} minMinutes={30} onChange={() => {}} />
+            </div>
+          )
           : daily ? <p className={cn("rounded-xl p-3 text-sm font-medium", choice ? "bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground")}>{choice ? "החלל פנוי לכל היום" : "החלל לא פנוי ביום הזה. בחרו יום אחר."}</p>
           : (
             <div className="space-y-4">
@@ -60,7 +70,7 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
         </div>
       </section>
       <SelectionBar
-        title={choice ? `${niceDate(date)} · ${choice.start}–${tStr(tMin(choice.start) + choice.minutes)}` : "עוד לא נבחר מועד"}
+        title={!choice ? "עוד לא נבחר מועד" : quoteOnly ? `${niceDate(date)} · שעות לתיאום` : `${niceDate(date)} · ${choice.start}–${tStr(tMin(choice.start) + choice.minutes)}`}
         note={quote.error?.message || (space.requires_quote ? "המחיר יישלח בהצעה" : quote.data ? `${money(quote.data.total_gross)} כולל מע״מ` : choice ? "מחשב מחיר…" : "")}
         cta={space.requires_quote ? "בקשת הצעת מחיר" : "המשך"}
         disabled={!choice || !!quote.error}

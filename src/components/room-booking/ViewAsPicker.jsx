@@ -17,6 +17,7 @@ export default function ViewAsPicker({ customers, className }) {
   const own = useQuery({ queryKey: ["view-as-customers"], queryFn: loadCustomers, enabled: !customers });
   const list = customers || own.data || [];
   const pick = (id) => {
+    if (id === "guest") return setViewAs({ guest: true, name: "לקוח מזדמן" });
     const c = list.find((x) => x.id === id);
     if (c) setViewAs({ id: c.id, name: c.name, room: c.room });
   };
@@ -26,6 +27,7 @@ export default function ViewAsPicker({ customers, className }) {
       <span className="sr-only">צפייה כמשתמש</span>
       <select className="flex-1 min-w-0 bg-transparent h-full focus:outline-none [&>option]:text-foreground" value="" onChange={(e) => pick(e.target.value)}>
         <option value="">צפייה כמשתמש… בחרו לקוח</option>
+        <option value="guest">לקוח מזדמן (בלי משרד)</option>
         {list.map((c) => <option key={c.id} value={c.id}>{c.name}{c.room ? ` · משרד ${c.room}` : ""}</option>)}
       </select>
     </label>

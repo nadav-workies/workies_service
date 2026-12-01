@@ -81,6 +81,7 @@ export default function BookSpace() {
   const back = () => go(stage !== "addons" && hasAddons(space) ? "addons" : "space");
 
   const submit = async (details) => {
+    if (account.data?.preview) return setError("במצב צפייה כלקוח מזדמן ההזמנה לא נשמרת.");
     setBusy(true); setError("");
     try {
       const res = await guestApi(space.requires_quote ? "requestQuote" : "create", { ...payload, ...details, terms_accepted: true, utm: link.utm });
@@ -129,7 +130,7 @@ export default function BookSpace() {
                 initial={{ ...account.data.profile, ...profile, email: account.data.email }}
                 coupon={coupon} onCoupon={setCoupon} couponInvalid={!!quote.data?.coupon_invalid} onSubmit={submit} />
             )}
-            <SummaryCard title={space.name} date={when.date} start={quote.data?.start} end={quote.data?.end} people={when.people} data={quote.data} quoteOnly={space.requires_quote} />
+            <SummaryCard title={space.name} photo={space.photo_url} date={when.date} start={quote.data?.start} end={quote.data?.end} people={when.people} data={quote.data} quoteOnly={space.requires_quote} />
           </div>
         </>
       )}
