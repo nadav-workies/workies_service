@@ -1,20 +1,34 @@
-import { Check } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Check, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
 
 export default function BookShell({ steps = [], current = 0, children }) {
+  // embed=1: the page sits inside another site, so it drops its header and reports its height to that site.
+  const embed = new URLSearchParams(window.location.search).get("embed") === "1";
+  const root = useRef(null);
+  useEffect(() => {
+    if (!embed || window.parent === window) return;
+    const send = () => window.parent.postMessage({ type: "workies-book-height", height: root.current.offsetHeight }, "*");
+    const observer = new ResizeObserver(send);
+    observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [embed]);
   return (
-    <div dir="rtl" className="landing-font min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-4">
-          <img src={LOGO} alt="Workies" className="h-9 w-auto" />
-          <div>
-            <p className="font-bold leading-tight">הזמנת חלל</p>
-            <p className="text-xs text-muted-foreground">וורקיז באר שבע</p>
+    <div ref={root} dir="rtl" className={cn("landing-font bg-background text-foreground", !embed && "min-h-screen")}>
+      {!embed && (
+        <header className="border-b border-border bg-card">
+          <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-4">
+            <img src={LOGO} alt="Workies" className="h-9 w-auto" />
+            <div>
+              <p className="font-bold leading-tight">הזמנת חלל</p>
+              <p className="text-xs text-muted-foreground">וורקיז באר שבע</p>
+            </div>
+            <a href="/room-booking" className="mr-auto flex h-11 items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"><LogIn className="h-4 w-4" />כניסה</a>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
       {steps.length > 0 && (
         <ol className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-5 pt-6 text-sm">
           {steps.map((label, i) => (

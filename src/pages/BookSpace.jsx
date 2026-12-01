@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { bookParams } from "@/lib/bookLink";
 import { useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
@@ -16,7 +17,8 @@ const TITLES = ["מתי נוח לך?", "מתי נוח לך?", "רוצה להוס
 
 export default function BookSpace() {
   const navigate = useNavigate();
-  const [when, setWhen] = useState({ date: "", start: "09:00", minutes: 120, people: 4 });
+  const [link] = useState(bookParams);
+  const [when, setWhen] = useState(link.when);
   const [results, setResults] = useState(null);
   const [space, setSpace] = useState(null);
   const [picks, setPicks] = useState({});
@@ -35,10 +37,17 @@ export default function BookSpace() {
 
   const search = async (w = when) => {
     setBusy(true); setError("");
-    try { setResults(await guestApi("search", { ...w, people: Number(w.people) })); setStep(1); }
-    catch (e) { setError(e.message); }
+    try {
+      const res = await guestApi("search", { ...w, people: Number(w.people), space_id: link.spaceId });
+      setResults(res);
+      // A link to one space opens that space right away when it is free.
+      if (link.spaceId && res.spaces.length === 1) pick(res.spaces[0]);
+      else setStep(1);
+    } catch (e) { setError(e.message); }
     setBusy(false);
   };
+  useEffect(() => { if (link.when.date) search(); }, []);
+  const linked = config.data?.spaces?.find((s) => s.id === link.spaceId);
   const changeWhen = (w) => { setWhen(w); setResults(null); setStep(0); };
   const pick = (s) => { setSpace(s); setPicks({}); setCoupon(""); setError(""); setStep(s.requires_quote ? 3 : 2); };
   const back = () => { setError(""); if (step === 3 && !space.requires_quote) setStep(2); else { setSpace(null); setStep(1); } };
@@ -46,15 +55,16 @@ export default function BookSpace() {
   const submit = async (details) => {
     setBusy(true); setError("");
     try {
-      const res = await guestApi(space.requires_quote ? "requestQuote" : "create", { ...payload, ...details, terms_accepted: true });
-      if (res.payment_url) window.location.href = res.payment_url;
-      else navigate(`/book/${res.token}`);
+      const res = await guestApi(space.requires_quote ? "requestQuote" : "create", { ...payload, ...details, terms_accepted: true, utm: link.utm });
+      // Payment always opens on the full page, also when the form is embedded in another site.
+      if (res.payment_url) (link.embed ? window.top : window).location.href = res.payment_url;
+      else navigate(`/book/${res.token}${link.embed ? "?embed=1" : ""}`);
     } catch (e) { setError(e.message); setBusy(false); }
   };
 
   return (
     <BookShell steps={STEPS} current={step}>
-      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{TITLES[step]}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{step < 2 && linked ? `הזמנת ${linked.name}` : TITLES[step]}</h1>
       {step < 2 ? (
         <>
           <p className="mb-6 mt-2 text-muted-foreground">בוחרים מועד ומספר משתתפים, ורואים מיד אילו חללים פנויים.</p>

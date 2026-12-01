@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { canManageLeads } from "@/lib/permissions";
 import LandingDashboard from "@/components/landing/LandingDashboard";
+import BookingShareCard from "@/components/landing/BookingShareCard";
 
 export default function LandingPages() {
   const navigate = useNavigate();
@@ -20,5 +21,6 @@ export default function LandingPages() {
       </div>
     </div>
     <LandingDashboard onSelect={(campaign, status) => navigate(`/landing-pages/${campaign}${status ? `?status=${status}` : ""}`)} />
+    <BookingShareCard />
   </div>;
 }

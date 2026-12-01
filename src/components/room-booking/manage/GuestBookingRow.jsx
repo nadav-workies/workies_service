@@ -38,6 +38,7 @@ export default function GuestBookingRow({ booking: b, onChanged }) {
             <div><dt className="text-xs text-muted-foreground">טלפון</dt><dd dir="ltr" className="text-right">{b.customer_phone}</dd></div>
             <div><dt className="text-xs text-muted-foreground">ת.ז. / ח.פ.</dt><dd>{b.customer_id_number}</dd></div>
             <div><dt className="text-xs text-muted-foreground">משתתפים</dt><dd>{b.people_count || "לא צוין"}</dd></div>
+            {b.utm && <div><dt className="text-xs text-muted-foreground">מקור</dt><dd dir="ltr" className="text-right break-all">{[b.utm.source, b.utm.medium, b.utm.campaign].filter(Boolean).join(" / ")}</dd></div>}
             {b.paid_at && <div><dt className="text-xs text-muted-foreground">שולם</dt><dd>{stamp(b.paid_at)} · Sumit {b.payment_external_id}</dd></div>}
             {b.terms_accepted_at && <div><dt className="text-xs text-muted-foreground">אישור תקנון</dt><dd>{stamp(b.terms_accepted_at)}{b.terms_version ? ` · ${b.terms_version}` : ""}</dd></div>}
           </dl>

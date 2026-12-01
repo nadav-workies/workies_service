@@ -12,6 +12,13 @@ const fail = (status, error, extra = {}) => Response.json({ error, ...extra }, {
 const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// Where the booking came from, as carried on the link (utm_source and friends).
+function readUtm(u) {
+  const out = {};
+  for (const k of ['source', 'medium', 'campaign']) { const v = clean(u?.[k], 100); if (v) out[k] = v; }
+  return Object.keys(out).length ? out : undefined;
+}
+
 // Best-effort limit per address, on top of the per-email limit on new bookings.
 const hits = new Map();
 function limited(req, action) {
@@ -125,6 +132,7 @@ export default async function (req) {
     if (action === 'config') {
       const terms = await loadTerms(sr);
       return Response.json({
+        spaces: guestSpaces(await loadSpaces(sr)).map((s) => ({ id: s.id, name: s.name })),
         today: now.date, hours_from: rules.hours_from, hours_to: rules.hours_to, closed_weekdays: rules.closed_weekdays, contact: rules.guest_contact,
         terms: terms.map((t) => ({ type: t.doc_type, title: t.title || '', version: t.version, highlights: t.highlights || '', body: t.body || '' })),
       });
@@ -134,7 +142,7 @@ export default async function (req) {
       const when = readWhen(body);
       if (!DATE_RE.test(when.date) || !TIME_RE.test(when.start) || !(when.minutes > 0)) return fail(400, 'המועד שנבחר אינו תקין');
       const [all, addons] = await Promise.all([loadSpaces(sr), loadAddons(sr)]);
-      const fit = guestSpaces(all).filter((s) => !s.capacity || when.people <= s.capacity);
+      const fit = guestSpaces(all).filter((s) => (!body.space_id || s.id === body.space_id) && (!s.capacity || when.people <= s.capacity));
       const busy = await busyFor(sr, all, when.date);
       const free = fit.filter((s) => !checkWhen(s, when, rules, now) && isFree(busy, s.id, slotFor(s, when.start, when.minutes, rules)));
       let suggestions = [];
@@ -182,7 +190,7 @@ export default async function (req) {
         start_at: ilInstant(when.date, slot.start).toISOString(), end_at: ilInstant(when.date, slot.end).toISOString(),
         ...priced, ...customer, notes: clean(body.notes, 1000),
         terms_version: terms.map((t) => `${t.doc_type} v${t.version}`).join(', '), terms_accepted_at: new Date().toISOString(),
-        payment_provider: 'sumit', sync_status: 'local',
+        payment_provider: 'sumit', sync_status: 'local', utm: readUtm(body.utm),
       };
 
       if (action === 'requestQuote') {
