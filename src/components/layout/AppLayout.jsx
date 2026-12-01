@@ -85,13 +85,18 @@ export default function AppLayout() {
         </div>
 
         {/* New ticket CTA */}
-        <div className="p-3">
+        <div className="p-3 grid grid-cols-2 gap-2">
           <Button
             onClick={() => {navigate("/tickets/new");closeMobile();}}
-            className="w-full gap-2 text-sm">
-            
+            className="w-full gap-1.5 text-sm px-2">
             <Plus className="w-4 h-4" />
             קריאה חדשה
+          </Button>
+          <Button
+            onClick={() => {navigate("/room-booking");closeMobile();}}
+            className="w-full gap-1.5 text-sm px-2 bg-blue-600 text-white hover:bg-blue-700">
+            <Plus className="w-4 h-4" />
+            הזמנת חדר
           </Button>
         </div>
 
@@ -166,9 +171,14 @@ export default function AppLayout() {
             </div>
             <span className="font-semibold text-sm">Workies AIO</span>
           </div>
-          <Button size="sm" onClick={() => navigate("/tickets/new")} className="h-8 text-xs gap-1">
-            <Plus className="w-3.5 h-3.5" />קריאה
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={() => navigate("/room-booking")} className="h-8 text-xs gap-1 bg-blue-600 text-white hover:bg-blue-700">
+              <Plus className="w-3.5 h-3.5" />חדר
+            </Button>
+            <Button size="sm" onClick={() => navigate("/tickets/new")} className="h-8 text-xs gap-1">
+              <Plus className="w-3.5 h-3.5" />קריאה
+            </Button>
+          </div>
         </header>
 
         <main className="p-3 sm:p-4 md:p-6 max-w-[1400px] mx-auto overflow-x-hidden">

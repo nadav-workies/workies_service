@@ -5,7 +5,6 @@ import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { bookingApi, ymd, addDays, weekStart, creditsLabel } from "@/lib/roomBooking";
-import BookingStats from "@/components/room-booking/BookingStats";
 import MyBookings from "@/components/room-booking/MyBookings";
 import LinkBanner from "@/components/room-booking/LinkBanner";
 import CalendarToolbar from "@/components/room-booking/CalendarToolbar";
@@ -67,18 +66,19 @@ export default function RoomBooking() {
 
   return (
     <div className="booking-theme font-body text-foreground space-y-5" dir="rtl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">{staff ? "יומן החדרים" : "היומן שלי בוורקיז"}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            רואים מה פנוי בכל החדרים, מסמנים שעות ביומן ומזמינים{me.account ? ` על חשבון הקרדיטים של ${me.account.name}` : ""}. לחיצה על תמונת החדר מציגה אותו.
-          </p>
+          {me.account && <p className="text-sm text-muted-foreground mt-0.5">{me.account.name} · יתרה: {creditsLabel(me.account.balance)}</p>}
         </div>
-        {staff && <Button asChild variant="outline" className="h-11"><Link to="/room-booking/manage"><Settings />ניהול הזמנות חללים</Link></Button>}
+        {staff && (
+          <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0" title="ניהול הזמנות חללים">
+            <Link to="/room-booking/manage" aria-label="ניהול הזמנות חללים"><Settings /></Link>
+          </Button>
+        )}
       </div>
 
       {!canBook && <LinkBanner me={me} onSent={refresh} />}
-      <BookingStats data={data} />
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
 
       <section ref={calRef} className="rounded-2xl bg-card border border-border overflow-hidden scroll-mt-4" aria-label="יומן החדרים">

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Wrench, CalendarPlus, LayoutDashboard } from "lucide-react";
 import { isManagerOrAdmin } from "@/lib/permissions";
+import HomeBookingStats from "@/components/room-booking/HomeBookingStats";
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -44,6 +45,7 @@ export default function Home() {
           </div>
         </div>
       </div>
+      <HomeBookingStats />
       {isMgr && (
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground underline">
           <LayoutDashboard className="w-4 h-4" />לדשבורד התפעול
