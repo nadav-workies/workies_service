@@ -1,7 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
-import { guestBlocks } from '../../shared/guestBooking.ts';
+import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
+import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -69,6 +70,16 @@ async function findTenant(sr, email) {
   return null;
 }
 
+// The booking account of a customer card, created on first use.
+async function accountForTenant(sr, tenant, rules) {
+  const key = normName(tenant.customer_name);
+  const found = await sr.entities.BookingAccount.filter({ name_key: key }, { limit: 1 });
+  return found.items[0] || await sr.entities.BookingAccount.create({
+    name: tenant.customer_name, name_key: key, room_number: tenant.room_number || '',
+    monthly_credits: rules.default_monthly_credits || 0, is_active: true,
+  });
+}
+
 // Staff keep full staff rights, and still get their own customer account when they have one.
 async function resolveMe(sr, user, rules) {
   const me = await resolveMember(sr, user, rules);
@@ -81,12 +92,7 @@ async function resolveMember(sr, user, rules) {
   if (!member) {
     const tenant = await findTenant(sr, user.email);
     if (tenant) {
-      const key = normName(tenant.customer_name);
-      const found = await sr.entities.BookingAccount.filter({ name_key: key }, { limit: 1 });
-      const account = found.items[0] || await sr.entities.BookingAccount.create({
-        name: tenant.customer_name, name_key: key, room_number: tenant.room_number || '',
-        monthly_credits: rules.default_monthly_credits || 0, is_active: true,
-      });
+      const account = await accountForTenant(sr, tenant, rules);
       member = await sr.entities.BookingMember.create({
         user_id: user.id, user_name: user.full_name, user_email: user.email,
         account_id: account.id, account_name: account.name, status: 'approved', source: 'auto',
@@ -124,8 +130,80 @@ async function usedByMonth(sr, accountId, fromDate, toDate, excludeId) {
     date: { $gte: `${fromDate.slice(0, 7)}-01`, $lte: `${toDate.slice(0, 7)}-31` },
   });
   const used = {};
-  for (const r of rows) if (r.id !== excludeId) used[r.date.slice(0, 7)] = (used[r.date.slice(0, 7)] || 0) + (r.credits || 0);
+  for (const r of rows) if (r.id !== excludeId) used[r.date.slice(0, 7)] = (used[r.date.slice(0, 7)] || 0) + (r.credits || 0) - (r.credits_prepaid || 0);
   return used;
+}
+
+// Purchased packages that are still valid, earliest expiry first.
+async function loadPackages(sr, accountId, today) {
+  const rows = await all(sr.entities.CreditPackage, { account_id: accountId, status: 'active', expires_at: { $gte: today } }, 'expires_at');
+  return rows.map((p) => ({ id: p.id, hours: p.hours, expires_at: p.expires_at, left: round2(p.hours - (p.used || 0)) }));
+}
+
+// Monthly credits are used first; whatever is missing comes from purchased packages.
+function allocate(account, items, used, pkgs) {
+  const out = [];
+  for (const it of items) {
+    const m = it.date.slice(0, 7);
+    const monthlyLeft = Math.max(0, round2((account.monthly_credits || 0) - (used[m] || 0)));
+    const fromMonthly = Math.min(it.credits, monthlyLeft);
+    used[m] = round2((used[m] || 0) + fromMonthly);
+    let rest = round2(it.credits - fromMonthly);
+    const prepaidLeft = round2(pkgs.filter((p) => p.expires_at >= it.date).reduce((s, p) => s + Math.max(0, p.left), 0));
+    if (rest > prepaidLeft + 1e-9) return { short: { date: it.date, needed: it.credits, monthly_left: monthlyLeft, prepaid_left: prepaidLeft, missing: round2(rest - prepaidLeft), multi: items.length > 1 } };
+    const draws = [];
+    for (const p of pkgs) {
+      if (rest <= 1e-9) break;
+      if (p.expires_at < it.date || p.left <= 0) continue;
+      const d = Math.min(rest, p.left);
+      p.left = round2(p.left - d);
+      rest = round2(rest - d);
+      draws.push({ package_id: p.id, credits: round2(d) });
+    }
+    out.push({ credits_prepaid: round2(it.credits - fromMonthly), prepaid_draws: draws });
+  }
+  return { out };
+}
+
+const drawDeltas = (rows, sign) => {
+  const d = {};
+  for (const r of rows) for (const x of r.prepaid_draws || []) d[x.package_id] = (d[x.package_id] || 0) + sign * x.credits;
+  return d;
+};
+const mergeDeltas = (a, b) => {
+  const o = { ...a };
+  for (const [k, v] of Object.entries(b)) o[k] = (o[k] || 0) + v;
+  return o;
+};
+async function applyDraws(sr, deltas) {
+  for (const [id, d] of Object.entries(deltas)) {
+    if (Math.abs(d) < 1e-9) continue;
+    const p = await sr.entities.CreditPackage.get(id).catch(notFound);
+    if (p) await sr.entities.CreditPackage.update(id, { used: Math.max(0, round2((p.used || 0) + d)) });
+  }
+}
+
+const shortage = (s, space) => fail(402,
+  `אין מספיק קרדיטים${s.multi ? ` למופע ב-${dayMonth(s.date)}` : ''}. נדרשים ${creditsText(s.needed)}, וזמינים ${creditsText(round2(s.monthly_left + s.prepaid_left))}. חסרים ${creditsText(s.missing)}.`,
+  { code: 'INSUFFICIENT_CREDITS', details: { ...s, missing_price: space.price > 0 ? round2((s.missing / (space.credit_rate || 1)) * space.price) : null } });
+
+// What the customer sees on the credits card: this month's allocation, purchased packages and where credits went.
+async function creditStatus(sr, account, now) {
+  const month = now.date.slice(0, 7);
+  const rows = await all(sr.entities.SpaceBooking, {
+    account_id: account.id, payment_method: 'credits', status: { $in: ACTIVE }, date: { $gte: `${month}-01`, $lte: `${month}-31` },
+  });
+  const used = round2(rows.reduce((s, r) => s + (r.credits || 0) - (r.credits_prepaid || 0), 0));
+  const pkgs = (await loadPackages(sr, account.id, now.date)).filter((p) => p.left > 0);
+  const pending = (await sr.entities.CreditPackage.filter({ account_id: account.id, status: 'awaiting_payment' }, { limit: 3, sort: '-created_date' })).items;
+  const monthly = account.monthly_credits || 0;
+  const balance = Math.max(0, round2(monthly - used));
+  const prepaid = round2(pkgs.reduce((s, p) => s + p.left, 0));
+  return {
+    id: account.id, name: account.name, monthly, used, balance, prepaid, available: round2(balance + prepaid), packages: pkgs,
+    usage: rows.map((r) => ({ id: r.id, date: r.date, start: r.start, end: r.end, unit: r.unit, space_name: r.space_name, credits: r.credits || 0, prepaid: r.credits_prepaid || 0, user_name: r.user_name || '' })),
+    pending: pending.map((p) => ({ number: p.number, hours: p.hours, price_gross: p.price_gross, payment_url: p.payment_url || '' })),
+  };
 }
 
 // Returns a Hebrew error message, or null when the slot is allowed.
@@ -225,8 +303,19 @@ export default async function (req) {
     const action = body.action;
     const now = nowIL();
     const rules = await getRules(sr);
-    const me = await resolveMe(sr, user, rules);
+    let me = await resolveMe(sr, user, rules);
+    // Staff can view the system exactly as a customer sees it. Nothing is saved in this mode.
+    let preview = false;
+    if (body.view_as && me.kind === 'staff') {
+      const tenant = await sr.entities.RoomTenant.get(String(body.view_as)).catch(notFound);
+      if (!tenant) return fail(404, 'הלקוח לא נמצא');
+      const acc = await accountForTenant(sr, tenant, rules);
+      me = { kind: 'member', account: acc };
+      preview = true;
+    }
     const staff = me.kind === 'staff';
+    const ownerQuery = preview ? { account_id: me.account.id } : { user_id: user.id };
+    const isOwn = (b) => (preview ? b.account_id === me.account.id : b.user_id === user.id);
     const loadSpaces = async () => (await sr.entities.BookingSpace.list({ limit: 200, sort: 'sort_order' })).items;
 
     if (action === 'calendar') {
@@ -235,14 +324,14 @@ export default async function (req) {
       const spaces = (await loadSpaces()).filter((s) => s.is_active !== false && (staff || s.tenant_default_visible !== false));
       const [rows, mine] = await Promise.all([
         all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
-        all(sr.entities.SpaceBooking, { user_id: user.id, date: { $gte: now.date }, status: { $in: ACTIVE } }),
+        all(sr.entities.SpaceBooking, { ...ownerQuery, date: { $gte: now.date }, status: { $in: ACTIVE } }),
       ]);
       const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
       const busy = [];
       for (const b of rows) {
         const space = byId[b.space_id];
         if (!space) continue;
-        const own = b.user_id === user.id;
+        const own = isOwn(b);
         for (const id of blockIds(space, spaces)) {
           const linked = id !== b.space_id;
           busy.push({
@@ -258,22 +347,25 @@ export default async function (req) {
       }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
       out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
-      out.me = { kind: me.kind, name: user.full_name || '', request: me.request || null };
+      out.me = { kind: me.kind, name: preview ? me.account.name : user.full_name || '', request: me.request || null, preview };
       if (me.account) {
-        const month = now.date.slice(0, 7);
-        const used = (await usedByMonth(sr, me.account.id, now.date, now.date))[month] || 0;
-        const monthly = me.account.monthly_credits || 0;
-        out.me.account = { id: me.account.id, name: me.account.name, monthly, used: round2(used), balance: round2(monthly - used) };
+        if (body.check_payments) await confirmPackages(sr).catch((e) => console.error('package check failed', e.message));
+        out.me.account = await creditStatus(sr, me.account, now);
       }
+      out.packages = PACKAGES.map((p) => ({ ...p, gross: grossOf(p.price) }));
       if (staff) {
         const accounts = await sr.entities.BookingAccount.list({ limit: 500, sort: 'name' });
         out.accounts = accounts.items.filter((a) => a.is_active !== false).map((a) => ({ id: a.id, name: a.name, monthly: a.monthly_credits || 0 }));
+        const tenants = await all(sr.entities.RoomTenant, { customer_status: { $ne: 'archived' } }, 'customer_name');
+        const seen = new Set();
+        out.customers = tenants.filter((t) => t.customer_name && !seen.has(normName(t.customer_name)) && seen.add(normName(t.customer_name)))
+          .map((t) => ({ id: t.id, name: t.customer_name, room: t.room_number || '' }));
       }
       return Response.json(out);
     }
 
     if (action === 'history') {
-      const { items } = await sr.entities.SpaceBooking.filter({ user_id: user.id }, { limit: 100, sort: '-date' });
+      const { items } = await sr.entities.SpaceBooking.filter(ownerQuery, { limit: 100, sort: '-date' });
       return Response.json({ items: items.filter((b) => b.date < now.date || !ACTIVE.includes(b.status)).map(pub) });
     }
 
@@ -286,6 +378,27 @@ export default async function (req) {
       if (existing) await sr.entities.BookingMember.update(existing.id, data);
       else await sr.entities.BookingMember.create(data);
       return Response.json({ ok: true });
+    }
+
+    if (action === 'buy_package') {
+      if (!me.account) return fail(403, 'רכישת קרדיטים זמינה ללקוחות משויכים');
+      const pk = PACKAGES.find((p) => p.hours === Number(body.hours));
+      if (!pk) return fail(400, 'החבילה לא נמצאה');
+      const gross = grossOf(pk.price);
+      if (preview) return Response.json({ preview: true, hours: pk.hours, price_gross: gross });
+      const creds = sumitCreds();
+      if (!creds) return fail(503, 'התשלום אונליין עדיין לא הוגדר. לרכישת חבילה פנו לצוות Workies.');
+      const number = `PK-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+      const pkg = await sr.entities.CreditPackage.create({
+        number, account_id: me.account.id, account_name: me.account.name, hours: pk.hours, used: 0, price_net: pk.price, price_gross: gross,
+        status: 'awaiting_payment', user_id: user.id, user_name: user.full_name, user_email: user.email,
+      });
+      const url = await beginPayment(creds, {
+        customer_name: me.account.name, customer_email: user.email, booking_number: number,
+        lines: [{ name: `חבילת ${pk.hours} קרדיטים`, gross, quantity: 1, unit_price: pk.price, income_code: '' }],
+      }, 'none', { returnUrl: `${APP_URL}/room-booking?package=${number}`, description: `חבילת ${pk.hours} קרדיטים · ${me.account.name}` });
+      await sr.entities.CreditPackage.update(pkg.id, { payment_url: url });
+      return Response.json({ payment_url: url });
     }
 
     if (action === 'create') {
@@ -327,15 +440,12 @@ export default async function (req) {
       if (!plan.length) return fail(409, 'אין מופעים פנויים בסדרה הזו', { code: 'SLOT_TAKEN' });
 
       const credits = bookingCredits(space, account, start, end);
+      let allocs = plan.map(() => ({ credits_prepaid: 0, prepaid_draws: [] }));
       if (credits > 0) {
         const used = await usedByMonth(sr, account.id, plan[0].date, plan[plan.length - 1].date);
-        for (const p of plan) {
-          const m = p.date.slice(0, 7);
-          used[m] = (used[m] || 0) + credits;
-          if (used[m] > (account.monthly_credits || 0) + 1e-9) {
-            return fail(402, `אין מספיק קרדיטים בחודש ${m.slice(5)}/${m.slice(0, 4)}. ההקצאה החודשית: ${account.monthly_credits || 0}.`, { code: 'INSUFFICIENT_CREDITS' });
-          }
-        }
+        const res = allocate(account, plan.map((p) => ({ date: p.date, credits })), used, await loadPackages(sr, account.id, now.date));
+        if (res.short) return shortage(res.short, space);
+        allocs = res.out;
       }
 
       const seriesId = plan.length > 1 ? crypto.randomUUID() : undefined;
@@ -349,10 +459,13 @@ export default async function (req) {
         status, source: staff ? 'staff' : 'portal', series_id: seriesId, series_count: seriesId ? plan.length : undefined,
         log: [{ at: new Date().toISOString(), by: user.full_name || user.email, action: 'ההזמנה נוצרה' }],
       };
+      if (preview) {
+        return Response.json({ preview: true, skipped, created: plan.map((p, i) => pub({ ...base, ...p, ...allocs[i], id: `preview-${i}`, booking_number: 'BK-PREVIEW' })) });
+      }
       const created = [];
       for (let i = 0; i < plan.length; i += 6) {
         created.push(...await Promise.all(plan.slice(i, i + 6).map((p, j) => sr.entities.SpaceBooking.create({
-          ...base, ...p, series_index: seriesId ? i + j + 1 : undefined,
+          ...base, ...p, ...allocs[i + j], series_index: seriesId ? i + j + 1 : undefined,
           booking_number: `BK-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
         }))));
       }
@@ -364,6 +477,7 @@ export default async function (req) {
       for (const c of lost) await sr.entities.SpaceBooking.delete(c.id);
       const kept = created.filter((c) => !lost.includes(c));
       if (!kept.length) return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+      await applyDraws(sr, drawDeltas(kept, 1));
       skipped.push(...lost.map((c) => ({ date: c.date, reason: 'busy' })));
       const charged = round2(kept.reduce((s, c) => s + (c.credits || 0), 0));
       emailBooker(base44, 'BookingConfirmed', 'booking_confirmed', kept, {
@@ -378,7 +492,7 @@ export default async function (req) {
     if (!['update', 'cancel', 'decide', 'mark_paid'].includes(action)) return fail(400, 'Unknown action');
     const booking = body.id ? await sr.entities.SpaceBooking.get(body.id).catch(notFound) : null;
     if (!booking) return fail(404, 'ההזמנה לא נמצאה');
-    if (!staff && booking.user_id !== user.id) return fail(403, 'Forbidden');
+    if (!staff && !isOwn(booking)) return fail(403, 'Forbidden');
     if (!ACTIVE.includes(booking.status)) return fail(409, 'ההזמנה כבר אינה פעילה');
 
     if (action === 'decide') {
@@ -418,12 +532,14 @@ export default async function (req) {
       const targets = body.scope === 'following' && booking.series_id
         ? await all(sr.entities.SpaceBooking, { series_id: booking.series_id, date: { $gte: booking.date }, status: { $in: ACTIVE } })
         : [booking];
+      if (preview) return Response.json({ preview: true, cancelled: targets.length, credits: round2(targets.reduce((s, t) => s + (t.payment_method === 'credits' ? t.credits || 0 : 0), 0)) });
       for (const t of targets) {
         await sr.entities.SpaceBooking.update(t.id, {
           status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: user.full_name || user.email,
           log: logLine(t, user, 'ההזמנה בוטלה'),
         });
       }
+      await applyDraws(sr, drawDeltas(targets, -1));
       const refund = round2(targets.reduce((s, t) => s + (t.payment_method === 'credits' ? t.credits || 0 : 0), 0));
       emailBooker(base44, 'BookingCancelled', 'booking_cancelled', targets, {
         intro: booking.user_id === user.id ? 'ביטלת את ההזמנה, והמועד שוחרר ביומן.' : 'ההזמנה בוטלה על ידי צוות Workies, והמועד שוחרר ביומן.',
@@ -450,14 +566,26 @@ export default async function (req) {
     const taken = (rows) => rows.some((o) => o.id !== booking.id && overlap(o, slot));
     if (taken(await fetchActive(sr, ids, [date]))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
     const credits = bookingCredits(space, account, start, end);
+    let alloc = { credits_prepaid: 0, prepaid_draws: [] };
     if (credits > 0) {
-      const m = date.slice(0, 7);
-      const used = (await usedByMonth(sr, account.id, date, date, booking.id))[m] || 0;
-      if (used + credits > (account.monthly_credits || 0) + 1e-9) return fail(402, 'אין מספיק קרדיטים לשינוי הזה.', { code: 'INSUFFICIENT_CREDITS' });
+      const used = await usedByMonth(sr, account.id, date, date, booking.id);
+      const pkgs = await loadPackages(sr, account.id, now.date);
+      for (const x of booking.prepaid_draws || []) {
+        const p = pkgs.find((q) => q.id === x.package_id);
+        if (p) p.left = round2(p.left + x.credits);
+      }
+      const res = allocate(account, [{ date, credits }], used, pkgs);
+      if (res.short) return shortage(res.short, space);
+      alloc = res.out[0];
     }
-    const previous = { space_id: booking.space_id, space_name: booking.space_name, unit: booking.unit, date: booking.date, start: booking.start, end: booking.end, credits: booking.credits, amount: booking.amount || 0, payment_method: booking.payment_method };
+    if (preview) return Response.json({ preview: true, booking: pub({ ...booking, space_id: space.id, space_name: space.name, date, start, end, credits }) });
+    const previous = {
+      space_id: booking.space_id, space_name: booking.space_name, unit: booking.unit, date: booking.date, start: booking.start, end: booking.end,
+      credits: booking.credits, credits_prepaid: booking.credits_prepaid || 0, prepaid_draws: booking.prepaid_draws || [],
+      amount: booking.amount || 0, payment_method: booking.payment_method,
+    };
     const updated = await sr.entities.SpaceBooking.update(booking.id, {
-      space_id: space.id, space_name: space.name, unit: space.booking_unit, date, start, end, attendees, credits, amount: bookingAmount(space, account, credits, start, end),
+      space_id: space.id, space_name: space.name, unit: space.booking_unit, date, start, end, attendees, credits, ...alloc, amount: bookingAmount(space, account, credits, start, end),
       payment_method: credits > 0 ? 'credits' : account ? 'invoice' : 'staff',
       title: String(body.title ?? booking.title ?? '').trim().slice(0, 120), notes: String(body.notes ?? booking.notes ?? '').trim().slice(0, 1000),
       log: logLine(booking, user, 'ההזמנה עודכנה'),
@@ -466,6 +594,7 @@ export default async function (req) {
       await sr.entities.SpaceBooking.update(booking.id, previous);
       return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
     }
+    await applyDraws(sr, mergeDeltas(drawDeltas([booking], -1), drawDeltas([alloc], 1)));
     return Response.json({ booking: pub(updated) });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

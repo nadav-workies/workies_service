@@ -1,0 +1,107 @@
+{
+  "name": "CreditPackage",
+  "type": "object",
+  "properties": {
+    "number": {
+      "type": "string",
+      "description": "\u05de\u05e1\u05e4\u05e8 \u05e8\u05db\u05d9\u05e9\u05d4, PK-XXXXXX"
+    },
+    "account_id": {
+      "type": "string"
+    },
+    "account_name": {
+      "type": "string"
+    },
+    "hours": {
+      "type": "number",
+      "description": "\u05e7\u05e8\u05d3\u05d9\u05d8\u05d9\u05dd \u05d1\u05d7\u05d1\u05d9\u05dc\u05d4"
+    },
+    "used": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05e7\u05e8\u05d3\u05d9\u05d8\u05d9\u05dd \u05e9\u05e0\u05d5\u05e6\u05dc\u05d5 \u05de\u05d4\u05d7\u05d1\u05d9\u05dc\u05d4"
+    },
+    "price_net": {
+      "type": "number",
+      "description": "\u05de\u05d7\u05d9\u05e8 \u05dc\u05e4\u05e0\u05d9 \u05de\u05e2\u05f4\u05de"
+    },
+    "price_gross": {
+      "type": "number",
+      "description": "\u05de\u05d7\u05d9\u05e8 \u05db\u05d5\u05dc\u05dc \u05de\u05e2\u05f4\u05de"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "awaiting_payment",
+        "active",
+        "cancelled"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "awaiting_payment"
+    },
+    "paid_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "description": "\u05d1\u05ea\u05d5\u05e7\u05e3 \u05e2\u05d3 YYYY-MM-DD"
+    },
+    "payment_url": {
+      "type": "string"
+    },
+    "payment_external_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "number",
+    "account_id",
+    "hours",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

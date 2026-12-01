@@ -12,6 +12,11 @@ import CalendarGrid from "@/components/room-booking/CalendarGrid";
 import BookingDialog from "@/components/room-booking/BookingDialog";
 import BookingDetailDialog from "@/components/room-booking/BookingDetailDialog";
 import RoomPreviewDialog from "@/components/room-booking/RoomPreviewDialog";
+import CreditsCard from "@/components/room-booking/CreditsCard";
+import BuyCreditsDialog from "@/components/room-booking/BuyCreditsDialog";
+import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
+import PreviewBanner from "@/components/room-booking/PreviewBanner";
+import { useViewAs } from "@/lib/viewAs";
 
 export default function RoomBooking() {
   const qc = useQueryClient();
@@ -23,12 +28,15 @@ export default function RoomBooking() {
   const [draft, setDraft] = useState(null);
   const [detail, setDetail] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [buy, setBuy] = useState(null);
+  const viewAs = useViewAs();
+  const [checkPay] = useState(() => new URLSearchParams(window.location.search).has("package"));
 
   const from = view === "week" ? weekStart(date) : date;
   const to = view === "week" ? addDays(from, 6) : date;
   const { data, isLoading, error } = useQuery({
-    queryKey: ["room-calendar", from, to],
-    queryFn: () => bookingApi("calendar", { from, to }),
+    queryKey: ["room-calendar", from, to, viewAs?.id],
+    queryFn: () => bookingApi("calendar", { from, to, check_payments: checkPay || undefined }),
     refetchInterval: 60000,
     placeholderData: keepPreviousData,
   });
@@ -48,28 +56,32 @@ export default function RoomBooking() {
 
   const showInCalendar = (b) => { setView("day"); setDate(b.date); calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const select = (sel) => canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך לשייך את החשבון ללקוח", description: "אפשר לשלוח בקשת שיוך בראש העמוד." });
+  // In customer view nothing is saved: the toast shows what the customer would have seen.
+  const notify = (res, title, description) => toast(res.preview
+    ? { title: "תצוגת לקוח · לא נשמר", description: `הלקוח היה רואה: ${title}${description ? ` · ${description}` : ""}, ומקבל מייל עדכון.` }
+    : { title, description });
   const done = (res) => {
     setDraft(null);
     refresh();
-    if (res.booking) return toast({ title: "השינויים נשמרו" });
+    if (res.booking) return notify(res, "השינויים נשמרו");
     const credits = res.created.reduce((s, b) => s + b.credits, 0);
-    toast({
-      title: res.created.length > 1 ? `נוצרו ${res.created.length} הזמנות ונכנסו ליומן` : `ההזמנה נוצרה ונכנסה ליומן · ${res.created[0].booking_number}`,
-      description: [credits ? `ירדו ${creditsLabel(credits)}` : "", res.skipped.length ? `${res.skipped.length} מופעים דולגו` : ""].filter(Boolean).join(" · ") || undefined,
-    });
+    notify(res,
+      res.created.length > 1 ? `נוצרו ${res.created.length} הזמנות ונכנסו ליומן` : res.preview ? "ההזמנה נוצרה ונכנסה ליומן" : `ההזמנה נוצרה ונכנסה ליומן · ${res.created[0].booking_number}`,
+      [credits ? `ירדו ${creditsLabel(credits)}` : "", res.skipped.length ? `${res.skipped.length} מופעים דולגו` : ""].filter(Boolean).join(" · ") || undefined);
   };
   const changed = (res) => {
     setDetail(null);
     refresh();
-    toast({ title: res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : "ההזמנה בוטלה", description: res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : undefined });
+    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : "ההזמנה בוטלה", res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : undefined);
   };
 
   return (
     <div className="booking-theme font-body text-foreground space-y-5" dir="rtl">
+      {me.preview && <PreviewBanner name={me.name} />}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">{staff ? "יומן החדרים" : "היומן שלי בוורקיז"}</h1>
-          {me.account && <p className="text-sm text-muted-foreground mt-0.5">{me.account.name} · יתרה: {creditsLabel(me.account.balance)}</p>}
+          {me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
         </div>
         {staff && (
           <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0" title="ניהול הזמנות חללים">
@@ -78,7 +90,9 @@ export default function RoomBooking() {
         )}
       </div>
 
+      {staff && <ViewAsPicker customers={data.customers} />}
       {!canBook && <LinkBanner me={me} onSent={refresh} />}
+      {me.account && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
 
       <section ref={calRef} className="rounded-2xl bg-card border border-border overflow-hidden scroll-mt-4" aria-label="יומן החדרים">
@@ -94,7 +108,8 @@ export default function RoomBooking() {
         </p>
       </section>
 
-      {draft && <BookingDialog draft={draft} data={data} onClose={() => setDraft(null)} onDone={done} />}
+      {draft && <BookingDialog draft={draft} data={data} onClose={() => setDraft(null)} onDone={done} onBuy={(s) => { setDraft(null); setBuy({ shortage: s }); }} />}
+      {buy && <BuyCreditsDialog data={data} shortage={buy.shortage} onClose={() => setBuy(null)} />}
       {detail && (
         <BookingDetailDialog
           booking={detail} data={data} onClose={() => setDetail(null)} onChanged={changed}

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { runPaymentSync } from '../../shared/guestBooking.ts';
+import { confirmPackages } from '../../shared/creditPackages.ts';
 
 // Runs every 5 minutes: confirms payments against Sumit and releases holds that were not paid in time.
 export default async function (req) {
@@ -8,7 +9,9 @@ export default async function (req) {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
-    return Response.json(await runPaymentSync(base44));
+    const guests = await runPaymentSync(base44);
+    const packages = await confirmPackages(base44.asServiceRole).catch((e) => ({ packages_error: e.message }));
+    return Response.json({ ...guests, ...packages });
   } catch (error) {
     console.error('syncPayments failed', error.message);
     return Response.json({ error: error.message }, { status: 500 });

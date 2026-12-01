@@ -5,7 +5,7 @@ import { STATUS, bookingApi, dayLabel } from "@/lib/roomBooking";
 
 export default function MyBookings({ data, onShow, onOpen }) {
   const [tab, setTab] = useState("upcoming");
-  const history = useQuery({ queryKey: ["room-history"], queryFn: () => bookingApi("history"), enabled: tab === "history" });
+  const history = useQuery({ queryKey: ["room-history", data.me.preview ? data.me.account?.id : "me"], queryFn: () => bookingApi("history"), enabled: tab === "history" });
   const rows = tab === "upcoming" ? data.upcoming : history.data?.items || [];
   const color = (id) => data.spaces.find((s) => s.id === id)?.color;
 

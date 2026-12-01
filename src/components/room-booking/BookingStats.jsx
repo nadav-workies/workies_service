@@ -18,7 +18,7 @@ export default function BookingStats({ data }) {
   const soon = upcoming.filter((b) => b.date <= addDays(today, 7)).length;
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {me.account && <Stat label="יתרת קרדיטים" value={me.account.balance} note={`הקצאה חודשית: ${me.account.monthly} קרדיטים`} />}
+      {me.account && <Stat label="קרדיטים זמינים" value={me.account.available} note={`${me.account.balance} חודשיים · ${me.account.prepaid} שנרכשו`} />}
       {me.account && <Stat label="נוצלו החודש" value={me.account.used} note={`קרדיטים בהזמנות של ${MONTHS[+today.slice(5, 7) - 1]}`} />}
       <Stat label="הזמנות קרובות" value={upcoming.length} note={`מהן ${soon} בשבוע הקרוב`} />
       <Stat

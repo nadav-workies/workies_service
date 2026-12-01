@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { viewAsId } from "@/lib/viewAs";
 
 export const GROUPS = [
   { key: "meeting", label: "חדרי ישיבות" },
@@ -53,10 +54,12 @@ export const cutoffLabel = (rules) => `${rules.edit_cutoff_value} ${CUTOFF_UNITS
 // Calls the booking service and turns a refusal into a readable error.
 export async function bookingApi(action, payload = {}) {
   try {
-    return (await base44.functions.invoke("spaceBooking", { action, ...payload })).data;
+    const view_as = viewAsId();
+    return (await base44.functions.invoke("spaceBooking", { action, ...payload, ...(view_as ? { view_as } : {}) })).data;
   } catch (e) {
     const err = new Error(e.response?.data?.error || "משהו השתבש. נסו שוב.");
     err.code = e.response?.data?.code;
+    err.details = e.response?.data?.details;
     throw err;
   }
 }

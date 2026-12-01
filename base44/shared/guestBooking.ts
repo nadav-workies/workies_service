@@ -151,7 +151,7 @@ async function sumit(path, body) {
 }
 
 // Opens a Sumit payment page: one line per item, each carrying its own income code.
-export async function beginPayment(creds, b, incomeField) {
+export async function beginPayment(creds, b, incomeField, opts = {}) {
   const data = await sumit('/billing/payments/beginredirect/', {
     Credentials: creds,
     Customer: { Name: b.customer_name, Phone: b.customer_phone, EmailAddress: b.customer_email, CompanyNumber: b.customer_id_number, SearchMode: 0 },
@@ -165,10 +165,10 @@ export async function beginPayment(creds, b, incomeField) {
     })),
     VATIncluded: true,
     ExternalIdentifier: b.booking_number,
-    RedirectURL: `${APP_URL}/book/${b.token}`,
-    CancelRedirectURL: `${APP_URL}/book/${b.token}`,
+    RedirectURL: opts.returnUrl || `${APP_URL}/book/${b.token}`,
+    CancelRedirectURL: opts.returnUrl || `${APP_URL}/book/${b.token}`,
     MaximumPayments: 1, ExpirationHours: 1,
-    DocumentDescription: `הזמנה ${b.booking_number} · ${b.space_name} · ${b.date} ${b.start}–${b.end}`,
+    DocumentDescription: opts.description || `הזמנה ${b.booking_number} · ${b.space_name} · ${b.date} ${b.start}–${b.end}`,
   });
   if (!data.RedirectURL) throw new Error('Sumit did not return a payment link');
   return data.RedirectURL;
@@ -176,7 +176,7 @@ export async function beginPayment(creds, b, incomeField) {
 
 export const fetchPayment = async (creds, paymentId) => (await sumit('/billing/payments/get/', { Credentials: creds, PaymentID: paymentId })).Payment;
 
-async function listValidPayments(creds, from, to) {
+export async function listValidPayments(creds, from, to) {
   const out = [];
   for (let start = 0; start < 5000; start += 1000) {
     const data = await sumit('/billing/payments/list/', { Credentials: creds, Date_From: from, Date_To: to, Valid: true, StartIndex: start });

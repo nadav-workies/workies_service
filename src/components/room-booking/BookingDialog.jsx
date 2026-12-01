@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import ShortageNotice from "@/components/room-booking/ShortageNotice";
 import { FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd } from "@/lib/roomBooking";
 
 const Row = ({ label, id, children }) => (
@@ -8,7 +9,7 @@ const Row = ({ label, id, children }) => (
 );
 
 // New booking or edit of an existing one. The server re-checks every rule on save.
-export default function BookingDialog({ draft, data, onClose, onDone }) {
+export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
   const editing = draft.booking;
   const { me, rules } = data;
   const staff = me.kind === "staff";
@@ -18,7 +19,8 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); };
+  const [short, setShort] = useState(null);
+  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); setShort(null); };
 
   const spaces = data.spaces.filter((s) => staff || (s.tenant_self_booking && s.booking_mode !== "quote_only"));
   const space = data.spaces.find((s) => s.id === f.space_id);
@@ -35,7 +37,7 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
   let pay = "הזמנת צוות, ללא חיוב";
   if (credits > 0) {
     pay = `${isDay ? "יום שלם" : durationLabel(f.start, f.end)} · ${creditsLabel(credits)}${series ? " לכל מופע" : ""}`;
-    if (!staff && !series && !editing && sameMonth) pay += ` · יתרה לפני ${me.account.balance} ← אחרי ${Math.round((me.account.balance - credits) * 100) / 100}`;
+    if (!staff && !series && !editing && sameMonth) pay += ` · זמינים ${me.account.available} ← אחרי ${Math.round((me.account.available - credits) * 100) / 100}`;
     else if (!staff) pay += " · ינוכו מההקצאה של חודש המופע";
   } else if (account) pay = "ההזמנה תירשם לחיוב בחשבונית ללקוח";
 
@@ -49,7 +51,10 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
         ? await bookingApi("update", { id: editing.id, ...payload })
         : await bookingApi("create", { ...payload, account_id: f.account_id || undefined, repeat: series ? { type: "weekly", count: Number(f.count), skip_busy: f.skip } : undefined });
       onDone(res);
-    } catch (err) { setError(err.message); }
+    } catch (err) {
+      if (err.code === "INSUFFICIENT_CREDITS" && err.details) setShort(err.details);
+      else setError(err.message);
+    }
     finally { setSaving(false); }
   };
 
@@ -126,6 +131,7 @@ export default function BookingDialog({ draft, data, onClose, onDone }) {
           </div>
           {!validTime && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}
           {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
+          {short && <ShortageNotice s={short} onBuy={() => onBuy(short)} />}
           <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime}>
             {saving ? "שומר…" : editing ? "שמירת השינויים" : series ? `צור סדרה של ${f.count} הזמנות` : `צור הזמנה ב${space.name}`}
           </Button>
