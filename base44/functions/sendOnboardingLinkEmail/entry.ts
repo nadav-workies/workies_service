@@ -21,8 +21,7 @@ export default async function(req) {
     const links = await base44.asServiceRole.entities.OnboardingAccessLink.filter({ onboarding_id: track.id, secure_token_hash: await hashToken(token), status: 'active' });
     if (!(links.items || links).length) return Response.json({ error: 'הקישור אינו פעיל' }, { status: 404 });
 
-    const appUrl = req.headers.get('X-Base44-App-Url') || 'https://service.workies.co.il';
-    const accessUrl = `${appUrl.replace(/\/$/, '')}/onboarding/access/${token}`;
+    const accessUrl = `https://service.workies.co.il/onboarding/access/${token}`;
     const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     await base44.asServiceRole.integrations.Core.SendEmail({

@@ -335,6 +335,12 @@ Deno.serve(async (req) => {
   try { user = await base44.auth.me(); } catch (_e) { user = null; }
   const isManager = !!user && (user.role === 'admin' || user.role === 'manager');
 
+  // Scheduled actions run from workflows as staff; nobody else may trigger the alert pipeline.
+  if (ACTIONS_WITHOUT_TICKET.includes(action) && !ticket) {
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!isManager) return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   if (ticket) {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -623,13 +629,13 @@ Deno.serve(async (req) => {
   // ── feedback_request ──────────────────────────────────────────
   if (action === 'feedback_request') {
     const setting = await getSetting(base44, 'user_service_feedback_request');
-    // Prefer customer_email (from synced tenant data), fall back to created_by
+    // Prefer customer_email (from synced tenant data), fall back to the creator looked up by created_by_id
     const recipientEmail = ticket.customer_email || ticket.email || ticket.creator_email || '';
     if (!setting?.enabled) {
       await logSkipped(base44, { key: 'user_service_feedback_request', ticket, reason: setting ? 'disabled' : 'NotificationSetting missing', recipientType: 'user' });
       results.feedback_request = false;
     } else if (!recipientEmail) {
-      await logSkipped(base44, { key: 'user_service_feedback_request', ticket, reason: 'no recipient email (customer_email or created_by)', recipientType: 'user' });
+      await logSkipped(base44, { key: 'user_service_feedback_request', ticket, reason: 'no recipient email (customer email or ticket creator)', recipientType: 'user' });
       results.feedback_request = false;
     } else {
       const ticketWithFeedback = await ensureFeedbackFields(base44, ticket, req);
