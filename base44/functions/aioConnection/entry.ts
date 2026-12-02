@@ -21,7 +21,7 @@ export default async function (req) {
     const host = new URL(url).host;
     let res;
     try {
-      res = await fetch(url, {
+      res = await fetch(`${url.replace(/\/+$/, '')}/rooms`, {
         headers: { Authorization: `Bearer ${key}`, 'x-api-key': key, Accept: 'application/json' },
         signal: AbortSignal.timeout(10000),
       });
