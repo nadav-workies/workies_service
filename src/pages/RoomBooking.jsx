@@ -98,6 +98,11 @@ export default function RoomBooking() {
           data={data} date={date} setDate={setDate} view={view} setView={setView}
           groups={activeGroups} setGroups={setGroups} weekSpace={weekSpace} setWeekSpaceId={setWeekSpaceId} onPreview={setPreview}
         />
+        {data.aio?.ok === false && (
+          <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            התפוסה מ-AIO לא נטענה כרגע. ייתכן שיש מועדים תפוסים שלא מוצגים ביומן.
+          </p>
+        )}
         {columns.length
           ? <CalendarGrid columns={columns} data={data} weekly={view === "week"} onSelect={select} onOpen={setDetail} onPreview={setPreview} />
           : <p className="p-8 text-center text-sm text-muted-foreground">לא נבחרו חללים להצגה.</p>}

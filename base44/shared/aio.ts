@@ -1,0 +1,66 @@
+import { secrets } from 'base44:runtime';
+
+// Read-only view of the AIO calendar: which hours are taken in each room, with no booking details.
+// Nothing here is saved locally; the blocks are read fresh on every request.
+
+const TIME_RE = /^\d{2}:\d{2}$/;
+const read = (name) => { try { return String(secrets.get(name) || '').trim(); } catch { return ''; } };
+const dayMs = (date) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
+const addDays = (date, n) => new Date(dayMs(date) + n * 86_400_000).toISOString().slice(0, 10);
+
+async function fetchDays(from, days) {
+  const url = read('AIO_API_URL').replace(/\/+$/, ''), key = read('AIO_API_KEY');
+  if (!/^https:\/\//i.test(url) || !key) throw new Error('AIO is not configured');
+  const res = await fetch(`${url}/availability?from=${from}&days=${days}`, {
+    headers: { Authorization: `Bearer ${key}`, 'x-api-key': key, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`AIO availability returned ${res.status}`);
+  const body = await res.json();
+  if (!Array.isArray(body?.days)) throw new Error('AIO availability: unexpected response');
+  return body.days;
+}
+
+// Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
+async function load(spaces, requests) {
+  const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
+  const busy = [], closed = [];
+  if (!Object.keys(byRoom).length) return null;
+  for (let i = 0; i < requests.length; i += 6) {
+    const pages = await Promise.all(requests.slice(i, i + 6).map((r) => fetchDays(r.from, r.days)));
+    for (const day of pages.flat()) {
+      if (day.closed) closed.push(day.date);
+      for (const room of day.rooms || []) {
+        const space_id = byRoom[String(room.roomId)];
+        if (!space_id) continue;
+        for (const b of room.busy || []) {
+          if (!TIME_RE.test(b.start || '') || !TIME_RE.test(b.end || '') || b.start >= b.end) continue;
+          busy.push({ id: `aio:${room.roomId}:${day.date}:${b.start}`, space_id, date: day.date, start: b.start, end: b.end, aio: true });
+        }
+      }
+    }
+  }
+  return { busy, closed, space_ids: Object.values(byRoom) };
+}
+
+// For the calendar: the shown range from today on, in calls of up to 7 days.
+// Returns null when no space is mapped to AIO, and { ok: false } when AIO could not be read.
+export async function aioCalendar(spaces, from, to, today) {
+  const start = from < today ? today : from;
+  if (to < start) return null;
+  const requests = [];
+  for (let d = start; d <= to; d = addDays(d, 7)) requests.push({ from: d, days: Math.min(7, Math.round((dayMs(to) - dayMs(d)) / 86_400_000) + 1) });
+  try {
+    const res = await load(spaces, requests);
+    return res && { ok: true, ...res };
+  } catch (e) {
+    console.error('aio availability failed', e.message);
+    return { ok: false };
+  }
+}
+
+// For saving: the AIO blocks on specific dates. Throws when AIO cannot be read.
+export async function aioBusyOn(spaces, dates) {
+  const res = dates.length ? await load(spaces, dates.map((d) => ({ from: d, days: 1 }))) : null;
+  return res ? res.busy : [];
+}

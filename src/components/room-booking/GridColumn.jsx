@@ -9,7 +9,8 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
   const ptr = useRef("mouse");
   const isDay = space.booking_unit === "day";
   const bookable = staff || (space.tenant_self_booking && space.booking_mode !== "quote_only");
-  const closedDay = !staff && ((rules.closed_weekdays || []).includes(parseYmd(date).getDay()) || date < today || date > addDays(today, rules.max_advance_days));
+  const aioClosed = !!data.aio?.closed?.includes(date) && data.aio.space_ids.includes(space.id);
+  const closedDay = aioClosed || !staff && ((rules.closed_weekdays || []).includes(parseYmd(date).getDay()) || date < today || date > addDays(today, rules.max_advance_days));
   const occupied = Array.from({ length: count }, (_, i) => entries.some((e) => toMin(e.start) < from + (i + 1) * slot && toMin(e.end) > from + i * slot));
   const past = (i) => !staff && date === today && fromMin(from + i * slot) < now;
   const maxSlots = staff ? count : Math.round((rules.max_consecutive_hours * 60) / slot);
@@ -83,11 +84,12 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
           פנוי · הזמנת יום שלם
         </button>
       )}
-      {((isDay && !dayFree && !entries.length) || (!isDay && !bookable)) && (
+      {(aioClosed || (isDay && !dayFree && !entries.length) || (!isDay && !bookable)) && (
         <div className="rb-closed">{bookable ? "סגור" : "בתיאום עם הצוות"}</div>
       )}
       {entries.map((e) => {
         const b = e.booking;
+        if (e.aio && !e.linked) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{e.start}–{e.end}</div>;
         if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{e.start}–{e.end}</div>;
         const cls = `rb-block ${e.mine ? "rb-mine" : "rb-other"} ${b.status === "pending_approval" ? "rb-pending" : ""}`;
         return (

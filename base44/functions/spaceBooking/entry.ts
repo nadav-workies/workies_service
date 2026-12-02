@@ -3,6 +3,7 @@ import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
+import { aioCalendar, aioBusyOn } from '../../shared/aio.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -123,6 +124,10 @@ const fetchActive = async (sr, ids, dates) => [
   ...await all(sr.entities.SpaceBooking, { space_id: { $in: ids }, date: { $in: dates }, status: { $in: ACTIVE } }),
   ...await guestBlocks(sr, { space_id: { $in: ids }, date: { $in: dates } }),
 ];
+
+// Hours taken in the AIO calendar for these spaces. If AIO cannot be read the local check still runs.
+const aioTaken = async (spaces, ids, dates, today) => (await aioBusyOn(spaces, dates.filter((d) => d >= today))
+  .catch((e) => { console.error('aio check failed', e.message); return []; })).filter((b) => ids.includes(b.space_id));
 
 async function usedByMonth(sr, accountId, fromDate, toDate, excludeId) {
   const rows = await all(sr.entities.SpaceBooking, {
@@ -324,9 +329,10 @@ export default async function (req) {
       const { from, to } = body;
       if (!DATE_RE.test(from || '') || !DATE_RE.test(to || '') || to < from || to > addDays(from, 45)) return fail(400, 'טווח התאריכים אינו תקין');
       const spaces = (await loadSpaces()).filter((s) => s.is_active !== false && (staff || s.tenant_default_visible !== false));
-      const [rows, mine] = await Promise.all([
+      const [rows, mine, aio] = await Promise.all([
         all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
         all(sr.entities.SpaceBooking, { ...ownerQuery, date: { $gte: now.date }, status: { $in: ACTIVE } }),
+        aioCalendar(spaces, from, to, now.date),
       ]);
       const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
       const busy = [];
@@ -347,7 +353,12 @@ export default async function (req) {
         if (!space) continue;
         for (const id of blockIds(space, spaces)) busy.push({ key: `${g.id}:${id}`, space_id: id, date: g.date, start: g.start, end: g.end, linked: id !== g.space_id, mine: false });
       }
+      // Hours taken in AIO: read-only blocks with no details, never saved as local bookings.
+      for (const b of aio?.busy || []) {
+        for (const id of blockIds(byId[b.space_id], spaces)) busy.push({ key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked: id !== b.space_id, mine: false, aio: true });
+      }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
+      out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [] };
       out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
       out.me = { kind: me.kind, name: preview ? me.account.name : user.full_name || '', request: me.request || null, preview };
       if (me.account) {
@@ -427,7 +438,7 @@ export default async function (req) {
       const lastAllowed = addDays(now.date, (eff.recurrence_max_months || 3) * 31);
       const dates = Array.from({ length: count }, (_, i) => addDays(date, i * 7));
       const ids = blockIds(space, spaces);
-      const existing = await fetchActive(sr, ids, dates);
+      const existing = [...await fetchActive(sr, ids, dates), ...await aioTaken(spaces, ids, dates, now.date)];
       const skipped = [];
       const plan = [];
       for (const d of dates) {
@@ -566,7 +577,9 @@ export default async function (req) {
     const ids = blockIds(space, spaces);
     const slot = { date, start, end };
     const taken = (rows) => rows.some((o) => o.id !== booking.id && overlap(o, slot));
-    if (taken(await fetchActive(sr, ids, [date]))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+    // AIO is checked only when the time or the space changes, so editing a title never fails on it.
+    const movedSlot = space.id !== booking.space_id || date !== booking.date || start !== booking.start || end !== booking.end;
+    if (taken(await fetchActive(sr, ids, [date])) || (movedSlot && taken(await aioTaken(spaces, ids, [date], now.date)))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
     const credits = bookingCredits(space, account, start, end);
     let alloc = { credits_prepaid: 0, prepaid_draws: [] };
     if (credits > 0) {
