@@ -1,0 +1,60 @@
+{
+  "name": "AioTenantSession",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "\u05d4\u05de\u05e9\u05ea\u05de\u05e9/\u05ea \u05e9\u05d4\u05d6\u05d3\u05d4\u05d4 \u05de\u05d5\u05dc AIO"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "session": {
+      "type": "string",
+      "description": "\u05de\u05d6\u05d4\u05d4 \u05d4\u05d4\u05e4\u05e2\u05dc\u05d4 \u05de\u05d5\u05dc AIO, \u05dc\u05e9\u05d9\u05de\u05d5\u05e9 \u05d4\u05e9\u05e8\u05ea \u05d1\u05dc\u05d1\u05d3"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u05de\u05d5\u05e2\u05d3 \u05e4\u05e7\u05d9\u05e2\u05ea \u05d4\u05d4\u05d6\u05d3\u05d4\u05d5\u05ea"
+    },
+    "phone": {
+      "type": "string",
+      "description": "\u05d4\u05d8\u05dc\u05e4\u05d5\u05df \u05e9\u05d0\u05d9\u05ea\u05d5 \u05d1\u05d5\u05e6\u05e2\u05d4 \u05d4\u05d4\u05d6\u05d3\u05d4\u05d5\u05ea"
+    },
+    "company_name": {
+      "type": "string",
+      "description": "\u05e9\u05dd \u05d4\u05dc\u05e7\u05d5\u05d7 \u05db\u05e4\u05d9 \u05e9\u05d7\u05d6\u05e8 \u05de-AIO"
+    },
+    "office_number": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "session",
+    "expires_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

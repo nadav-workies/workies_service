@@ -89,7 +89,7 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
       )}
       {entries.map((e) => {
         const b = e.booking;
-        if (e.aio && !e.linked) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{e.start}–{e.end}</div>;
+        if (e.aio && !e.linked && !b) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{e.start}–{e.end}</div>;
         if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{e.start}–{e.end}</div>;
         const cls = `rb-block ${e.mine ? "rb-mine" : "rb-other"} ${b.status === "pending_approval" ? "rb-pending" : ""}`;
         return (

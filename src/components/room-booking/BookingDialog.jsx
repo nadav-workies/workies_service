@@ -1,18 +1,21 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ShortageNotice from "@/components/room-booking/ShortageNotice";
-import { FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd } from "@/lib/roomBooking";
+import { AIO_STALE, AIO_RETRY, FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd } from "@/lib/roomBooking";
 
 const Row = ({ label, id, children }) => (
   <div className="space-y-1.5"><label htmlFor={id} className="text-sm font-medium">{label}</label>{children}</div>
 );
 
 // New booking or edit of an existing one. The server re-checks every rule on save.
-export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
+export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onStale }) {
   const editing = draft.booking;
   const { me, rules } = data;
   const staff = me.kind === "staff";
+  const tenant = data.aio_tenant;
+  // One key per attempt: the same key is sent again after a temporary failure, so AIO never books twice.
+  const idem = useRef(crypto.randomUUID());
   const [f, setF] = useState({
     space_id: draft.space_id, date: draft.date, start: draft.start, end: draft.end,
     title: editing?.title || "", notes: editing?.notes || "", account_id: editing ? editing.account_id || "" : me.account?.id || "", repeat: "none", count: 4, skip: true,
@@ -20,17 +23,18 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [short, setShort] = useState(null);
-  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); setShort(null); };
+  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); setShort(null); idem.current = crypto.randomUUID(); };
 
-  const spaces = data.spaces.filter((s) => staff || (s.tenant_self_booking && s.booking_mode !== "quote_only"));
+  const spaces = data.spaces.filter((s) => (staff || (s.tenant_self_booking && s.booking_mode !== "quote_only")) && (!editing?.aio || s.aio));
   const space = data.spaces.find((s) => s.id === f.space_id);
+  const viaAio = editing ? !!editing.aio : !!tenant?.identified && !!space.aio;
   const isDay = space.booking_unit === "day";
   const times = timeOptions(rules);
   const validTime = isDay || toMin(f.end) > toMin(f.start);
   const account = staff ? (editing ? editing.account_id : f.account_id) : me.account;
   const hours = validTime && !isDay ? (toMin(f.end) - toMin(f.start)) / 60 : 0;
   const credits = account && space.credits_eligible ? (isDay ? space.credit_rate : Math.round(hours * space.credit_rate * 100) / 100) : 0;
-  const canRepeat = !editing && !isDay && (staff || rules.recurrence_enabled);
+  const canRepeat = !editing && !isDay && !viaAio && (staff || rules.recurrence_enabled);
   const series = canRepeat && f.repeat === "weekly";
   const sameMonth = f.date.slice(0, 7) === data.today.slice(0, 7);
 
@@ -40,12 +44,15 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
     if (!staff && !series && !editing && sameMonth) pay += ` · זמינים ${me.account.available} ← אחרי ${Math.round((me.account.available - credits) * 100) / 100}`;
     else if (!staff) pay += " · ינוכו מההקצאה של חודש המופע";
   } else if (account) pay = "ההזמנה תירשם לחיוב בחשבונית ללקוח";
+  if (viaAio) {
+    pay = [validTime && durationLabel(f.start, f.end), `נכתבת ביומן AIO ומחויבת בקרדיטים של ${tenant?.company || "הלקוח"}`, tenant?.credits && `זמינים ${tenant.credits.available}`].filter(Boolean).join(" · ");
+  }
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError("");
-    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: f.title, notes: f.notes };
+    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: f.title, notes: f.notes, idem: idem.current };
     try {
       const res = editing
         ? await bookingApi("update", { id: editing.id, ...payload })
@@ -54,6 +61,8 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
     } catch (err) {
       if (err.code === "INSUFFICIENT_CREDITS" && err.details) setShort(err.details);
       else setError(err.message);
+      if (err.code && !AIO_RETRY.includes(err.code)) idem.current = crypto.randomUUID();
+      if (AIO_STALE.includes(err.code)) onStale?.();
     }
     finally { setSaving(false); }
   };
@@ -63,10 +72,10 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
       <DialogContent className="booking-theme max-w-lg max-h-[92dvh] overflow-y-auto" dir="rtl">
         <DialogHeader className="text-start">
           <DialogTitle>{editing ? "עריכת הזמנה" : "הזמנה חדשה"}</DialogTitle>
-          <DialogDescription>{me.account ? `${me.account.name} · ${me.name}` : "הזמנה מטעם הצוות"}</DialogDescription>
+          <DialogDescription>{viaAio ? `${tenant?.company || "לקוח מזוהה"} · הזמנה ביומן AIO` : me.account ? `${me.account.name} · ${me.name}` : "הזמנה מטעם הצוות"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          {staff && !editing && (
+          {staff && !editing && !viaAio && (
             <Row label="לקוח (לא חובה)" id="rb-account">
               <select id="rb-account" className={FIELD} value={f.account_id} onChange={(e) => set({ account_id: e.target.value })}>
                 <option value="">ללא לקוח · הזמנת צוות</option>
@@ -117,16 +126,20 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy }) {
               )}
             </div>
           )}
-          <Row label="נושא (לא חובה)" id="rb-title">
-            <input id="rb-title" className={FIELD} maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
-          </Row>
-          <Row label="הערות (לא חובה)" id="rb-notes">
-            <textarea id="rb-notes" rows={2} maxLength={1000} className={`${FIELD} h-auto py-2`} value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
-          </Row>
+          {!editing?.aio && (
+            <Row label="נושא (לא חובה)" id="rb-title">
+              <input id="rb-title" className={FIELD} maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
+            </Row>
+          )}
+          {!viaAio && (
+            <Row label="הערות (לא חובה)" id="rb-notes">
+              <textarea id="rb-notes" rows={2} maxLength={1000} className={`${FIELD} h-auto py-2`} value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
+            </Row>
+          )}
           <div className="rounded-xl bg-accent p-3 text-sm space-y-1" aria-live="polite">
             <p className="font-semibold">{longDayLabel(f.date)}{isDay ? "" : ` · ${f.start}–${f.end}`}</p>
             <p>{pay}</p>
-            {!staff && space.booking_mode === "approval" && <p>ההזמנה תישלח לאישור הצוות.</p>}
+            {!staff && !viaAio && space.booking_mode === "approval" && <p>ההזמנה תישלח לאישור הצוות.</p>}
             {rules.customer_note && <p className="text-muted-foreground">{rules.customer_note}</p>}
           </div>
           {!validTime && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}

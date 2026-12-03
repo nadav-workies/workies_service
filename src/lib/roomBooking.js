@@ -49,6 +49,10 @@ export function timeOptions(rules) {
   return out;
 }
 
+// AIO answers after which the screen must reload, and answers after which the same request may be sent again.
+export const AIO_STALE = ["TENANT_SESSION_EXPIRED", "SLOT_TAKEN", "IDEMPOTENCY_CONFLICT", "NOT_FOUND"];
+export const AIO_RETRY = ["AIO_UNAVAILABLE", "TEMPORARILY_UNAVAILABLE", "INTERNAL", "RATE_LIMITED"];
+
 export const cutoffLabel = (rules) => `${rules.edit_cutoff_value} ${CUTOFF_UNITS[rules.edit_cutoff_unit] || "שעות"}`;
 
 // Calls the booking service and turns a refusal into a readable error.

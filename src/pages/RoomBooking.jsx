@@ -15,6 +15,8 @@ import RoomPreviewDialog from "@/components/room-booking/RoomPreviewDialog";
 import CreditsCard from "@/components/room-booking/CreditsCard";
 import BuyCreditsDialog from "@/components/room-booking/BuyCreditsDialog";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
+import AioIdentifyCard from "@/components/room-booking/AioIdentifyCard";
+import AioTenantCard from "@/components/room-booking/AioTenantCard";
 import { useViewAs } from "@/lib/viewAs";
 
 export default function RoomBooking() {
@@ -39,14 +41,17 @@ export default function RoomBooking() {
     refetchInterval: 60000,
     placeholderData: keepPreviousData,
   });
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["room-calendar"] }); qc.invalidateQueries({ queryKey: ["room-history"] }); };
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["room-calendar"] }), qc.invalidateQueries({ queryKey: ["room-history"] })]);
 
   if (isLoading) return <div className="flex justify-center py-24"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   if (error) return <p className="py-16 text-center text-destructive" role="alert">{error.message}</p>;
 
   const { me, spaces, rules } = data;
   const staff = me.kind === "staff";
-  const canBook = staff || me.kind === "member";
+  // Rooms mapped to AIO: an identified tenant books them straight into the AIO calendar.
+  const tenant = data.aio_tenant;
+  const showAio = !!data.aio && !me.preview;
+  const canBook = staff || me.kind === "member" || !!tenant?.identified;
   const activeGroups = groups || rules.default_groups;
   const weekSpace = spaces.find((s) => s.id === weekSpaceId) || spaces[0];
   const columns = view === "week"
@@ -54,7 +59,7 @@ export default function RoomBooking() {
     : spaces.filter((s) => activeGroups.includes(s.group)).map((s) => ({ key: s.id, space: s, date }));
 
   const showInCalendar = (b) => { setView("day"); setDate(b.date); calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const select = (sel) => canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך לשייך את החשבון ללקוח", description: "אפשר לשלוח בקשת שיוך בראש העמוד." });
+  const select = (sel) => canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
   // In customer view nothing is saved: the toast shows what the customer would have seen.
   const notify = (res, title, description) => toast(res.preview
     ? { title: "תצוגת לקוח · לא נשמר", description: `הלקוח היה רואה: ${title}${description ? ` · ${description}` : ""}, ומקבל מייל עדכון.` }
@@ -62,8 +67,10 @@ export default function RoomBooking() {
   const done = (res) => {
     setDraft(null);
     refresh();
-    if (res.booking) return notify(res, "השינויים נשמרו");
+    const balance = res.balance != null ? `יתרה ב-AIO: ${res.balance}` : "";
+    if (res.booking) return notify(res, res.aio ? "ההזמנה עודכנה ביומן AIO" : "השינויים נשמרו", balance || undefined);
     const credits = res.created.reduce((s, b) => s + b.credits, 0);
+    if (res.aio) return notify(res, `ההזמנה נכתבה ביומן AIO · ${res.created[0].booking_number}`, [credits ? `ירדו ${creditsLabel(credits)}` : "", balance].filter(Boolean).join(" · ") || undefined);
     notify(res,
       res.created.length > 1 ? `נוצרו ${res.created.length} הזמנות ונכנסו ליומן` : res.preview ? "ההזמנה נוצרה ונכנסה ליומן" : `ההזמנה נוצרה ונכנסה ליומן · ${res.created[0].booking_number}`,
       [credits ? `ירדו ${creditsLabel(credits)}` : "", res.skipped.length ? `${res.skipped.length} מופעים דולגו` : ""].filter(Boolean).join(" · ") || undefined);
@@ -71,7 +78,7 @@ export default function RoomBooking() {
   const changed = (res) => {
     setDetail(null);
     refresh();
-    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : "ההזמנה בוטלה", res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : undefined);
+    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה", res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : undefined);
   };
 
   return (
@@ -90,7 +97,10 @@ export default function RoomBooking() {
 
       {staff && <ViewAsPicker customers={data.customers} />}
       {!canBook && <LinkBanner me={me} onSent={refresh} />}
-      {me.account && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
+      {showAio && (tenant?.identified
+        ? <AioTenantCard tenant={tenant} onEnd={refresh} />
+        : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
+      {me.account && !tenant?.identified && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
 
       <section ref={calRef} className="rounded-2xl bg-card border border-border overflow-hidden scroll-mt-4" aria-label="יומן החדרים">
@@ -111,11 +121,11 @@ export default function RoomBooking() {
         </p>
       </section>
 
-      {draft && <BookingDialog draft={draft} data={data} onClose={() => setDraft(null)} onDone={done} onBuy={(s) => { setDraft(null); setBuy({ shortage: s }); }} />}
+      {draft && <BookingDialog draft={draft} data={data} onClose={() => setDraft(null)} onDone={done} onStale={refresh} onBuy={(s) => { setDraft(null); setBuy({ shortage: s }); }} />}
       {buy && <BuyCreditsDialog data={data} shortage={buy.shortage} onClose={() => setBuy(null)} />}
       {detail && (
         <BookingDetailDialog
-          booking={detail} data={data} onClose={() => setDetail(null)} onChanged={changed}
+          booking={detail} data={data} onClose={() => setDetail(null)} onChanged={changed} onStale={refresh}
           onEdit={(b) => { setDetail(null); setDraft({ booking: b, space_id: b.space_id, date: b.date, start: b.start, end: b.end }); }}
         />
       )}

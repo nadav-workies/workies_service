@@ -4,6 +4,10 @@ import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
 import { aioCalendar, aioBusyChecked, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
+import {
+  aioError, aioPhone, identifyStart, identifyVerify, endSession, getSession, withTenant,
+  tenantState, tenantBookings, changeable, tenantCreate, tenantUpdate, tenantCancel,
+} from '../../shared/aioTenant.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -252,7 +256,7 @@ const pubSpace = (s) => ({
   id: s.id, name: s.name, group: s.group, capacity: s.capacity || null, booking_unit: s.booking_unit, booking_mode: s.booking_mode || 'instant',
   credits_eligible: !!s.credits_eligible, credit_rate: s.credit_rate ?? 1, price: s.price || null, description: s.description || '',
   amenities: s.amenities || [], images: s.images || [], color: s.color || '', tenant_self_booking: s.tenant_self_booking !== false,
-  tenant_default_visible: s.tenant_default_visible !== false,
+  tenant_default_visible: s.tenant_default_visible !== false, aio: !!s.aio_id,
 });
 
 const logLine = (b, user, action) => [...(b.log || []), { at: new Date().toISOString(), by: user.full_name || user.email, action }];
@@ -360,6 +364,16 @@ export default async function (req) {
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
       out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [] };
       out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
+      // An identified tenant: bookings and credits are read from AIO on every load, and their own hours are marked in the calendar.
+      if (aio && !preview) {
+        const { bookings = [], ...tenant } = await tenantState(sr, user.id, spaces);
+        for (const e of busy) {
+          const own = e.aio && !e.linked && bookings.find((b) => b.space_id === e.space_id && b.date === e.date && b.start === e.start && b.end === e.end);
+          if (own) Object.assign(e, { mine: true, booking: own });
+        }
+        out.upcoming = [...bookings, ...out.upcoming].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+        out.aio_tenant = tenant;
+      }
       out.me = { kind: me.kind, name: preview ? me.account.name : user.full_name || '', request: me.request || null, preview };
       if (me.account) {
         if (body.check_payments) await confirmPackages(sr).catch((e) => console.error('package check failed', e.message));
@@ -379,7 +393,11 @@ export default async function (req) {
 
     if (action === 'history') {
       const { items } = await sr.entities.SpaceBooking.filter(ownerQuery, { limit: 100, sort: '-date' });
-      return Response.json({ items: items.filter((b) => b.date < now.date || !ACTIVE.includes(b.status)).map(pub) });
+      const local = items.filter((b) => b.date < now.date || !ACTIVE.includes(b.status)).map(pub);
+      // Past bookings of an identified tenant come from AIO as well.
+      const session = preview ? null : (await getSession(sr, user.id)).row;
+      const past = session ? await tenantBookings(session.session, 'past', await loadSpaces()).catch((e) => (e.aio ? [] : Promise.reject(e))) : [];
+      return Response.json({ items: [...past, ...local].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)) });
     }
 
     if (action === 'request_link') {
@@ -412,6 +430,53 @@ export default async function (req) {
       }, 'none', { returnUrl: `${APP_URL}/room-booking?package=${number}`, description: `חבילת ${pk.hours} קרדיטים · ${me.account.name}` });
       await sr.entities.CreditPackage.update(pkg.id, { payment_url: url });
       return Response.json({ payment_url: url });
+    }
+
+    // Identification against AIO: a phone from the customer card, and a code that AIO emails to that contact.
+    if (['aio_start', 'aio_verify', 'aio_end'].includes(action)) {
+      if (preview) return fail(403, 'הזדהות אינה זמינה בתצוגת לקוח');
+      if (action === 'aio_end') { await endSession(sr, user.id); return Response.json({ ok: true }); }
+      const phone = aioPhone(body.phone);
+      if (!phone) return fail(400, 'יש להזין מספר טלפון תקין');
+      if (action === 'aio_start') { await identifyStart(phone); return Response.json({ ok: true }); }
+      const code = String(body.code || '').trim();
+      if (!/^\d{4,8}$/.test(code)) return fail(400, 'יש להזין את הקוד שהתקבל במייל');
+      await identifyVerify(sr, user, phone, code);
+      return Response.json({ ok: true });
+    }
+
+    // An identified tenant books the rooms mapped to AIO straight into AIO. Nothing is saved locally, so a failure never looks like a booking.
+    const aioId = /^b_\d+$/.test(String(body.id || ''));
+    if (!preview && (action === 'create' || (aioId && ['update', 'cancel'].includes(action)))) {
+      const session = (await getSession(sr, user.id)).row;
+      if (aioId && !session) throw aioError('TENANT_SESSION_EXPIRED');
+      const spaces = session ? await loadSpaces() : [];
+      if (session && action === 'cancel') {
+        const res = await withTenant(sr, user.id, async (s) => { await changeable(s, body.id, spaces); return tenantCancel(s, body.id); });
+        return Response.json({ aio: true, cancelled: 1, credits: res.creditsRefunded || 0, balance: res.balanceAfter ?? null });
+      }
+      const space = spaces.find((s) => s.id === body.space_id && s.is_active !== false && s.aio_id);
+      if (session && (space || aioId)) {
+        if (!space || space.tenant_self_booking === false || space.booking_mode === 'quote_only') return fail(422, 'אפשר להזמין כאן רק חדרי ישיבות שפתוחים להזמנה עצמית', { code: 'RULE_VIOLATION' });
+        if (body.repeat) return fail(422, 'הזמנה חוזרת אינה זמינה בחדרי הישיבות', { code: 'RULE_VIOLATION' });
+        const slot = { date: String(body.date || ''), start: String(body.start || ''), end: String(body.end || '') };
+        if (!DATE_RE.test(slot.date) || !TIME_RE.test(slot.start) || !TIME_RE.test(slot.end) || slot.start >= slot.end) return fail(422, 'המועד שנבחר אינו תקין', { code: 'RULE_VIOLATION' });
+        // Local holds (guest bookings, linked spaces) are unknown to AIO, so they are checked here. AIO checks its own calendar when it writes.
+        const local = await fetchActive(sr, blockIds(space, spaces), [slot.date]);
+        if (local.some((o) => overlap(o, slot))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+        const roomId = Number(space.aio_id);
+        if (action === 'update') {
+          const res = await withTenant(sr, user.id, async (s) => { await changeable(s, body.id, spaces); return tenantUpdate(s, body.id, { ...slot, roomId }); });
+          return Response.json({ aio: true, booking: { id: res.bookingId, credits: res.credits || 0 }, balance: res.balanceAfter ?? null });
+        }
+        const idem = String(body.idem || '');
+        if (!/^[\w-]{8,100}$/.test(idem)) return fail(400, 'חסר מזהה בקשה. רעננו את העמוד ונסו שוב.');
+        const res = await withTenant(sr, user.id, (s) => tenantCreate(s, { ...slot, roomId, subject: String(body.title || '').trim().slice(0, 200) }, idem));
+        return Response.json({
+          aio: true, skipped: [], balance: res.balanceAfter ?? null,
+          created: [{ id: res.bookingId, booking_number: res.bookingId, credits: res.credits || 0, space_id: space.id, space_name: space.name, ...slot }],
+        });
+      }
     }
 
     if (action === 'create') {
@@ -621,6 +686,7 @@ export default async function (req) {
     return Response.json({ booking: pub(updated) });
   } catch (error) {
     if (error.code === AIO_DOWN) return fail(503, AIO_DOWN_TEXT, { code: AIO_DOWN });
+    if (error.aio) return fail(error.status, error.message, { code: error.code });
     return Response.json({ error: error.message }, { status: 500 });
   }
 }
