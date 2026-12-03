@@ -59,6 +59,21 @@ export async function aioCalendar(spaces, from, to, today) {
   }
 }
 
+export const AIO_DOWN = 'AIO_UNAVAILABLE';
+export const AIO_DOWN_TEXT = 'לא הצלחנו לאמת כרגע את הזמינות מול מערכת החדרים. ההזמנה לא נשמרה, נסו שוב בעוד כמה דקות.';
+
+// The last check before a booking is saved or confirmed. Returns [] when none of these spaces is mapped to AIO.
+// When a mapped space cannot be checked the booking must stop, so this throws an AIO_UNAVAILABLE error.
+export async function aioBusyChecked(spaces, ids, dates) {
+  if (!dates.length || !spaces.some((s) => s.aio_id && ids.includes(s.id))) return [];
+  try {
+    return await aioBusyOn(spaces, dates);
+  } catch (e) {
+    console.error('aio check failed', e.message);
+    throw Object.assign(new Error(AIO_DOWN), { code: AIO_DOWN });
+  }
+}
+
 // For saving: the AIO blocks on specific dates. Throws when AIO cannot be read.
 export async function aioBusyOn(spaces, dates) {
   const res = dates.length ? await load(spaces, dates.map((d) => ({ from: d, days: 1 }))) : null;

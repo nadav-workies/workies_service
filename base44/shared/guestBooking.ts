@@ -1,5 +1,6 @@
 import { secrets } from 'base44:runtime';
 import { sendLoggedEmail } from './messageLog.ts';
+import { aioBusyChecked } from './aio.ts';
 
 // Guest room booking. This module is the single layer that reads the catalog and the calendar.
 // It works on the local copy until the AIO API is ready; only this file changes when it is.
@@ -86,15 +87,26 @@ export async function guestBlocks(sr, query) {
     .map((g) => ({ id: g.id, space_id: g.space_id, date: g.date, start: g.block_start || g.start, end: g.block_end || g.end, created_date: g.created_date, guest: true }));
 }
 
-// Everything that blocks a space on one date: customer bookings and guest bookings, spread to linked spaces.
-export async function busyFor(sr, spaces, date, excludeId) {
-  const [tenant, guests] = await Promise.all([
+// Hours taken in AIO on one date. 'strict' stops when AIO cannot be read (used right before saving or confirming),
+// 'soft' shows the local picture when AIO is down (search and the time picker), 'off' skips AIO.
+async function aioFor(spaces, date, spaceId, mode) {
+  if (mode === 'off' || date < nowIL().date) return [];
+  const space = spaces.find((s) => s.id === spaceId);
+  const ids = space ? blockIds(space, spaces) : spaces.map((s) => s.id);
+  const read = aioBusyChecked(spaces, ids, [date]);
+  return mode === 'soft' ? read.catch(() => []) : read;
+}
+
+// Everything that blocks a space on one date: customer bookings, guest bookings and AIO, spread to linked spaces.
+export async function busyFor(sr, spaces, date, excludeId, { aio = 'strict', spaceId } = {}) {
+  const [tenant, guests, remote] = await Promise.all([
     all(sr.entities.SpaceBooking, { date, status: { $in: TENANT_ACTIVE } }),
     guestBlocks(sr, { date }),
+    aioFor(spaces, date, spaceId, aio),
   ]);
   const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
   const out = [];
-  for (const r of [...tenant, ...guests]) {
+  for (const r of [...tenant, ...guests, ...remote]) {
     const space = byId[r.space_id];
     if (!space || r.id === excludeId) continue;
     for (const id of blockIds(space, spaces)) out.push({ id: r.id, space_id: id, start: r.start, end: r.end, created_date: r.created_date });

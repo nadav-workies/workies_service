@@ -3,7 +3,7 @@ import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
-import { aioCalendar, aioBusyOn } from '../../shared/aio.ts';
+import { aioCalendar, aioBusyChecked, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -125,9 +125,9 @@ const fetchActive = async (sr, ids, dates) => [
   ...await guestBlocks(sr, { space_id: { $in: ids }, date: { $in: dates } }),
 ];
 
-// Hours taken in the AIO calendar for these spaces. If AIO cannot be read the local check still runs.
-const aioTaken = async (spaces, ids, dates, today) => (await aioBusyOn(spaces, dates.filter((d) => d >= today))
-  .catch((e) => { console.error('aio check failed', e.message); return []; })).filter((b) => ids.includes(b.space_id));
+// Hours taken in the AIO calendar for these spaces. When a space mapped to AIO cannot be checked, the booking stops.
+const aioTaken = async (spaces, ids, dates, today) => (await aioBusyChecked(spaces, ids, dates.filter((d) => d >= today)))
+  .filter((b) => ids.includes(b.space_id));
 
 async function usedByMonth(sr, accountId, fromDate, toDate, excludeId) {
   const rows = await all(sr.entities.SpaceBooking, {
@@ -513,6 +513,14 @@ export default async function (req) {
       if (booking.status !== 'pending_approval') return fail(409, 'ההזמנה אינה ממתינה לאישור');
       const approve = !!body.approve;
       const reason = String(body.reason || '').trim().slice(0, 300);
+      // Last check before confirming: the slot must still be free locally (guest bookings included) and in AIO.
+      if (approve) {
+        const spaces = await loadSpaces();
+        const space = spaces.find((s) => s.id === booking.space_id);
+        const ids = space ? blockIds(space, spaces) : [booking.space_id];
+        const rows = [...await fetchActive(sr, ids, [booking.date]), ...await aioTaken(spaces, ids, [booking.date], now.date)];
+        if (rows.some((o) => o.id !== booking.id && overlap(o, booking))) return fail(409, 'המועד כבר תפוס ביומן או ב-AIO. אי אפשר לאשר את ההזמנה.', { code: 'SLOT_TAKEN' });
+      }
       // An approved booking with an amount waits for payment, and still holds its slot.
       const toPay = approve && booking.amount > 0;
       const updated = await sr.entities.SpaceBooking.update(booking.id, {
@@ -612,6 +620,7 @@ export default async function (req) {
     await applyDraws(sr, mergeDeltas(drawDeltas([booking], -1), drawDeltas([alloc], 1)));
     return Response.json({ booking: pub(updated) });
   } catch (error) {
+    if (error.code === AIO_DOWN) return fail(503, AIO_DOWN_TEXT, { code: AIO_DOWN });
     return Response.json({ error: error.message }, { status: 500 });
   }
 }

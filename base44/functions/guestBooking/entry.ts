@@ -4,6 +4,7 @@ import {
   DATE_RE, TIME_RE, PAYABLE, toMin, fromMin, addDays, weekday, naive, nowIL, ilInstant, getRules, loadSpaces, loadAddons, slotFor, busyFor, clashes, isFree,
   priceBooking, modelOf, sumitCreds, beginPayment, fetchPayment, paymentMatches, markPaid, emailGuest, alertStaff, hist, canChange, publicView,
 } from '../../shared/guestBooking.ts';
+import { AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
 
 // Public guest booking: no login. A booking is reached only with its long random token,
 // prices are calculated here from the catalog, and a payment counts only after Sumit confirms it.
@@ -189,7 +190,7 @@ export default async function (req) {
       const all = await loadSpaces(sr);
       const space = guestSpaces(all).find((s) => s.id === body.space_id);
       if (!space) return fail(404, 'החלל לא נמצא');
-      const busy = (await busyFor(sr, all, date)).filter((b) => b.space_id === space.id).map((b) => ({
+      const busy = (await busyFor(sr, all, date, undefined, { aio: 'soft', spaceId: space.id })).filter((b) => b.space_id === space.id).map((b) => ({
         start: fromMin(Math.max(0, toMin(b.start) - (space.buffer_after_min || 0))),
         end: fromMin(Math.min(1439, toMin(b.end) + (space.buffer_before_min || 0))),
       }));
@@ -201,14 +202,14 @@ export default async function (req) {
       if (!DATE_RE.test(when.date) || !TIME_RE.test(when.start) || !(when.minutes > 0)) return fail(400, 'המועד שנבחר אינו תקין');
       const [all, addons] = await Promise.all([loadSpaces(sr), loadAddons(sr)]);
       const fit = guestSpaces(all).filter((s) => (!body.space_id || s.id === body.space_id) && (!s.capacity || when.people <= s.capacity));
-      const busy = await busyFor(sr, all, when.date);
+      const busy = await busyFor(sr, all, when.date, undefined, { aio: 'soft' });
       const free = fit.filter((s) => !checkWhen(s, when, rules, now) && isFree(busy, s.id, slotFor(s, when.start, when.minutes, rules)));
       let suggestions = [];
       if (!free.length && fit.length) {
         const found = [];
         for (let d = 0; d < 4 && found.length < 6; d++) {
           const date = addDays(when.date, d);
-          const dayBusy = d === 0 ? busy : await busyFor(sr, all, date);
+          const dayBusy = d === 0 ? busy : await busyFor(sr, all, date, undefined, { aio: 'soft' });
           for (let m = toMin(rules.hours_from); m < toMin(rules.hours_to); m += 30) {
             const w = { ...when, date, start: fromMin(m) };
             const names = fit.filter((s) => !s.requires_quote && !checkWhen(s, w, rules, now) && isFree(dayBusy, s.id, slotFor(s, w.start, w.minutes, rules))).map((s) => s.name);
@@ -243,7 +244,7 @@ export default async function (req) {
       if (error) return fail(422, error);
       if (await tooMany(sr, customer.customer_email)) return fail(429, 'נפתחו יותר מדי הזמנות מהכתובת הזו. נסו שוב מאוחר יותר או פנו לצוות.');
       // A quote request holds nothing and its hours are agreed later, so only a direct booking needs the time free.
-      if (action === 'create' && !isFree(await busyFor(sr, all, when.date), space.id, slot)) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
+      if (action === 'create' && !isFree(await busyFor(sr, all, when.date, undefined, { spaceId: space.id }), space.id, slot)) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
 
       await asGuest(sr, user);
       waitUntil(sr.entities.User.update(user.id, { guest_profile: { name: customer.customer_name, phone: customer.customer_phone, id_number: customer.customer_id_number } })
@@ -269,7 +270,7 @@ export default async function (req) {
         history: [{ at: new Date().toISOString(), by: customer.customer_name, action: 'ההזמנה נוצרה והחלל הוחזק' }],
       });
       // Two people can pass the check at the same moment: the booking saved first keeps the slot.
-      const rivals = clashes(await busyFor(sr, all, when.date, row.id), space.id, slot);
+      const rivals = clashes(await busyFor(sr, all, when.date, row.id, { aio: 'off' }), space.id, slot);
       if (rivals.some((o) => o.created_date < row.created_date || (o.created_date === row.created_date && o.id < row.id))) {
         await sr.entities.GuestBooking.delete(row.id);
         return fail(409, 'המועד נתפס ממש עכשיו. בחרו שעה אחרת או חלל אחר.', { code: 'SLOT_TAKEN' });
@@ -298,7 +299,7 @@ export default async function (req) {
       const all = await loadSpaces(sr);
       const slot = { block_start: booking.block_start || booking.start, block_end: booking.block_end || booking.end };
       if (naive(booking.date, booking.start) <= naive(now.date, now.time)) return fail(409, 'המועד הזה כבר עבר');
-      if (!isFree(await busyFor(sr, all, booking.date, booking.id), booking.space_id, slot)) return fail(409, 'המועד כבר נתפס. אפשר לבחור מועד אחר בהזמנה חדשה.', { code: 'SLOT_TAKEN' });
+      if (!isFree(await busyFor(sr, all, booking.date, booking.id, { spaceId: booking.space_id }), booking.space_id, slot)) return fail(409, 'המועד כבר נתפס. אפשר לבחור מועד אחר בהזמנה חדשה.', { code: 'SLOT_TAKEN' });
       const held = await sr.entities.GuestBooking.update(booking.id, {
         status: booking.status === 'expired' ? (booking.approval_reason === 'quote' ? 'quote_sent' : 'awaiting_payment') : booking.status,
         hold_expires_at: new Date(Date.now() + rules.guest_hold_minutes * 60_000).toISOString(),
@@ -335,7 +336,7 @@ export default async function (req) {
     const invalid = checkWhen(space, when, rules, now);
     if (invalid) return fail(422, invalid);
     const slot = slotFor(space, when.start, when.minutes, rules);
-    if (!isFree(await busyFor(sr, all, when.date, booking.id), space.id, slot)) return fail(409, 'המועד הזה תפוס. בחרו מועד אחר.', { code: 'SLOT_TAKEN' });
+    if (!isFree(await busyFor(sr, all, when.date, booking.id, { spaceId: space.id }), space.id, slot)) return fail(409, 'המועד הזה תפוס. בחרו מועד אחר.', { code: 'SLOT_TAKEN' });
     const previous = { date: booking.date, start: booking.start, end: booking.end, block_start: booking.block_start, block_end: booking.block_end, start_at: booking.start_at, end_at: booking.end_at };
     const picks = (booking.lines || []).filter((l) => l.addon_id).map((l) => ({ id: l.addon_id, qty: l.quantity }));
     const diff = booking.approval_reason === 'quote' ? 0 : Math.round((priceBooking({ space, minutes: booking.minutes, addons, picks }).total_gross - booking.total_gross) * 100) / 100;
@@ -343,7 +344,7 @@ export default async function (req) {
       date: when.date, ...slot, start_at: ilInstant(when.date, slot.start).toISOString(), end_at: ilInstant(when.date, slot.end).toISOString(),
       history: hist(booking, booking.customer_name, `ההזמנה הוזזה מ-${booking.date} ${booking.start} ל-${when.date} ${slot.start}${diff ? `. הפרש מחיר לטיפול הצוות: ₪${diff}` : ''}`),
     });
-    if (!isFree(await busyFor(sr, all, when.date, booking.id), space.id, slot)) {
+    if (!isFree(await busyFor(sr, all, when.date, booking.id, { aio: 'off' }), space.id, slot)) {
       await sr.entities.GuestBooking.update(booking.id, previous);
       return fail(409, 'המועד נתפס ממש עכשיו. בחרו מועד אחר.', { code: 'SLOT_TAKEN' });
     }
@@ -353,6 +354,7 @@ export default async function (req) {
     ]));
     return Response.json({ booking: publicView(moved, rules) });
   } catch (error) {
+    if (error.code === AIO_DOWN) return fail(503, AIO_DOWN_TEXT, { code: AIO_DOWN });
     console.error('guestBooking failed', error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
