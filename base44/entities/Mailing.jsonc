@@ -1,0 +1,176 @@
+{
+  "name": "Mailing",
+  "type": "object",
+  "properties": {
+    "campaign": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "\u05e9\u05dd \u05d4\u05e7\u05de\u05e4\u05d9\u05d9\u05df \u05e9\u05d0\u05dc\u05d9\u05d5 \u05de\u05e9\u05d5\u05d9\u05da \u05d4\u05d3\u05d9\u05d5\u05d5\u05e8"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "office",
+        "event",
+        "podcast"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "\u05e2\u05de\u05d5\u05d3 \u05d4\u05d3\u05d9\u05d5\u05d5\u05e8 (\u05e1\u05d2\u05e0\u05d5\u05df \u05d4\u05de\u05d9\u05d9\u05dc)"
+    },
+    "list_id": {
+      "type": "string",
+      "description": "\u05e8\u05e9\u05d9\u05de\u05ea \u05d4\u05ea\u05e4\u05d5\u05e6\u05d4 \u05d4\u05de\u05e9\u05d5\u05d9\u05db\u05ea"
+    },
+    "list_name": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "headline": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "subheadline": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 1500
+    },
+    "cta_label": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "cta_url": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "event_date": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "event_time": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "event_location": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "step": {
+      "type": "number",
+      "default": 1,
+      "description": "\u05d4\u05e9\u05dc\u05d1 \u05d4\u05d0\u05d7\u05e8\u05d5\u05df \u05e9\u05d1\u05d5 \u05e2\u05e6\u05e8 \u05d4\u05de\u05e9\u05ea\u05de\u05e9"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "sending",
+        "sent"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ],
+      "default": "draft"
+    },
+    "total": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05de\u05e1\u05e4\u05e8 \u05d4\u05e0\u05de\u05e2\u05e0\u05d9\u05dd \u05d4\u05de\u05d0\u05d5\u05e9\u05e8\u05d9\u05dd \u05d1\u05e2\u05ea \u05ea\u05d7\u05d9\u05dc\u05ea \u05d4\u05e9\u05dc\u05d9\u05d7\u05d4"
+    },
+    "sent_count": {
+      "type": "number",
+      "default": 0
+    },
+    "skipped_count": {
+      "type": "number",
+      "default": 0,
+      "description": "\u05e0\u05de\u05e2\u05e0\u05d9\u05dd \u05d7\u05e1\u05d5\u05de\u05d9\u05dd \u05dc\u05d3\u05d9\u05d5\u05d5\u05e8 \u05e9\u05d3\u05d5\u05dc\u05d2\u05d5"
+    },
+    "failed_count": {
+      "type": "number",
+      "default": 0
+    },
+    "last_email": {
+      "type": "string",
+      "description": "\u05d4\u05e0\u05de\u05e2\u05df \u05d4\u05d0\u05d7\u05e8\u05d5\u05df \u05e9\u05d8\u05d5\u05e4\u05dc, \u05dc\u05d4\u05de\u05e9\u05da \u05e9\u05dc\u05d9\u05d7\u05d4"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "started_by": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    }
+  }
+}

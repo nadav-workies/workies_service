@@ -132,6 +132,7 @@ const AuthenticatedApp = () => {
           <Route path="/mailing-lists" element={<MailingLists />} />
           <Route path="/mailing" element={<Navigate to="/mailing/dashboard" replace />} />
           <Route path="/mailing/:section" element={<MailingHub />} />
+          <Route path="/mailing/:section/:id" element={<MailingHub />} />
           <Route path="/landing-pages/client-logos" element={<ClientLogos />} />
           <Route path="/landing-pages/:campaign" element={<LandingPageManage />} />
           <Route path="/leads" element={<Navigate to="/landing-pages/office" replace />} />

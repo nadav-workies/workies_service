@@ -4,7 +4,7 @@ export const PER_PAGE = 8;
 
 export const SOURCE_LABELS = {
   tickets: "קריאות שירות", users: "משתמשים", leads: "לידים", hr_meetup: "מיטאפ HR", events: "אירועים",
-  onboarding: "חפיפה", birthdays: "ימי הולדת", summaries: "סיכומים", managers: "התראות מנהלים", bookings: "הזמנת חדרים",
+  onboarding: "חפיפה", birthdays: "ימי הולדת", summaries: "סיכומים", managers: "התראות מנהלים", bookings: "הזמנת חדרים", mailing: "דיוור",
 };
 
 export const STATUS_PILLS = [

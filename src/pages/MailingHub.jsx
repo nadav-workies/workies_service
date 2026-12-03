@@ -1,5 +1,7 @@
 import { NavLink, Navigate, useParams } from "react-router-dom";
-import { LayoutDashboard, Users, ListChecks, LayoutTemplate, Upload, Settings } from "lucide-react";
+import { LayoutDashboard, Users, ListChecks, LayoutTemplate, Upload, Settings, Send } from "lucide-react";
+import MailCampaigns from "@/components/mailing/hub/MailCampaignsSection";
+import NewMailingButton from "@/components/mailing/campaign/NewMailingButton";
 import { cn } from "@/lib/utils";
 import MailDashboard from "@/components/mailing/hub/MailDashboardSection";
 import MailContacts from "@/components/mailing/hub/MailContactsSection";
@@ -10,6 +12,7 @@ import MailSettings from "@/components/mailing/hub/MailSettingsSection";
 
 const SECTIONS = [
   { key: "dashboard", label: "דשבורד", icon: LayoutDashboard, el: MailDashboard },
+  { key: "campaigns", label: "דיוורים", icon: Send, el: MailCampaigns },
   { key: "contacts", label: "אנשי קשר", icon: Users, el: MailContacts },
   { key: "lists", label: "רשימות וסגמנטים", icon: ListChecks, el: MailLists },
   { key: "templates", label: "טמפלטים", icon: LayoutTemplate, el: MailTemplates },
@@ -23,9 +26,12 @@ export default function MailingHub() {
   if (!current) return <Navigate to="/mailing/dashboard" replace />;
   const Section = current.el;
   return <div dir="rtl" className="w-full min-w-0 max-w-6xl mx-auto space-y-4">
-    <div>
-      <h1 className="text-2xl font-bold">דיוור</h1>
-      <p className="text-muted-foreground text-sm mt-1">מאגר אחד לכל מי שנרשם אלינו. כל המספרים כאן נשלפים מבסיס הנתונים.</p>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-bold">דיוור</h1>
+        <p className="text-muted-foreground text-sm mt-1">מאגר אחד לכל מי שנרשם אלינו. כל המספרים כאן נשלפים מבסיס הנתונים.</p>
+      </div>
+      <NewMailingButton />
     </div>
     <nav className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1" aria-label="ניווט דיוור">
       {SECTIONS.map(s => <NavLink key={s.key} to={`/mailing/${s.key}`}
