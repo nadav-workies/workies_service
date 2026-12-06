@@ -11,7 +11,7 @@ const TEXT = {
   CODE_INVALID: 'הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש.',
   TENANT_SESSION_EXPIRED: 'ההזדהות פגה. יש להזדהות שוב בראש העמוד כדי להמשיך.',
   INSUFFICIENT_CREDITS: 'אין מספיק קרדיטים להזמנה הזו. ההזמנה לא נוצרה.',
-  EDIT_CUTOFF: 'אי אפשר לשנות או לבטל פחות מ-24 שעות לפני תחילת הפגישה. לשינוי, פנו לצוות.',
+  EDIT_CUTOFF: 'המועד האחרון לשינוי או ביטול בפורטל עבר. לשינוי, פנו לצוות.',
   NOT_FOUND: 'ההזמנה לא נמצאה ביומן AIO.',
   SLOT_TAKEN: 'המועד נתפס בינתיים. בחרו שעה אחרת או חדר אחר.',
   IDEMPOTENCY_CONFLICT: 'הבקשה כבר נשלחה עם פרטים אחרים. בדקו את רשימת ההזמנות ונסו שוב.',
@@ -21,7 +21,9 @@ const TEXT = {
 // 401 is kept for the app's own sign-in, so AIO's 401 answers are returned with another status.
 const HTTP = { CODE_INVALID: 400, TENANT_SESSION_EXPIRED: 403, KEY_REVOKED: 503, INTERNAL: 503 };
 
-export const aioError = (code, status, message) => Object.assign(new Error(TEXT[code] || message || DOWN), { aio: true, code, status: HTTP[code] || status || 503 });
+// When AIO explains a rejection, its own wording is shown. Configuration and outage messages stay ours.
+const OWN_TEXT = ['KEY_REVOKED', 'SCOPE_MISSING', 'ORIGIN_NOT_ALLOWED', 'INTERNAL', 'TEMPORARILY_UNAVAILABLE'];
+export const aioError = (code, status, message) => Object.assign(new Error((!OWN_TEXT.includes(code) && message) || TEXT[code] || DOWN), { aio: true, code, status: HTTP[code] || status || 503 });
 
 async function once(path, { method = 'GET', body, session, idem }) {
   const url = read('AIO_API_URL').replace(/\/+$/, ''), key = read('AIO_API_KEY');
@@ -85,15 +87,17 @@ export function aioPhone(raw) {
   return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 2)}-${d.slice(2)}`;
 }
 
-export const identifyStart = (phone) => aioCall('/tenant/identify/start', { method: 'POST', body: { phone } });
+// contact is exactly one of { phone } or { email }, sent the same way to both identification steps.
+export const identifyStart = (contact) => aioCall('/tenant/identify/start', { method: 'POST', body: contact });
 
-export async function identifyVerify(sr, user, phone, code) {
-  const res = await aioCall('/tenant/identify/verify', { method: 'POST', body: { phone, code } });
+// The session is kept until the expiry AIO returns (up to a week), or until AIO says it ended.
+export async function identifyVerify(sr, user, contact, code) {
+  const res = await aioCall('/tenant/identify/verify', { method: 'POST', body: { ...contact, code } });
   if (!res.tenantSession || !res.expiresAt) throw aioError('TEMPORARILY_UNAVAILABLE', 503);
   const old = await sr.entities.AioTenantSession.filter({ user_id: user.id }, { limit: 20 });
   for (const o of old.items) await drop(sr, o.id);
   await sr.entities.AioTenantSession.create({
-    user_id: user.id, user_email: user.email, session: res.tenantSession, expires_at: new Date(res.expiresAt).toISOString(), phone,
+    user_id: user.id, user_email: user.email, session: res.tenantSession, expires_at: new Date(res.expiresAt).toISOString(), phone: contact.phone || '', email: contact.email || '',
     company_name: res.customer?.companyName || '', office_number: String(res.customer?.officeNumber || ''),
   });
 }

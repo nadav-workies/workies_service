@@ -59,7 +59,9 @@ export default function RoomBooking() {
     : spaces.filter((s) => activeGroups.includes(s.group)).map((s) => ({ key: s.id, space: s, date }));
 
   const showInCalendar = (b) => { setView("day"); setDate(b.date); calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const select = (sel) => canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
+  // Rooms mapped to AIO are booked only after identification.
+  const needsId = (sel) => !me.preview && !tenant?.identified && spaces.find((s) => s.id === sel.space_id)?.aio;
+  const select = (sel) => needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
   // In customer view nothing is saved: the toast shows what the customer would have seen.
   const notify = (res, title, description) => toast(res.preview
     ? { title: "תצוגת לקוח · לא נשמר", description: `הלקוח היה רואה: ${title}${description ? ` · ${description}` : ""}, ומקבל מייל עדכון.` }
@@ -86,7 +88,9 @@ export default function RoomBooking() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">{staff ? "יומן החדרים" : "היומן שלי בוורקיז"}</h1>
-          {me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
+          {tenant?.identified
+            ? <p className="text-sm text-muted-foreground mt-0.5 truncate">{[tenant.company, tenant.office && `משרד ${tenant.office}`].filter(Boolean).join(" · ")}</p>
+            : me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
         </div>
         {staff && (
           <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0" title="ניהול הזמנות חללים">

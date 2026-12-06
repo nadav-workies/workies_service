@@ -8,7 +8,7 @@ import {
   aioError, aioPhone, identifyStart, identifyVerify, endSession, getSession, withTenant,
   tenantState, tenantBookings, changeable, tenantCreate, tenantUpdate, tenantCancel,
 } from '../../shared/aioTenant.ts';
-import { startLink, verifyLink } from '../../shared/linkVerify.ts';
+import { startLink, verifyLink, parseContact } from '../../shared/linkVerify.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -340,11 +340,13 @@ export default async function (req) {
         aioCalendar(spaces, from, to, now.date),
       ]);
       const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
+      // Rooms mapped to AIO: AIO is the source of truth, so a local record there is never shown as the user's own booking.
+      const aioMode = spaces.some((s) => s.aio_id);
       const busy = [];
       for (const b of rows) {
         const space = byId[b.space_id];
         if (!space) continue;
-        const own = isOwn(b);
+        const own = isOwn(b) && !space.aio_id;
         for (const id of blockIds(space, spaces)) {
           const linked = id !== b.space_id;
           busy.push({
@@ -363,8 +365,14 @@ export default async function (req) {
         for (const id of blockIds(byId[b.space_id], spaces)) busy.push({ key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked: id !== b.space_id, mine: false, aio: true });
       }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map(pubSpace), busy };
-      out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [] };
-      out.upcoming = mine.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
+      out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [], hours: aio.hours || {} };
+      // The calendar's hours follow the opening hours AIO returned for the shown days.
+      const aioHours = Object.values(aio?.hours || {});
+      if (aioHours.length) {
+        out.rules.hours_from = aioHours.map((h) => h.open).sort()[0];
+        out.rules.hours_to = aioHours.map((h) => h.close).sort().at(-1);
+      }
+      out.upcoming = mine.filter((b) => !byId[b.space_id]?.aio_id).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(pub);
       // An identified tenant: bookings and credits are read from AIO on every load, and their own hours are marked in the calendar.
       if (aio && !preview) {
         const { bookings = [], ...tenant } = await tenantState(sr, user.id, spaces);
@@ -375,8 +383,10 @@ export default async function (req) {
         out.upcoming = [...bookings, ...out.upcoming].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
         out.aio_tenant = tenant;
       }
-      out.me = { kind: me.kind, name: preview ? me.account.name : user.full_name || '', request: me.request || null, preview };
-      if (me.account) {
+      // Customer details and credits reach a customer only from AIO, after identification. Nothing local is shown before it.
+      const hideLocal = aioMode && !staff;
+      out.me = { kind: me.kind, name: hideLocal ? '' : preview ? me.account.name : user.full_name || '', request: me.request || null, preview };
+      if (me.account && !hideLocal) {
         if (body.check_payments) await confirmPackages(sr).catch((e) => console.error('package check failed', e.message));
         out.me.account = await creditStatus(sr, me.account, now);
       }
@@ -394,10 +404,12 @@ export default async function (req) {
 
     if (action === 'history') {
       const { items } = await sr.entities.SpaceBooking.filter(ownerQuery, { limit: 100, sort: '-date' });
-      const local = items.filter((b) => b.date < now.date || !ACTIVE.includes(b.status)).map(pub);
+      const allSpaces = await loadSpaces();
+      const aioSpaces = new Set(allSpaces.filter((s) => s.aio_id).map((s) => s.id));
+      const local = items.filter((b) => (b.date < now.date || !ACTIVE.includes(b.status)) && (staff || !aioSpaces.has(b.space_id))).map(pub);
       // Past bookings of an identified tenant come from AIO as well.
       const session = preview ? null : (await getSession(sr, user.id)).row;
-      const past = session ? await tenantBookings(session.session, 'past', await loadSpaces()).catch((e) => (e.aio ? [] : Promise.reject(e))) : [];
+      const past = session ? await tenantBookings(session.session, 'past', allSpaces).catch((e) => (e.aio ? [] : Promise.reject(e))) : [];
       return Response.json({ items: [...past, ...local].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)) });
     }
 
@@ -433,12 +445,15 @@ export default async function (req) {
     if (['aio_start', 'aio_verify', 'aio_end'].includes(action)) {
       if (preview) return fail(403, 'הזדהות אינה זמינה בתצוגת לקוח');
       if (action === 'aio_end') { await endSession(sr, user.id); return Response.json({ ok: true }); }
-      const phone = aioPhone(body.phone);
-      if (!phone) return fail(400, 'יש להזין מספר טלפון תקין');
-      if (action === 'aio_start') { await identifyStart(phone); return Response.json({ ok: true }); }
+      // Phone or email: exactly one of them goes to AIO, in both steps.
+      const contact = parseContact(body.contact);
+      if (action === 'aio_start') {
+        const res = await identifyStart(contact);
+        return Response.json({ ok: true, message: String(res.message || '') });
+      }
       const code = String(body.code || '').trim();
       if (!/^\d{4,8}$/.test(code)) return fail(400, 'יש להזין את הקוד שהתקבל במייל');
-      await identifyVerify(sr, user, phone, code);
+      await identifyVerify(sr, user, contact, code);
       return Response.json({ ok: true });
     }
 
@@ -447,12 +462,14 @@ export default async function (req) {
     if (!preview && (action === 'create' || (aioId && ['update', 'cancel'].includes(action)))) {
       const session = (await getSession(sr, user.id)).row;
       if (aioId && !session) throw aioError('TENANT_SESSION_EXPIRED');
-      const spaces = session ? await loadSpaces() : [];
+      const spaces = session || action === 'create' ? await loadSpaces() : [];
       if (session && action === 'cancel') {
         const res = await withTenant(sr, user.id, async (s) => { await changeable(s, body.id, spaces); return tenantCancel(s, body.id); });
         return Response.json({ aio: true, cancelled: 1, credits: res.creditsRefunded || 0, balance: res.balanceAfter ?? null });
       }
       const space = spaces.find((s) => s.id === body.space_id && s.is_active !== false && s.aio_id);
+      // A room mapped to AIO is booked only in AIO, so a booking there always needs an identified session.
+      if (!session && space) throw aioError('TENANT_SESSION_EXPIRED', 403, 'כדי להזמין חדר ישיבות צריך להזדהות קודם בראש העמוד.');
       if (session && (space || aioId)) {
         if (!space || space.tenant_self_booking === false || space.booking_mode === 'quote_only') return fail(422, 'אפשר להזמין כאן רק חדרי ישיבות שפתוחים להזמנה עצמית', { code: 'RULE_VIOLATION' });
         if (body.repeat) return fail(422, 'הזמנה חוזרת אינה זמינה בחדרי הישיבות', { code: 'RULE_VIOLATION' });
@@ -469,6 +486,8 @@ export default async function (req) {
         const idem = String(body.idem || '');
         if (!/^[\w-]{8,100}$/.test(idem)) return fail(400, 'חסר מזהה בקשה. רעננו את העמוד ונסו שוב.');
         const res = await withTenant(sr, user.id, (s) => tenantCreate(s, { ...slot, roomId, subject: String(body.title || '').trim().slice(0, 200) }, idem));
+        // Only a booking AIO confirmed with a booking number counts as made.
+        if (!res.bookingId) throw aioError('TEMPORARILY_UNAVAILABLE', 503);
         return Response.json({
           aio: true, skipped: [], balance: res.balanceAfter ?? null,
           created: [{ id: res.bookingId, booking_number: res.bookingId, credits: res.credits || 0, space_id: space.id, space_name: space.name, ...slot }],

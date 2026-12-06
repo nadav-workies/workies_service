@@ -24,12 +24,14 @@ async function fetchDays(from, days) {
 // Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
 async function load(spaces, requests) {
   const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
-  const busy = [], closed = [];
+  const busy = [], closed = [], hours = {};
   if (!Object.keys(byRoom).length) return null;
   for (let i = 0; i < requests.length; i += 6) {
     const pages = await Promise.all(requests.slice(i, i + 6).map((r) => fetchDays(r.from, r.days)));
     for (const day of pages.flat()) {
       if (day.closed) closed.push(day.date);
+      // Opening hours come with every availability answer, per day.
+      if (TIME_RE.test(day.open || '') && TIME_RE.test(day.close || '')) hours[day.date] = { open: day.open, close: day.close };
       for (const room of day.rooms || []) {
         const space_id = byRoom[String(room.roomId)];
         if (!space_id) continue;
@@ -40,7 +42,7 @@ async function load(spaces, requests) {
       }
     }
   }
-  return { busy, closed, space_ids: Object.values(byRoom) };
+  return { busy, closed, hours, space_ids: Object.values(byRoom) };
 }
 
 // For the calendar: the shown range from today on, in calls of up to 7 days.
