@@ -48,6 +48,7 @@ function LinkCard({ m, accounts, customers, user, onSaved }) {
           <div className="text-sm">
             <p className="text-muted-foreground">ביקש/ה שיוך ל</p>
             <p className="font-bold">{m.requested_text}</p>
+            {m.verified_at && <p className="text-emerald-800">אומת/ה בקוד למייל {m.verified_email} · {m.verified_source === "aio" ? "נמצא ב-AIO" : "נמצא בכרטיסי הלקוח"}</p>}
             {guess && m.status === "pending" && <p className="text-emerald-800">התאמה אפשרית: {guess.name}</p>}
           </div>
         )}

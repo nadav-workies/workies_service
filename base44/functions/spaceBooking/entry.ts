@@ -8,6 +8,7 @@ import {
   aioError, aioPhone, identifyStart, identifyVerify, endSession, getSession, withTenant,
   tenantState, tenantBookings, changeable, tenantCreate, tenantUpdate, tenantCancel,
 } from '../../shared/aioTenant.ts';
+import { startLink, verifyLink } from '../../shared/linkVerify.ts';
 
 // Room booking, managed locally until the AIO API is connected.
 // Every customer read and write goes through here: other people's bookings are masked,
@@ -400,15 +401,11 @@ export default async function (req) {
       return Response.json({ items: [...past, ...local].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)) });
     }
 
-    if (action === 'request_link') {
+    // A link request is sent only after the customer is found in AIO and the emailed code is confirmed.
+    if (action === 'link_start' || action === 'link_verify') {
+      if (preview) return fail(403, 'שיוך אינו זמין בתצוגת לקוח');
       if (staff || me.kind === 'member') return fail(400, 'החשבון כבר משויך');
-      const text = String(body.text || '').trim().replace(/\s+/g, ' ');
-      if (text.length < 2 || text.length > 150) return fail(400, 'יש להזין שם חברה או מספר משרד');
-      const existing = (await sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1, sort: '-created_date' })).items[0];
-      const data = { user_id: user.id, user_name: user.full_name, user_email: user.email, status: 'pending', source: 'request', requested_text: text, reason: '' };
-      if (existing) await sr.entities.BookingMember.update(existing.id, data);
-      else await sr.entities.BookingMember.create(data);
-      return Response.json({ ok: true });
+      return Response.json(action === 'link_start' ? await startLink(sr, user, body.contact) : await verifyLink(sr, user, body.code));
     }
 
     if (action === 'buy_package') {
@@ -687,6 +684,7 @@ export default async function (req) {
   } catch (error) {
     if (error.code === AIO_DOWN) return fail(503, AIO_DOWN_TEXT, { code: AIO_DOWN });
     if (error.aio) return fail(error.status, error.message, { code: error.code });
+    if (error.linkStatus) return fail(error.linkStatus, error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
 }
