@@ -6,6 +6,8 @@ import { GROUPS, FIELD, addDays, longDayLabel, shortDate, weekStart, cutoffLabel
 export default function CalendarToolbar({ data, date, setDate, view, setView, groups, setGroups, weekSpace, setWeekSpaceId, onPreview }) {
   const { rules, today, spaces } = data;
   const step = view === "week" ? 7 : 1;
+  // Opening hours of the shown day, as AIO returned them.
+  const aioDay = data.aio?.hours?.[date];
   const from = weekStart(date);
   const title = view === "week" ? `${shortDate(from)} – ${shortDate(addDays(from, 6))}.${date.slice(0, 4)}` : `${longDayLabel(date)}${date === today ? " · היום" : ""}`;
   const toggle = (key) => setGroups(groups.includes(key) ? groups.filter((g) => g !== key) : [...groups, key]);

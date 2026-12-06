@@ -16,11 +16,12 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   // A booking that lives in AIO follows AIO's own deadline; without one, only the staff can change it.
   const until = b.can_change_until ? new Date(b.can_change_until) : null;
   const locked = b.aio ? !until || until <= new Date() : !staff && left < rules.edit_cutoff_value * (UNIT_MIN[rules.edit_cutoff_unit] || 60);
+  const untilText = until && until.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   const policy = !b.aio
     ? (locked ? `אי אפשר לשנות או לבטל פחות מ-${cutoffLabel(rules)} לפני תחילת הפגישה. לשינוי, פנו לצוות.` : `אפשר לשנות או לבטל עד ${cutoffLabel(rules)} לפני תחילת הפגישה.`)
     : !until ? "את ההזמנה הזו רק הצוות יכול לשנות או לבטל."
-      : locked ? "אי אפשר לשנות או לבטל פחות מ-24 שעות לפני תחילת הפגישה. לשינוי, פנו לצוות."
-        : `אפשר לשנות או לבטל עד ${until.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}. השינוי נכתב ישירות ביומן AIO.`;
+      : locked ? `המועד האחרון לשינוי או ביטול בפורטל היה ${untilText}. לשינוי, פנו לצוות. הקרדיטים לא חוזרים.`
+        : `אפשר לשנות או לבטל בפורטל עד ${untilText}. אחרי המועד הזה פונים לצוות, והקרדיטים לא חוזרים.`;
 
   const cancel = async (scope) => {
     setSaving(true);
