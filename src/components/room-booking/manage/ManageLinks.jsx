@@ -9,17 +9,33 @@ import { FIELD, normName } from "@/lib/roomBooking";
 
 const TABS = [["pending", "ממתינות"], ["approved", "אושרו"], ["rejected", "נדחו"]];
 
-function LinkCard({ m, accounts, user, onSaved }) {
+// Customers come from the customer cards; the booking account is found or created on approval.
+async function accountFor(customer, allAccounts) {
+  const key = normName(customer.customer_name);
+  const found = allAccounts.find((a) => (a.name_key || normName(a.name)) === key);
+  if (found) {
+    if (found.is_active === false) await base44.entities.BookingAccount.update(found.id, { is_active: true });
+    return found;
+  }
+  return base44.entities.BookingAccount.create({
+    name: customer.customer_name, name_key: key, room_number: customer.room_number || "", monthly_credits: 0, is_active: true,
+  });
+}
+
+function LinkCard({ m, accounts, customers, user, onSaved }) {
   const text = normName(m.requested_text);
-  const guess = text && accounts.find((a) => normName(a.name).includes(text) || a.room_number === text);
-  const [accountId, setAccountId] = useState(m.account_id || guess?.id || "");
+  const guess = text && customers.find((c) => normName(c.customer_name).includes(text) || c.room_number === text);
+  const [customerId, setCustomerId] = useState(guess?.id || "");
   const [reason, setReason] = useState("");
   const save = async (patch, message) => {
     await base44.entities.BookingMember.update(m.id, { ...patch, decided_by: user.full_name, decided_at: new Date().toISOString() });
     toast({ title: message });
     onSaved();
   };
-  const approve = () => save({ status: "approved", account_id: accountId, account_name: accounts.find((a) => a.id === accountId).name, reason: "" }, "השיוך אושר");
+  const approve = async () => {
+    const account = await accountFor(customers.find((c) => c.id === customerId), accounts);
+    await save({ status: "approved", account_id: account.id, account_name: account.name, reason: "" }, "השיוך אושר");
+  };
 
   return (
     <article className="rounded-2xl bg-card border border-border p-4 space-y-3">
@@ -40,11 +56,11 @@ function LinkCard({ m, accounts, user, onSaved }) {
         <div className="grid sm:grid-cols-2 gap-2 pt-3 border-t border-border">
           <div className="flex gap-2">
             <label htmlFor={`acc-${m.id}`} className="sr-only">שיוך ללקוח</label>
-            <select id={`acc-${m.id}`} className={FIELD} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <select id={`acc-${m.id}`} className={FIELD} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
               <option value="">בחירת לקוח…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.room_number ? ` · משרד ${a.room_number}` : ""}</option>)}
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.customer_name}{c.room_number ? ` · משרד ${c.room_number}` : ""}</option>)}
             </select>
-            <Button className="h-11 shrink-0" disabled={!accountId} onClick={approve}>אישור שיוך</Button>
+            <Button className="h-11 shrink-0" disabled={!customerId} onClick={approve}>אישור שיוך</Button>
           </div>
           <div className="flex gap-2">
             <label htmlFor={`rs-${m.id}`} className="sr-only">סיבת דחייה</label>
@@ -69,7 +85,10 @@ export default function ManageLinks({ user }) {
   const [tab, setTab] = useState("pending");
   const list = useQuery({ queryKey: ["room-admin-links", tab], queryFn: () => base44.entities.BookingMember.filter({ status: tab }, { sort: "-created_date", limit: 100 }) });
   const accounts = useQuery({ queryKey: ["room-admin-accounts"], queryFn: () => base44.entities.BookingAccount.list({ sort: "name", limit: 500 }) });
-  const active = (accounts.data?.items || []).filter((a) => a.is_active !== false);
+  const tenants = useQuery({ queryKey: ["room-admin-tenants"], queryFn: () => base44.entities.RoomTenant.filter({ customer_status: { $ne: "archived" } }, { sort: "customer_name", limit: 500 }) });
+  const seen = new Set();
+  const customers = (tenants.data?.items || []).filter((t) => t.customer_name && !seen.has(normName(t.customer_name)) && seen.add(normName(t.customer_name)));
+  const allAccounts = accounts.data?.items || [];
 
   return (
     <div className="space-y-3">
@@ -80,10 +99,10 @@ export default function ManageLinks({ user }) {
             className={cn("h-11 px-5 text-sm font-medium", tab === key ? "bg-foreground text-background" : "bg-card text-muted-foreground")}>{label}</button>
         ))}
       </div>
-      {list.isLoading || accounts.isLoading ? <p className="text-sm text-muted-foreground py-6">טוען…</p> : !list.data.items.length ? (
+      {list.isLoading || accounts.isLoading || tenants.isLoading ? <p className="text-sm text-muted-foreground py-6">טוען…</p> : !list.data.items.length ? (
         <p className="rounded-2xl bg-card border border-border p-8 text-center text-sm text-muted-foreground">אין בקשות להצגה.</p>
       ) : list.data.items.map((m) => (
-        <LinkCard key={m.id} m={m} accounts={active} user={user} onSaved={() => qc.invalidateQueries({ queryKey: ["room-admin-links"] })} />
+        <LinkCard key={m.id} m={m} accounts={allAccounts} customers={customers} user={user} onSaved={() => qc.invalidateQueries({ queryKey: ["room-admin-links"] })} />
       ))}
     </div>
   );
