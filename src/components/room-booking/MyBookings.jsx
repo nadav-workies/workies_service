@@ -17,7 +17,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
       <div className="flex flex-wrap items-center gap-3 p-4">
         <h2 className="text-lg font-bold">ההזמנות שלי</h2>
         <div className="inline-flex rounded-lg border border-input overflow-hidden" role="tablist">
-          {[["upcoming", "קרובות"], ["history", data.aio ? "עבר" : "עבר ובוטלו"]].map(([key, label]) => (
+          {[["upcoming", "קרובות"], ["history", data.aio ? "הזמנות עבר" : "עבר ובוטלו"]].map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={cn("h-10 px-4 text-sm font-medium", tab === key ? "bg-foreground text-background" : "bg-card text-muted-foreground")}>{label}</button>
           ))}

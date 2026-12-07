@@ -52,7 +52,15 @@ export async function aioCall(path, opts = {}) {
   } catch (e) {
     const safe = !opts.method || opts.method === 'GET' || opts.idem;
     if (!safe || e.status !== 503 || e.code === 'KEY_REVOKED') throw e;
-    return once(path, opts);
+  }
+  // Same request, same Idempotency-Key, after a short pause. Never a new key here.
+  for (let i = 0; i < 2; i++) {
+    await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+    try {
+      return await once(path, opts);
+    } catch (e) {
+      if (e.status !== 503 || e.code === 'KEY_REVOKED' || i === 1) throw e;
+    }
   }
 }
 
