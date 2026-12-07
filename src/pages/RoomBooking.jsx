@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-quer
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
-import { bookingApi, ymd, addDays, weekStart, creditsLabel } from "@/lib/roomBooking";
+import { bookingApi, ymd, addDays, weekStart, creditsLabel, ltr } from "@/lib/roomBooking";
 import MyBookings from "@/components/room-booking/MyBookings";
 import LinkBanner from "@/components/room-booking/LinkBanner";
 import CalendarToolbar from "@/components/room-booking/CalendarToolbar";
@@ -42,6 +42,15 @@ export default function RoomBooking() {
     placeholderData: keepPreviousData,
   });
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["room-calendar"] }), qc.invalidateQueries({ queryKey: ["room-history"] })]);
+  // After signing out of AIO nothing personal stays on screen: the saved data is dropped and loaded again.
+  const signedOut = () => { qc.removeQueries({ queryKey: ["room-history"] }); return qc.resetQueries({ queryKey: ["room-calendar"] }); };
+  // The server's answer updates the list and the AIO balance at once, before the reload arrives.
+  const patch = (fn) => qc.setQueriesData({ queryKey: ["room-calendar"] }, (d) => (d ? fn(d) : d));
+  const applyAio = (balance, add = [], removeId) => patch((d) => ({
+    ...d,
+    upcoming: [...add, ...d.upcoming.filter((b) => b.id !== removeId)].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)),
+    aio_tenant: balance != null && d.aio_tenant?.credits ? { ...d.aio_tenant, credits: { ...d.aio_tenant.credits, available: balance } } : d.aio_tenant,
+  }));
 
   if (isLoading) return <div className="flex justify-center py-24"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   if (error) return <p className="py-16 text-center text-destructive" role="alert">{error.message}</p>;
@@ -68,8 +77,9 @@ export default function RoomBooking() {
     : { title, description });
   const done = (res) => {
     setDraft(null);
+    if (res.aio) applyAio(res.balance, res.created?.map((b) => ({ ...b, aio: true, unit: "hour", status: "confirmed", title: "", payment_method: "credits" })));
     refresh();
-    const balance = res.balance != null ? `יתרה ב-AIO: ${res.balance}` : "";
+    const balance = res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : "";
     if (res.booking) return notify(res, res.aio ? "ההזמנה עודכנה ביומן AIO" : "השינויים נשמרו", balance || undefined);
     const credits = res.created.reduce((s, b) => s + b.credits, 0);
     if (res.aio) return notify(res, `ההזמנה נכתבה ביומן AIO · ${res.created[0].booking_number}`, [credits ? `ירדו ${creditsLabel(credits)}` : "", balance].filter(Boolean).join(" · ") || undefined);
@@ -78,9 +88,11 @@ export default function RoomBooking() {
       [credits ? `ירדו ${creditsLabel(credits)}` : "", res.skipped.length ? `${res.skipped.length} מופעים דולגו` : ""].filter(Boolean).join(" · ") || undefined);
   };
   const changed = (res) => {
+    if (res.aio) applyAio(res.balance, [], detail?.id);
     setDetail(null);
     refresh();
-    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה", res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : undefined);
+    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה",
+      [res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : "", res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : ""].filter(Boolean).join(" · ") || undefined);
   };
 
   return (
@@ -102,7 +114,7 @@ export default function RoomBooking() {
       {staff && <ViewAsPicker customers={data.customers} />}
       {!canBook && <LinkBanner me={me} onSent={refresh} />}
       {showAio && (tenant?.identified
-        ? <AioTenantCard tenant={tenant} onEnd={refresh} />
+        ? <AioTenantCard tenant={tenant} onEnd={signedOut} />
         : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
       {me.account && !tenant?.identified && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />

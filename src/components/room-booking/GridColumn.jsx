@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { toMin, fromMin, parseYmd, addDays, dayLabel, creditsLabel } from "@/lib/roomBooking";
+import { toMin, fromMin, parseYmd, addDays, dayLabel, creditsLabel, timeRange, ltr } from "@/lib/roomBooking";
 
 // One calendar column: a room on a given day. Click books an hour, dragging down marks a longer range.
 export default function GridColumn({ col, entries, data, slot, from, count, slotH, drag, setDrag, onSelect, onOpen }) {
@@ -67,7 +67,7 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
             key={i} type="button" className="rb-cell" data-hour={(from + i * slot) % 60 === 0}
             data-sel={!!sel && i >= sel[0] && i <= sel[1]}
             disabled={closedDay || !bookable || occupied[i] || past(i)}
-            aria-label={`${dayLabel(date)} · ${time} · ${space.name} · פנוי`}
+            aria-label={`${dayLabel(date)} · ${ltr(time)} · ${space.name} · ${occupied[i] ? "תפוס" : closedDay || !bookable || past(i) ? "לא זמין" : "פנוי"}`}
             data-col={col.key} data-idx={i}
             onPointerDown={(e) => { ptr.current = e.pointerType; if (e.pointerType === "mouse" && e.button === 0) setDrag({ key: col.key, a: i, b: i, finish }); }}
             onPointerEnter={() => drag?.key === col.key && !drag.touch && setDrag({ ...drag, b: i })}
@@ -89,13 +89,13 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
       )}
       {entries.map((e) => {
         const b = e.booking;
-        if (e.aio && !e.linked && !b) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{e.start}–{e.end}</div>;
-        if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{e.start}–{e.end}</div>;
+        if (e.aio && !e.linked && !b) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{timeRange(e.start, e.end)}</div>;
+        if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{timeRange(e.start, e.end)}</div>;
         const cls = `rb-block ${e.mine ? "rb-mine" : "rb-other"} ${b.status === "pending_approval" ? "rb-pending" : ""}`;
         return (
           <button key={e.key} type="button" className={cls} style={pos(e)} onClick={() => onOpen(b)}>
             <b>{e.mine ? b.title || "ההזמנה שלי" : b.account_name || b.user_name || "הזמנה"}</b>
-            {e.start}–{e.end}{b.credits ? ` · ${creditsLabel(b.credits)}` : ""}
+            {timeRange(e.start, e.end)}{b.credits ? ` · ${creditsLabel(b.credits)}` : ""}
           </button>
         );
       })}

@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ShortageNotice from "@/components/room-booking/ShortageNotice";
-import { AIO_STALE, AIO_RETRY, FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd } from "@/lib/roomBooking";
+import { AIO_STALE, AIO_RETRY, FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd, addDays, timeRange, changeDeadline } from "@/lib/roomBooking";
+import CancelPolicyNotice from "@/components/room-booking/CancelPolicyNotice";
 
 const Row = ({ label, id, children }) => (
   <div className="space-y-1.5"><label htmlFor={id} className="text-sm font-medium">{label}</label>{children}</div>
@@ -45,14 +46,23 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
     else if (!staff) pay += " · ינוכו מההקצאה של חודש המופע";
   } else if (account) pay = "ההזמנה תירשם לחיוב בחשבונית ללקוח";
   if (viaAio) {
-    pay = [validTime && durationLabel(f.start, f.end), `נכתבת ביומן AIO ומחויבת בקרדיטים של ${tenant?.company || "הלקוח"}`, tenant?.credits && `זמינים ${tenant.credits.available}`].filter(Boolean).join(" · ");
+    // The cost comes from the rate AIO charges for this room.
+    const aioCredits = validTime && space.aio_rate != null ? Math.round(hours * space.aio_rate * 100) / 100 : null;
+    const avail = tenant?.credits?.available;
+    pay = [
+      validTime && durationLabel(f.start, f.end),
+      aioCredits != null ? creditsLabel(aioCredits) : "העלות תחושב ב-AIO בעת האישור",
+      avail != null && (aioCredits != null && !editing ? `זמינים ${avail} ← אחרי ${Math.round((avail - aioCredits) * 100) / 100}` : `זמינים ${avail}`),
+    ].filter(Boolean).join(" · ");
   }
+  const deadline = !staff && !isDay && validTime ? changeDeadline(rules, f.date, f.start, data.today, data.now) : null;
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError("");
-    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: f.title, notes: f.notes, idem: idem.current };
+    if (saving) return;
+    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: viaAio ? "" : f.title, notes: f.notes, idem: idem.current };
     try {
       const res = editing
         ? await bookingApi("update", { id: editing.id, ...payload })
@@ -89,9 +99,9 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
             </select>
           </Row>
           <Row label="תאריך" id="rb-date">
-            <input id="rb-date" type="date" required className={FIELD} value={f.date} min={staff ? undefined : data.today} onChange={(e) => e.target.value && set({ date: e.target.value })} />
+            <input id="rb-date" type="date" required className={FIELD} value={f.date} min={staff ? undefined : data.today} max={staff ? undefined : addDays(data.today, rules.max_advance_days)} onChange={(e) => e.target.value && set({ date: e.target.value })} />
           </Row>
-          {isDay ? <p className="text-sm text-muted-foreground">החלל הזה מוזמן ליום שלם, {rules.hours_from}–{rules.hours_to}.</p> : (
+          {isDay ? <p className="text-sm text-muted-foreground">החלל הזה מוזמן ליום שלם, {timeRange(rules.hours_from, rules.hours_to)}.</p> : (
             <div className="grid grid-cols-2 gap-3">
               <Row label="התחלה" id="rb-start">
                 <select id="rb-start" className={FIELD} value={f.start} onChange={(e) => set({ start: e.target.value })}>
@@ -126,7 +136,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
               )}
             </div>
           )}
-          {!editing?.aio && (
+          {!viaAio && (
             <Row label="נושא (לא חובה)" id="rb-title">
               <input id="rb-title" className={FIELD} maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
             </Row>
@@ -137,11 +147,12 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
             </Row>
           )}
           <div className="rounded-xl bg-accent p-3 text-sm space-y-1" aria-live="polite">
-            <p className="font-semibold">{longDayLabel(f.date)}{isDay ? "" : ` · ${f.start}–${f.end}`}</p>
+            <p className="font-semibold">{longDayLabel(f.date)}{isDay ? "" : ` · ${timeRange(f.start, f.end)}`}</p>
             <p>{pay}</p>
             {!staff && !viaAio && space.booking_mode === "approval" && <p>ההזמנה תישלח לאישור הצוות.</p>}
             {rules.customer_note && <p className="text-muted-foreground">{rules.customer_note}</p>}
           </div>
+          {deadline && <CancelPolicyNotice deadline={deadline} rules={rules} />}
           {!validTime && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}
           {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
           {short && <ShortageNotice s={short} onBuy={() => onBuy(short)} />}

@@ -9,7 +9,6 @@ const when = (iso) => new Date(iso).toLocaleString("he-IL", { weekday: "long", d
 export default function AioTenantCard({ tenant: t, onEnd }) {
   const [busy, setBusy] = useState(false);
   const c = t.credits;
-  const pct = c?.monthly ? Math.min(100, Math.round(((c.monthly - c.monthly_left) / c.monthly) * 100)) : 0;
   const end = async () => {
     setBusy(true);
     try { await bookingApi("aio_end"); await onEnd(); } finally { setBusy(false); }
@@ -36,9 +35,9 @@ export default function AioTenantCard({ tenant: t, onEnd }) {
             <p className="text-2xl font-bold tabular-nums mt-0.5">{c.available}</p>
           </div>
           <div className="rounded-xl bg-muted p-3">
-            <p className="text-xs text-muted-foreground">חודשיים</p>
-            <p className="text-xl font-bold tabular-nums mt-0.5">{c.monthly_left} <span className="text-sm font-medium text-muted-foreground">מתוך {c.monthly}</span></p>
-            <div className="h-1.5 rounded-full bg-border mt-2 overflow-hidden"><div className="h-full bg-blue-600" style={{ width: `${pct}%` }} /></div>
+            <p className="text-xs text-muted-foreground">יתרה חודשית</p>
+            <p className="text-xl font-bold tabular-nums mt-0.5">{c.monthly_left}</p>
+            <p className="text-xs text-muted-foreground mt-1">הקצאה חודשית: {c.monthly}</p>
           </div>
           <div className="rounded-xl bg-muted p-3">
             <p className="text-xs text-muted-foreground">מחבילות</p>

@@ -61,6 +61,16 @@ export async function aioCalendar(spaces, from, to, today) {
   }
 }
 
+// Credits per hour of each AIO room, as AIO charges them. Keyed by AIO room id.
+export async function aioRoomRates() {
+  const url = read('AIO_API_URL').replace(/\/+$/, ''), key = read('AIO_API_KEY');
+  if (!/^https:\/\//i.test(url) || !key) throw new Error('AIO is not configured');
+  const res = await fetch(`${url}/rooms`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' }, signal: AbortSignal.timeout(8_000) });
+  if (!res.ok) throw new Error(`AIO rooms returned ${res.status}`);
+  const body = await res.json();
+  return Object.fromEntries((body?.rooms || []).filter((r) => typeof r.creditsPerHour === 'number').map((r) => [String(r.roomId), r.creditsPerHour]));
+}
+
 export const AIO_DOWN = 'AIO_UNAVAILABLE';
 export const AIO_DOWN_TEXT = 'לא הצלחנו לאמת כרגע את הזמינות מול מערכת החדרים. ההזמנה לא נשמרה, נסו שוב בעוד כמה דקות.';
 

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { STATUS, bookingApi, dayLabel } from "@/lib/roomBooking";
+import { STATUS, bookingApi, dayLabel, timeRange } from "@/lib/roomBooking";
+import MyBookingCard from "@/components/room-booking/MyBookingCard";
 
 export default function MyBookings({ data, onShow, onOpen }) {
   const [tab, setTab] = useState("upcoming");
@@ -14,7 +15,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
       <div className="flex flex-wrap items-center gap-3 p-4">
         <h2 className="text-lg font-bold">ההזמנות שלי</h2>
         <div className="inline-flex rounded-lg border border-input overflow-hidden" role="tablist">
-          {[["upcoming", "קרובות"], ["history", "עבר ובוטלו"]].map(([key, label]) => (
+          {[["upcoming", "קרובות"], ["history", data.aio ? "עבר" : "עבר ובוטלו"]].map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={cn("h-10 px-4 text-sm font-medium", tab === key ? "bg-foreground text-background" : "bg-card text-muted-foreground")}>{label}</button>
           ))}
@@ -25,7 +26,11 @@ export default function MyBookings({ data, onShow, onOpen }) {
       ) : !rows.length ? (
         <p className="px-4 pb-5 text-sm text-muted-foreground">{tab === "upcoming" ? "אין הזמנות קרובות. בוחרים שעה פנויה ביומן למטה." : "אין הזמנות קודמות."}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <ul className="sm:hidden divide-y divide-border border-t border-border">
+          {rows.map((b) => <MyBookingCard key={b.id} b={b} today={data.today} color={color(b.space_id)} upcoming={tab === "upcoming"} onShow={onShow} onOpen={onOpen} />)}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="text-xs text-muted-foreground border-y border-border">
@@ -36,7 +41,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
               {rows.map((b) => (
                 <tr key={b.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 font-semibold whitespace-nowrap">{dayLabel(b.date)}{b.date === data.today ? " · היום" : ""}</td>
-                  <td className="px-4 py-3 whitespace-nowrap tabular-nums">{b.unit === "day" ? "יום שלם" : `${b.start}–${b.end}`}</td>
+                  <td className="px-4 py-3 whitespace-nowrap tabular-nums">{b.unit === "day" ? "יום שלם" : timeRange(b.start, b.end)}</td>
                   <td className="px-4 py-3 whitespace-nowrap"><span className="inline-block w-2.5 h-2.5 rounded-full me-2 bg-muted-foreground" style={{ background: color(b.space_id) }} />{b.space_name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{b.title || "—"}{b.series_id ? ` · סדרה ${b.series_index}/${b.series_count}` : ""}</td>
                   <td className="px-4 py-3 tabular-nums">{b.credits || "—"}</td>
@@ -50,6 +55,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

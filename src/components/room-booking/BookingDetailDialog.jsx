@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AIO_STALE, STATUS, PAYMENT, bookingApi, longDayLabel, creditsLabel, cutoffLabel } from "@/lib/roomBooking";
+import { AIO_STALE, STATUS, PAYMENT, bookingApi, longDayLabel, creditsLabel, cutoffLabel, timeRange } from "@/lib/roomBooking";
 
 const UNIT_MIN = { minutes: 1, hours: 60, days: 1440 };
 const stamp = (date, time) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3));
@@ -31,8 +31,8 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   };
   const rows = [
     ["תאריך", longDayLabel(b.date)],
-    ["שעות", b.unit === "day" ? "יום שלם" : `${b.start}–${b.end}`],
-    ["נושא", b.title || "—"],
+    ["שעות", b.unit === "day" ? "יום שלם" : timeRange(b.start, b.end)],
+    !b.aio && ["נושא", b.title || "—"],
     b.series_id && ["סדרה", `שבועית · מופע ${b.series_index} מתוך ${b.series_count}`],
     ["תשלום", b.credits ? creditsLabel(b.credits) : PAYMENT[b.payment_method]],
     staff && !b.aio && ["לקוח", b.account_name || "—"],

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { dayLabel, creditsLabel } from "@/lib/roomBooking";
+import { dayLabel, creditsLabel, timeRange } from "@/lib/roomBooking";
 
 // Where this month's credits went, one row per booking.
 export default function CreditsUsage({ usage }) {
@@ -18,7 +18,7 @@ export default function CreditsUsage({ usage }) {
             <li key={u.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <p className="font-medium truncate">{u.space_name}</p>
-                <p className="text-xs text-muted-foreground">{dayLabel(u.date)} · {u.unit === "day" ? "יום שלם" : `${u.start}–${u.end}`}{u.user_name ? ` · ${u.user_name}` : ""}</p>
+                <p className="text-xs text-muted-foreground">{dayLabel(u.date)} · {u.unit === "day" ? "יום שלם" : timeRange(u.start, u.end)}{u.user_name ? ` · ${u.user_name}` : ""}</p>
               </div>
               <div className="text-end shrink-0">
                 <p className="font-semibold tabular-nums">{creditsLabel(u.credits)}</p>
