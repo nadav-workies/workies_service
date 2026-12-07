@@ -9,6 +9,8 @@ export default function MyBookings({ data, onShow, onOpen }) {
   const history = useQuery({ queryKey: ["room-history", data.me.preview ? data.me.account?.id : "me"], queryFn: () => bookingApi("history"), enabled: tab === "history" });
   const rows = tab === "upcoming" ? data.upcoming : history.data?.items || [];
   const color = (id) => data.spaces.find((s) => s.id === id)?.color;
+  // AIO keeps no subject, so the column shows only when a booking in the list has one.
+  const showTitle = rows.some((b) => b.title || b.series_id);
 
   return (
     <section className="rounded-2xl bg-card border border-border overflow-hidden" aria-label="ההזמנות שלי">
@@ -34,7 +36,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
           <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr className="text-xs text-muted-foreground border-y border-border">
-                {["תאריך", "שעות", "חדר", "נושא", "קרדיטים", "סטטוס", ""].map((h, i) => <th key={i} className="text-start font-normal px-4 py-2">{h}</th>)}
+                {["תאריך", "שעות", "חדר", showTitle && "נושא", "קרדיטים", "סטטוס", ""].filter((h) => h !== false).map((h, i) => <th key={i} className="text-start font-normal px-4 py-2">{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -43,7 +45,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
                   <td className="px-4 py-3 font-semibold whitespace-nowrap">{dayLabel(b.date)}{b.date === data.today ? " · היום" : ""}</td>
                   <td className="px-4 py-3 whitespace-nowrap tabular-nums">{b.unit === "day" ? "יום שלם" : timeRange(b.start, b.end)}</td>
                   <td className="px-4 py-3 whitespace-nowrap"><span className="inline-block w-2.5 h-2.5 rounded-full me-2 bg-muted-foreground" style={{ background: color(b.space_id) }} />{b.space_name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{b.title || "—"}{b.series_id ? ` · סדרה ${b.series_index}/${b.series_count}` : ""}</td>
+                  {showTitle && <td className="px-4 py-3 text-muted-foreground">{b.title || "—"}{b.series_id ? ` · סדרה ${b.series_index}/${b.series_count}` : ""}</td>}
                   <td className="px-4 py-3 tabular-nums">{b.credits || "—"}</td>
                   <td className="px-4 py-3"><span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", STATUS[b.status]?.cls)}>{STATUS[b.status]?.label}</span></td>
                   <td className="px-4 py-3 whitespace-nowrap text-end">

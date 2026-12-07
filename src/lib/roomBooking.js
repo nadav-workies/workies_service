@@ -33,7 +33,7 @@ export const weekStart = (s) => addDays(s, -parseYmd(s).getDay());
 export const shortDate = (s) => `${+s.slice(8, 10)}.${+s.slice(5, 7)}`;
 export const dayLabel = (s) => `יום ${SHORT_DAYS[parseYmd(s).getDay()]} · ${shortDate(s)}`;
 export const longDayLabel = (s) => `יום ${WEEKDAYS[parseYmd(s).getDay()]} · ${shortDate(s)}.${s.slice(0, 4)}`;
-export const creditsLabel = (n) => (n === 1 ? "קרדיט אחד" : `${n} קרדיטים`);
+export const creditsLabel = (n) => (n === 1 ? "קרדיט אחד" : `${ltr(n)} קרדיטים`);
 export const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 
 // Keeps times and numbers left-to-right inside Hebrew text, so 08:30–17:30 never shows reversed.

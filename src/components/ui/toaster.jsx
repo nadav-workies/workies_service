@@ -15,8 +15,8 @@ export function Toaster() {
     <ToastProvider>
       {toasts.filter((t) => t.open !== false).map(function ({ id, title, description, action, open, onOpenChange, ...props }) {
         return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
+          <Toast key={id} dir="rtl" {...props}>
+            <div className="grid gap-1 text-start">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
                 <ToastDescription>{description}</ToastDescription>
