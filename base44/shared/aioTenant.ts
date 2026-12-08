@@ -34,7 +34,7 @@ async function once(path, { method = 'GET', body, session, idem }) {
   if (idem) headers['Idempotency-Key'] = idem;
   let res;
   try {
-    res = await fetch(`${url}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(12_000) });
+    res = await fetch(`${url}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(method === 'GET' ? 12_000 : 25_000) });
   } catch {
     throw aioError('TEMPORARILY_UNAVAILABLE', 503);
   }
@@ -54,12 +54,12 @@ export async function aioCall(path, opts = {}) {
     if (!safe || e.status !== 503 || e.code === 'KEY_REVOKED') throw e;
   }
   // Same request, same Idempotency-Key, after a short pause. Never a new key here.
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     await new Promise((r) => setTimeout(r, 700 * (i + 1)));
     try {
       return await once(path, opts);
     } catch (e) {
-      if (e.status !== 503 || e.code === 'KEY_REVOKED' || i === 1) throw e;
+      if (e.status !== 503 || e.code === 'KEY_REVOKED' || i === 2) throw e;
     }
   }
 }
@@ -123,7 +123,7 @@ const toBooking = (b, rooms) => {
   return {
     id: b.bookingId, aio: true, booking_number: b.bookingId, space_id: space?.id || null, space_name: space?.name || b.roomName || '',
     date: String(b.start).slice(0, 10), start: String(b.start).slice(11, 16), end: String(b.end).slice(11, 16), unit: 'hour',
-    title: b.subject || '', notes: '', credits: b.credits || 0, payment_method: 'credits',
+    title: b.subject || '', channel: b.channel || '', notes: '', credits: b.credits || 0, payment_method: 'credits',
     status: /cancel/i.test(b.status || '') ? 'cancelled' : 'confirmed', can_change_until: b.canChangeUntil || null,
   };
 };
@@ -154,18 +154,21 @@ export async function tenantState(sr, userId, spaces) {
 }
 
 // Read fresh from AIO before a change or a cancel: the booking must be the tenant's own and still inside its change window.
+// Only canChangeUntil decides: a booking made by the staff is changeable when AIO gives it a deadline.
 export async function changeable(session, id, spaces) {
   const b = (await tenantBookings(session, 'upcoming', spaces)).find((x) => x.id === id);
   if (!b) throw aioError('NOT_FOUND', 404);
-  if (!b.can_change_until) throw aioError('RULE_VIOLATION', 422, 'את ההזמנה הזו רק הצוות יכול לשנות או לבטל.');
+  if (!b.can_change_until) throw aioError('RULE_VIOLATION', 422, 'את ההזמנה הזו משנים דרך צוות השירות של Workies.');
   if (new Date(b.can_change_until).getTime() <= Date.now()) throw aioError('EDIT_CUTOFF', 403);
   return b;
 }
 
 const times = ({ date, start, end }) => ({ start: `${date}T${start}`, end: `${date}T${end}` });
+// subject: absent keeps it, "" or null deletes it, text replaces it (200 characters at most).
+const subjectPart = (s) => (s === undefined ? {} : { subject: s === null || s === '' ? '' : String(s).slice(0, 200) });
 
 export const tenantCreate = (session, slot, idem) => aioCall('/tenant/bookings', {
-  method: 'POST', session, idem, body: { roomId: slot.roomId, ...times(slot), ...(slot.subject ? { subject: slot.subject } : {}) },
+  method: 'POST', session, idem, body: { roomId: slot.roomId, ...times(slot), ...(slot.subject ? { subject: String(slot.subject).slice(0, 200) } : {}) },
 });
-export const tenantUpdate = (session, id, slot) => aioCall(`/tenant/bookings/${id}`, { method: 'PATCH', session, body: { ...times(slot), roomId: slot.roomId } });
+export const tenantUpdate = (session, id, slot) => aioCall(`/tenant/bookings/${id}`, { method: 'PATCH', session, body: { ...times(slot), roomId: slot.roomId, ...subjectPart(slot.subject) } });
 export const tenantCancel = (session, id) => aioCall(`/tenant/bookings/${id}/cancel`, { method: 'POST', session, body: {} });

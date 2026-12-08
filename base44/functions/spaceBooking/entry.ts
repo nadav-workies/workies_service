@@ -3,7 +3,7 @@ import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
-import { aioCalendar, aioBusyChecked, aioRoomRates, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
+import { aioCalendar, aioBusyChecked, aioRoomRates, aioPolicyFor, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
 import {
   aioError, aioPhone, identifyStart, identifyVerify, endSession, getSession, withTenant,
   tenantState, tenantBookings, changeable, tenantCreate, tenantUpdate, tenantCancel,
@@ -234,6 +234,26 @@ function checkSlot({ space, date, start, end, attendees, eff, now, staff, first 
   return null;
 }
 
+// Rules of a booking in AIO, read live from AIO's availability answer. Returns a Hebrew message, or null when the slot is allowed.
+// When the rules cannot be loaded nothing is assumed and the booking stops.
+async function aioRuleError({ date, start, end }, now) {
+  let live;
+  try {
+    live = await aioPolicyFor(date);
+  } catch (e) {
+    console.error('aio policy failed', e.message);
+    throw aioError('POLICY_UNAVAILABLE', 503, 'לא ניתן לטעון כרגע את כללי ההזמנה. ההזמנה לא נשמרה, נסו שוב בעוד דקה.');
+  }
+  const { policy, day } = live;
+  if (date < now.date || (date === now.date && start < now.time)) return 'אי אפשר להזמין מועד שכבר עבר';
+  if (date > policy.lastBookableDate) return `אפשר להזמין בפורטל עד ${policy.bookingHorizonDays} ימים קדימה, עד ${policy.lastBookableDate.split('-').reverse().join('/')}`;
+  if (day.closed || !day.open || !day.close) return 'אי אפשר להזמין בפורטל ביום הזה';
+  if (start < day.open || end > day.close) return `אפשר להזמין בפורטל בין ${day.open} ל-${day.close}`;
+  if (toMin(start) % policy.slotMinutes || toMin(end) % policy.slotMinutes) return `בפורטל מזמינים במשבצות של ${policy.slotMinutes} דקות. בחרו שעת התחלה ושעת סיום על גבול של משבצת`;
+  if (toMin(end) - toMin(start) > policy.maxBookingHours * 60) return `אפשר להזמין בפורטל עד ${policy.maxBookingHours} שעות ברצף`;
+  return null;
+}
+
 const bookingCredits = (space, account, start, end) => {
   if (!account || !space.credits_eligible) return 0;
   const rate = space.credit_rate ?? 1;
@@ -261,7 +281,9 @@ const pubSpace = (s, rates) => ({
   ...(s.aio_id ? { aio_rate: rates?.[String(s.aio_id)] ?? null } : {}),
   id: s.id, name: s.name, group: s.group, capacity: s.capacity || null, booking_unit: s.booking_unit, booking_mode: s.booking_mode || 'instant',
   credits_eligible: !!s.credits_eligible, credit_rate: s.credit_rate ?? 1, price: s.price || null, description: s.description || '',
-  amenities: s.amenities || [], images: s.images || [], color: s.color || '', tenant_self_booking: s.tenant_self_booking !== false,
+  amenities: s.amenities || [], images: s.images || [], color: s.color || '',
+  // A room mapped to AIO is open for booking exactly when AIO lists it; a local switch never decides.
+  tenant_self_booking: s.aio_id ? !!rates && String(s.aio_id) in rates && s.booking_unit !== 'day' && s.group !== 'daily_office' : s.tenant_self_booking !== false,
   tenant_default_visible: s.tenant_default_visible !== false, aio: !!s.aio_id,
 });
 
@@ -374,6 +396,15 @@ export default async function (req) {
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map((s) => pubSpace(s, rates)), busy };
       out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [], hours: aio.hours || {} };
       // The calendar's hours follow the opening hours AIO returned for the shown days.
+      // Booking rules follow the policy AIO returned. Without it nothing is bookable in AIO rooms, and no local value stands in for it.
+      if (aioMode && out.aio) {
+        const pol = aio.ok ? aio.policy : null;
+        out.aio.policy_ok = !!pol;
+        if (pol) Object.assign(out.rules, {
+          max_advance_days: pol.bookingHorizonDays, last_bookable_date: pol.lastBookableDate, slot_minutes: pol.slotMinutes,
+          max_consecutive_hours: pol.maxBookingHours, edit_cutoff_value: pol.changeCutoffHours, edit_cutoff_unit: 'hours', closed_weekdays: [],
+        });
+      }
       const aioHours = Object.values(aio?.hours || {});
       if (aioHours.length) {
         out.rules.hours_from = aioHours.map((h) => h.open).sort()[0];
@@ -473,36 +504,82 @@ export default async function (req) {
       if (aioId && !session) throw aioError('TENANT_SESSION_EXPIRED');
       const spaces = session || action === 'create' ? await loadSpaces() : [];
       if (session && action === 'cancel') {
-        const res = await withTenant(sr, user.id, async (s) => { await changeable(s, body.id, spaces); return tenantCancel(s, body.id); });
-        return Response.json({ aio: true, cancelled: 1, credits: res.creditsRefunded || 0, balance: res.balanceAfter ?? null });
+        try {
+          const res = await withTenant(sr, user.id, async (s) => {
+            await changeable(s, body.id, spaces);
+            try {
+              return await tenantCancel(s, body.id);
+            } catch (e) {
+              // No clear answer: the list decides. A booking that is gone was cancelled, its refund unknown.
+              if (e.aio && e.status === 503) {
+                const list = await tenantBookings(s, 'upcoming', spaces).catch(() => null);
+                if (list && !list.some((x) => x.id === body.id)) return { creditsRefunded: null, balanceAfter: null };
+              }
+              throw e;
+            }
+          });
+          return Response.json({ aio: true, cancelled: 1, credits: res.creditsRefunded ?? null, balance: res.balanceAfter ?? null });
+        } catch (e) {
+          // 404 on a cancel that was repeated: the booking is already cancelled.
+          if (e.aio && e.code === 'NOT_FOUND') return Response.json({ aio: true, cancelled: 1, already: true, credits: null, balance: null });
+          throw e;
+        }
       }
       const space = spaces.find((s) => s.id === body.space_id && s.is_active !== false && s.aio_id);
       // A room mapped to AIO is booked only in AIO, so a booking there always needs an identified session.
       if (!session && space) throw aioError('TENANT_SESSION_EXPIRED', 403, 'כדי להזמין חדר ישיבות צריך להזדהות קודם בראש העמוד.');
       if (session && (space || aioId)) {
-        if (!space || space.tenant_self_booking === false || space.booking_mode === 'quote_only') return fail(422, 'אפשר להזמין כאן רק חדרי ישיבות שפתוחים להזמנה עצמית', { code: 'RULE_VIOLATION' });
+        if (!space) return fail(422, 'החדר אינו פתוח להזמנה בפורטל', { code: 'RULE_VIOLATION' });
         if (body.repeat) return fail(422, 'הזמנה חוזרת אינה זמינה בחדרי הישיבות', { code: 'RULE_VIOLATION' });
         const slot = { date: String(body.date || ''), start: String(body.start || ''), end: String(body.end || '') };
         if (!DATE_RE.test(slot.date) || !TIME_RE.test(slot.start) || !TIME_RE.test(slot.end) || slot.start >= slot.end) return fail(422, 'המועד שנבחר אינו תקין', { code: 'RULE_VIOLATION' });
-        const eff = effectiveRules(rules);
-        if (slot.date > addDays(now.date, eff.max_advance_days)) return fail(422, `אפשר להזמין עד ${eff.max_advance_days} ימים קדימה`, { code: 'RULE_VIOLATION' });
-        const step = eff.slot_minutes || 30;
-        if (toMin(slot.start) % step || toMin(slot.end) % step) return fail(422, `בוחרים שעות במרווחים של ${step} דקות`, { code: 'RULE_VIOLATION' });
-        // Local holds (guest bookings, linked spaces) are unknown to AIO, so they are checked here. AIO checks its own calendar when it writes.
-        const local = await fetchActive(sr, blockIds(space, spaces), [slot.date]);
-        if (local.some((o) => overlap(o, slot))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
         const roomId = Number(space.aio_id);
+        // Rules and room list come from AIO on every move or new booking. A change of the subject alone skips them.
+        const moveChecks = async () => {
+          const rates = await aioRoomRates().catch(() => null);
+          if (!rates) throw aioError('POLICY_UNAVAILABLE', 503, 'לא ניתן לטעון כרגע את רשימת החדרים. ההזמנה לא נשמרה, נסו שוב בעוד דקה.');
+          if (!(String(space.aio_id) in rates) || space.booking_unit === 'day' || space.group === 'daily_office') return fail(422, 'החדר אינו פתוח להזמנה בפורטל', { code: 'RULE_VIOLATION' });
+          const msg = await aioRuleError(slot, now);
+          if (msg) return fail(422, msg, { code: 'RULE_VIOLATION' });
+          // Local holds (guest bookings, linked spaces) are unknown to AIO, so they are checked here. AIO checks its own calendar when it writes.
+          const local = await fetchActive(sr, blockIds(space, spaces), [slot.date]);
+          if (local.some((o) => overlap(o, slot))) return fail(409, 'המועד הזה כבר תפוס. בחרו שעה אחרת או חדר אחר.', { code: 'SLOT_TAKEN' });
+          return null;
+        };
         if (action === 'update') {
-          const res = await withTenant(sr, user.id, async (s) => { await changeable(s, body.id, spaces); return tenantUpdate(s, body.id, { ...slot, roomId }); });
+          // subject: left out keeps it, "" or null deletes it.
+          const subject = 'subject' in body ? String(body.subject ?? '').trim().slice(0, 200) : undefined;
+          let refused = null;
+          const res = await withTenant(sr, user.id, async (s) => {
+            const b = await changeable(s, body.id, spaces);
+            const same = b.space_id === space.id && b.date === slot.date && b.start === slot.start && b.end === slot.end;
+            if (!same && (refused = await moveChecks())) return null;
+            try {
+              return await tenantUpdate(s, body.id, { ...slot, roomId, subject });
+            } catch (e) {
+              // No clear answer: the booking is read first, and only an unchanged one is reported as not saved.
+              if (e.aio && e.status === 503) {
+                const now2 = (await tenantBookings(s, 'upcoming', spaces).catch(() => [])).find((x) => x.id === body.id);
+                if (now2 && now2.space_id === space.id && now2.date === slot.date && now2.start === slot.start && now2.end === slot.end && (subject === undefined || now2.title === subject)) {
+                  return { bookingId: now2.id, credits: now2.credits, balanceAfter: null };
+                }
+              }
+              throw e;
+            }
+          });
+          if (refused) return refused;
           return Response.json({ aio: true, booking: { id: res.bookingId, credits: res.credits || 0 }, balance: res.balanceAfter ?? null });
         }
+        const refusedCreate = await moveChecks();
+        if (refusedCreate) return refusedCreate;
         const idem = String(body.idem || '');
         if (!/^[\w-]{8,100}$/.test(idem)) return fail(400, 'חסר מזהה בקשה. רעננו את העמוד ונסו שוב.');
-        // AIO does not keep a subject, so none is sent. When AIO answers with an error, the tenant's list is read:
+        const subject = String(body.title || '').trim().slice(0, 200);
+        // When AIO answers with an error, the tenant's list is read:
         // a booking that was made anyway (a repeated request, a lost answer) is returned instead of a failure.
         const res = await withTenant(sr, user.id, async (s) => {
           try {
-            return await tenantCreate(s, { ...slot, roomId }, idem);
+            return await tenantCreate(s, { ...slot, roomId, subject }, idem);
           } catch (e) {
             if (!e.aio || ['TENANT_SESSION_EXPIRED', 'INSUFFICIENT_CREDITS', 'RULE_VIOLATION'].includes(e.code)) throw e;
             const made = (await tenantBookings(s, 'upcoming', spaces).catch(() => []))
@@ -515,7 +592,7 @@ export default async function (req) {
         if (!res.bookingId) throw aioError('TEMPORARILY_UNAVAILABLE', 503);
         return Response.json({
           aio: true, skipped: [], balance: res.balanceAfter ?? null,
-          created: [{ id: res.bookingId, booking_number: res.bookingId, credits: res.credits || 0, space_id: space.id, space_name: space.name, ...slot }],
+          created: [{ id: res.bookingId, booking_number: res.bookingId, credits: res.credits || 0, space_id: space.id, space_name: space.name, title: subject, ...slot }],
         });
       }
     }

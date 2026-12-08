@@ -58,9 +58,11 @@ export function changeDeadline(rules, date, start, today, now) {
   return { label, passed: at <= stampMin(today, now) };
 }
 
-export function timeOptions(rules) {
+// day: the opening hours AIO returned for the chosen date; without it the shown range's hours are used.
+export function timeOptions(rules, day) {
+  const open = day?.open || rules.hours_from, close = day?.close || rules.hours_to;
   const out = [];
-  for (let m = toMin(rules.hours_from); m <= toMin(rules.hours_to); m += rules.slot_minutes || 30) out.push(fromMin(m));
+  for (let m = toMin(open); m <= toMin(close); m += rules.slot_minutes || 30) out.push(fromMin(m));
   return out;
 }
 

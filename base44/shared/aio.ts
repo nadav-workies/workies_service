@@ -18,17 +18,34 @@ async function fetchDays(from, days) {
   if (!res.ok) throw new Error(`AIO availability returned ${res.status}`);
   const body = await res.json();
   if (!Array.isArray(body?.days)) throw new Error('AIO availability: unexpected response');
-  return body.days;
+  return { days: body.days, policy: readPolicy(body) };
+}
+
+// The booking policy AIO returns at the top of every availability answer. Null when any value is missing, so nothing is guessed.
+function readPolicy(b) {
+  const n = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  if (!n(b.bookingHorizonDays) || !n(b.slotMinutes) || !n(b.maxBookingHours) || !n(b.changeCutoffHours) || !/^\d{4}-\d{2}-\d{2}$/.test(b.lastBookableDate || '')) return null;
+  return { bookingHorizonDays: b.bookingHorizonDays, lastBookableDate: b.lastBookableDate, slotMinutes: b.slotMinutes, maxBookingHours: b.maxBookingHours, changeCutoffHours: b.changeCutoffHours };
+}
+
+// The live policy and the opening hours of one day, read right before a booking is written. Throws when AIO cannot be read or sends no policy.
+export async function aioPolicyFor(date) {
+  const { days, policy } = await fetchDays(date, 1);
+  const day = days.find((d) => d.date === date);
+  if (!policy || !day) throw new Error('AIO availability: no booking policy');
+  return { policy, day: { closed: !!day.closed, open: day.open || null, close: day.close || null } };
 }
 
 // Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
 async function load(spaces, requests) {
   const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
   const busy = [], closed = [], hours = {};
+  let policy = null;
   if (!Object.keys(byRoom).length) return null;
   for (let i = 0; i < requests.length; i += 6) {
     const pages = await Promise.all(requests.slice(i, i + 6).map((r) => fetchDays(r.from, r.days)));
-    for (const day of pages.flat()) {
+    for (const pg of pages) policy = policy || pg.policy;
+    for (const day of pages.flatMap((pg) => pg.days)) {
       if (day.closed) closed.push(day.date);
       // Opening hours come with every availability answer, per day.
       if (TIME_RE.test(day.open || '') && TIME_RE.test(day.close || '')) hours[day.date] = { open: day.open, close: day.close };
@@ -42,7 +59,7 @@ async function load(spaces, requests) {
       }
     }
   }
-  return { busy, closed, hours, space_ids: Object.values(byRoom) };
+  return { busy, closed, hours, policy, space_ids: Object.values(byRoom) };
 }
 
 // For the calendar: the shown range from today on, in calls of up to 7 days.

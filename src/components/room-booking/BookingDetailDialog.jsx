@@ -19,7 +19,7 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   const untilText = until && until.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   const policy = !b.aio
     ? (locked ? `אי אפשר לשנות או לבטל פחות מ-${cutoffLabel(rules)} לפני תחילת הפגישה. לשינוי, פנו לצוות.` : `אפשר לשנות או לבטל עד ${cutoffLabel(rules)} לפני תחילת הפגישה.`)
-    : !until ? "את ההזמנה הזו רק הצוות יכול לשנות או לבטל."
+    : !until ? "לשינוי או לביטול של ההזמנה הזו, פנו לצוות השירות."
       : locked ? `המועד האחרון לשינוי או ביטול בפורטל היה ${untilText}. לשינוי, פנו לצוות. הקרדיטים לא חוזרים.`
         : `אפשר לשנות או לבטל בפורטל עד ${untilText}. אחרי המועד הזה פונים לצוות, והקרדיטים לא חוזרים.`;
 
@@ -32,7 +32,7 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   const rows = [
     ["תאריך", longDayLabel(b.date)],
     ["שעות", b.unit === "day" ? "יום שלם" : timeRange(b.start, b.end)],
-    !b.aio && ["נושא", b.title || "—"],
+    (!b.aio || b.title) && ["נושא", b.title || "—"],
     b.series_id && ["סדרה", `שבועית · מופע ${b.series_index} מתוך ${b.series_count}`],
     ["תשלום", b.credits ? creditsLabel(b.credits) : PAYMENT[b.payment_method]],
     staff && !b.aio && ["לקוח", b.account_name || "—"],
@@ -58,14 +58,14 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
         {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
         {confirming ? (
           <div className="space-y-2">
-            <p className="text-sm font-medium">{b.credits ? `לבטל את ההזמנה? ${creditsLabel(b.credits)} יחזרו ליתרה.` : "לבטל את ההזמנה?"}</p>
+            <p className="text-sm font-medium">{b.aio ? "לבטל את ההזמנה? הקרדיטים שיוחזרו יוצגו אחרי הביטול, לפי מדיניות הביטול." : b.credits ? `לבטל את ההזמנה? ${creditsLabel(b.credits)} יחזרו ליתרה.` : "לבטל את ההזמנה?"}</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="destructive" className="h-11" disabled={saving} onClick={() => cancel("one")}>{b.series_id ? "ביטול המופע הזה" : "ביטול ההזמנה"}</Button>
               {b.series_id && <Button variant="outline" className="h-11" disabled={saving} onClick={() => cancel("following")}>ביטול זה וכל הבאים</Button>}
               <Button variant="ghost" className="h-11" disabled={saving} onClick={() => setConfirming(false)}>חזרה</Button>
             </div>
           </div>
-        ) : (
+        ) : b.aio && !until ? null : (
           <div className="flex gap-2">
             <Button className="h-11 flex-1" disabled={locked || !data.spaces.some((s) => s.id === b.space_id)} onClick={() => onEdit(b)}>עריכה</Button>
             <Button variant="outline" className="h-11 flex-1" disabled={locked} onClick={() => setConfirming(true)}>ביטול הזמנה</Button>

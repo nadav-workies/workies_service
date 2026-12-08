@@ -30,8 +30,16 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
   const space = data.spaces.find((s) => s.id === f.space_id);
   const viaAio = editing ? !!editing.aio : !!tenant?.identified && !!space.aio;
   const isDay = space.booking_unit === "day";
-  const times = timeOptions(rules);
-  const validTime = isDay || toMin(f.end) > toMin(f.start);
+  const dayHours = space.aio ? data.aio?.hours?.[f.date] : null;
+  const dayClosed = space.aio && !!data.aio?.closed?.includes(f.date) && !(editing && f.date === editing.date && f.start === editing.start && f.end === editing.end && f.space_id === editing.space_id);
+  const policyDown = space.aio && !staff && data.aio?.policy_ok === false;
+  // Changing only the subject keeps the booking where it is, so the booking rules do not apply to it.
+  const unmoved = !!editing && f.space_id === editing.space_id && f.date === editing.date && f.start === editing.start && f.end === editing.end;
+  const baseTimes = timeOptions(rules, dayHours);
+  const times = unmoved && space.aio ? [...new Set([...baseTimes, f.start, f.end])].sort() : baseTimes;
+  const tooLong = space.aio && !staff && !isDay && !unmoved && toMin(f.end) - toMin(f.start) > rules.max_consecutive_hours * 60;
+  const offGrid = space.aio && !isDay && !dayClosed && !unmoved && (!baseTimes.includes(f.start) || !baseTimes.includes(f.end));
+  const validTime = isDay || (toMin(f.end) > toMin(f.start) && !tooLong && !offGrid);
   const account = staff ? (editing ? editing.account_id : f.account_id) : me.account;
   const hours = validTime && !isDay ? (toMin(f.end) - toMin(f.start)) / 60 : 0;
   const credits = account && space.credits_eligible ? (isDay ? space.credit_rate : Math.round(hours * space.credit_rate * 100) / 100) : 0;
@@ -62,7 +70,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
     setSaving(true);
     setError("");
     if (saving) return;
-    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: viaAio ? "" : f.title, notes: f.notes, idem: idem.current };
+    const payload = { space_id: f.space_id, date: f.date, start: f.start, end: f.end, title: f.title, notes: f.notes, idem: idem.current, ...(editing && viaAio ? { subject: f.title } : {}) };
     try {
       const res = editing
         ? await bookingApi("update", { id: editing.id, ...payload })
@@ -99,7 +107,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
             </select>
           </Row>
           <Row label="תאריך" id="rb-date">
-            <input id="rb-date" type="date" required className={FIELD} value={f.date} min={staff ? undefined : data.today} max={staff ? undefined : addDays(data.today, rules.max_advance_days)} onChange={(e) => e.target.value && set({ date: e.target.value })} />
+            <input id="rb-date" type="date" required className={FIELD} value={f.date} min={staff ? undefined : data.today} max={staff ? undefined : rules.last_bookable_date || addDays(data.today, rules.max_advance_days)} onChange={(e) => e.target.value && set({ date: e.target.value })} />
           </Row>
           {isDay ? <p className="text-sm text-muted-foreground">החלל הזה מוזמן ליום שלם, {timeRange(rules.hours_from, rules.hours_to)}.</p> : (
             <div className="grid grid-cols-2 gap-3">
@@ -136,11 +144,9 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
               )}
             </div>
           )}
-          {!viaAio && (
-            <Row label="נושא (לא חובה)" id="rb-title">
-              <input id="rb-title" className={FIELD} maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
-            </Row>
-          )}
+          <Row label="נושא (לא חובה)" id="rb-title">
+            <input id="rb-title" className={FIELD} maxLength={viaAio ? 200 : 120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
+          </Row>
           {!viaAio && (
             <Row label="הערות (לא חובה)" id="rb-notes">
               <textarea id="rb-notes" rows={2} maxLength={1000} className={`${FIELD} h-auto py-2`} value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
@@ -153,10 +159,14 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
             {rules.customer_note && <p className="text-muted-foreground">{rules.customer_note}</p>}
           </div>
           {deadline && <CancelPolicyNotice deadline={deadline} rules={rules} />}
-          {!validTime && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}
+          {policyDown && <p className="text-sm text-destructive font-medium" role="alert">כללי ההזמנה לא נטענו מ-AIO, ולכן אי אפשר להזמין כרגע. נסו שוב בעוד דקה.</p>}
+          {dayClosed && !staff && <p className="text-sm text-destructive" role="alert">אי אפשר להזמין בפורטל ביום הזה.</p>}
+          {!dayClosed && tooLong && <p className="text-sm text-destructive" role="alert">אפשר להזמין עד {rules.max_consecutive_hours} שעות ברצף.</p>}
+          {!dayClosed && !tooLong && offGrid && <p className="text-sm text-destructive" role="alert">שעות ההזמנה ביום הזה: {timeRange(baseTimes[0], baseTimes[baseTimes.length - 1])}. בחרו שעות בטווח.</p>}
+          {!tooLong && !offGrid && !isDay && toMin(f.end) <= toMin(f.start) && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}
           {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
           {short && <ShortageNotice s={short} onBuy={() => onBuy(short)} />}
-          <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime}>
+          <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime || policyDown || (dayClosed && !staff)}>
             {saving ? "שומר…" : editing ? "שמירת השינויים" : series ? `צור סדרה של ${f.count} הזמנות` : `צור הזמנה ב${space.name}`}
           </Button>
         </form>

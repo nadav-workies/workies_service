@@ -70,14 +70,15 @@ export default function RoomBooking() {
   const showInCalendar = (b) => { setView("day"); setDate(b.date); calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   // Rooms mapped to AIO are booked only after identification.
   const needsId = (sel) => !me.preview && !tenant?.identified && spaces.find((s) => s.id === sel.space_id)?.aio;
-  const select = (sel) => needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
+  const policyDown = !staff && !me.preview && data.aio?.policy_ok === false;
+  const select = (sel) => policyDown && spaces.find((s) => s.id === sel.space_id)?.aio ? toast({ title: "כללי ההזמנה לא נטענו מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
   // In customer view nothing is saved: the toast shows what the customer would have seen.
   const notify = (res, title, description) => toast(res.preview
     ? { title: "תצוגת לקוח · לא נשמר", description: `הלקוח היה רואה: ${title}${description ? ` · ${description}` : ""}, ומקבל מייל עדכון.` }
     : { title, description });
   const done = (res) => {
     setDraft(null);
-    if (res.aio) applyAio(res.balance, res.created?.map((b) => ({ ...b, aio: true, unit: "hour", status: "confirmed", title: "", payment_method: "credits" })));
+    if (res.aio) applyAio(res.balance, res.created?.map((b) => ({ ...b, aio: true, unit: "hour", status: "confirmed", payment_method: "credits" })));
     refresh();
     const balance = res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : "";
     if (res.booking) return notify(res, res.aio ? "ההזמנה עודכנה ביומן AIO" : "השינויים נשמרו", balance || undefined);
@@ -91,8 +92,8 @@ export default function RoomBooking() {
     if (res.aio) applyAio(res.balance, [], detail?.id);
     setDetail(null);
     refresh();
-    notify(res, res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה",
-      [res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : "", res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : ""].filter(Boolean).join(" · ") || undefined);
+    notify(res, res.already ? "ההזמנה כבר בוטלה" : res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה",
+      [res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : res.aio && res.credits === 0 ? "לא הוחזרו קרדיטים" : "", res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : ""].filter(Boolean).join(" · ") || undefined);
   };
 
   return (
@@ -124,6 +125,11 @@ export default function RoomBooking() {
           data={data} date={date} setDate={setDate} view={view} setView={setView}
           groups={activeGroups} setGroups={setGroups} weekSpace={weekSpace} setWeekSpaceId={setWeekSpaceId} onPreview={setPreview}
         />
+        {policyDown && (
+          <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            כללי ההזמנה (טווח תאריכים, שעות ומשך) לא נטענו מ-AIO, ולכן ההזמנה חסומה זמנית. נסו לרענן בעוד דקה.
+          </p>
+        )}
         {data.aio?.ok === false && (
           <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
             התפוסה מ-AIO לא נטענה כרגע. ייתכן שיש מועדים תפוסים שלא מוצגים ביומן.

@@ -10,9 +10,15 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
   const isDay = space.booking_unit === "day";
   const bookable = staff || (space.tenant_self_booking && space.booking_mode !== "quote_only");
   const aioClosed = !!data.aio?.closed?.includes(date) && data.aio.space_ids.includes(space.id);
-  const closedDay = aioClosed || !staff && ((rules.closed_weekdays || []).includes(parseYmd(date).getDay()) || date < today || date > addDays(today, rules.max_advance_days));
+  const isAio = !!data.aio?.space_ids?.includes(space.id);
+  // In AIO rooms the booking window, the closed days and the opening hours of each day are AIO's own.
+  const closedDay = aioClosed || !staff && (isAio
+    ? date < today || date > (rules.last_bookable_date || addDays(today, rules.max_advance_days)) || data.aio.policy_ok === false
+    : (rules.closed_weekdays || []).includes(parseYmd(date).getDay()) || date < today || date > addDays(today, rules.max_advance_days));
+  const dayHours = isAio ? data.aio.hours?.[date] : null;
   const occupied = Array.from({ length: count }, (_, i) => entries.some((e) => toMin(e.start) < from + (i + 1) * slot && toMin(e.end) > from + i * slot));
-  const past = (i) => !staff && date === today && fromMin(from + i * slot) < now;
+  const outside = (i) => !staff && !!dayHours && (from + i * slot < toMin(dayHours.open) || from + (i + 1) * slot > toMin(dayHours.close));
+  const past = (i) => (!staff && date === today && fromMin(from + i * slot) < now) || outside(i);
   const maxSlots = staff ? count : Math.round((rules.max_consecutive_hours * 60) / slot);
 
   const finish = (a, b) => {
