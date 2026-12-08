@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AIO_STALE, STATUS, PAYMENT, bookingApi, longDayLabel, creditsLabel, cutoffLabel, timeRange } from "@/lib/roomBooking";
+import { AIO_RETRY, AIO_STALE, STATUS, PAYMENT, bookingApi, longDayLabel, creditsLabel, cutoffLabel, timeRange } from "@/lib/roomBooking";
 
 const UNIT_MIN = { minutes: 1, hours: 60, days: 1440 };
 const stamp = (date, time) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3));
@@ -12,6 +12,7 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const unclear = useRef(false);
   const left = (stamp(b.date, b.start) - stamp(data.today, data.now)) / 60000;
   // A booking that lives in AIO follows AIO's own deadline; without one, only the staff can change it.
   const until = b.can_change_until ? new Date(b.can_change_until) : null;
@@ -26,8 +27,14 @@ export default function BookingDetailDialog({ booking: b, data, onClose, onEdit,
   const cancel = async (scope) => {
     setSaving(true);
     setError("");
-    try { onChanged(await bookingApi("cancel", { id: b.id, scope })); }
-    catch (err) { setError(err.message); setSaving(false); if (AIO_STALE.includes(err.code)) onStale?.(); }
+    try { onChanged(await bookingApi("cancel", { id: b.id, scope, ...(unclear.current ? { retry: true } : {}) })); }
+    catch (err) {
+      // No clear answer from AIO: the next press repeats the cancel, and only then a 404 means it was already done.
+      unclear.current = !err.code || AIO_RETRY.includes(err.code);
+      setError(unclear.current ? `${err.message} לא בטוח שהביטול נקלט. אפשר ללחוץ שוב, ובינתיים כדאי לרענן את הרשימה.` : err.message);
+      setSaving(false);
+      if (AIO_STALE.includes(err.code)) onStale?.();
+    }
   };
   const rows = [
     ["תאריך", longDayLabel(b.date)],

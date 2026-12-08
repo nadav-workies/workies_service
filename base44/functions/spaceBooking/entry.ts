@@ -520,8 +520,9 @@ export default async function (req) {
           });
           return Response.json({ aio: true, cancelled: 1, credits: res.creditsRefunded ?? null, balance: res.balanceAfter ?? null });
         } catch (e) {
-          // 404 on a cancel that was repeated: the booking is already cancelled.
-          if (e.aio && e.code === 'NOT_FOUND') return Response.json({ aio: true, cancelled: 1, already: true, credits: null, balance: null });
+          // A 404 counts as "already cancelled" only when this is a repeat of a cancel that got no clear answer (body.retry).
+          // Any other 404 means the booking is not in the tenant's list, so it is not reported as a success.
+          if (e.aio && e.code === 'NOT_FOUND' && body.retry === true) return Response.json({ aio: true, cancelled: 1, already: true, credits: null, balance: null });
           throw e;
         }
       }

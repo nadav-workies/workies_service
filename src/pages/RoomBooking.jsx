@@ -93,7 +93,7 @@ export default function RoomBooking() {
     setDetail(null);
     refresh();
     notify(res, res.already ? "ההזמנה כבר בוטלה" : res.cancelled > 1 ? `${res.cancelled} הזמנות בוטלו` : res.aio ? "ההזמנה בוטלה ביומן AIO" : "ההזמנה בוטלה",
-      [res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : res.aio && res.credits === 0 ? "לא הוחזרו קרדיטים" : "", res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : ""].filter(Boolean).join(" · ") || undefined);
+      [res.credits ? `${creditsLabel(res.credits)} חזרו ליתרה` : res.aio && res.credits === 0 ? "לא הוחזרו קרדיטים" : res.aio ? "סכום ההחזר עדיין לא ידוע. היתרה רועננה, בדקו אותה למעלה." : "", res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : ""].filter(Boolean).join(" · ") || undefined);
   };
 
   return (
