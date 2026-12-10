@@ -512,6 +512,8 @@ export default async function (req) {
     const aioId = /^b_\d+$/.test(String(body.id || ''));
     if (!preview && (action === 'create' || (aioId && ['update', 'cancel'].includes(action)))) {
       const session = (await getSession(sr, user.id)).row;
+      // Team booking (staff booking for a customer or for the team) is disabled: it never reaches AIO.
+      if (action === 'create' && staff && (body.account_id || !session)) return fail(403, 'הזמנת צוות אינה זמינה בפורטל. הזמנות צוות מבוצעות ישירות ב-AIO.', { code: 'TEAM_BOOKING_DISABLED' });
       if (aioId && !session) throw aioError('TENANT_SESSION_EXPIRED');
       const spaces = session || action === 'create' ? await loadSpaces() : [];
       if (session && action === 'cancel') {
@@ -610,7 +612,9 @@ export default async function (req) {
     }
 
     // Every booking is made in AIO. A room that is not an AIO room cannot be booked here by anyone, whatever the request says.
-    if (action === 'create') return fail(403, 'החלל אינו פתוח להזמנה בפורטל', { code: 'RULE_VIOLATION' });
+    if (action === 'create') return staff
+      ? fail(403, 'הזמנת צוות אינה זמינה בפורטל. הזמנות צוות מבוצעות ישירות ב-AIO.', { code: 'TEAM_BOOKING_DISABLED' })
+      : fail(403, 'החלל אינו פתוח להזמנה בפורטל', { code: 'RULE_VIOLATION' });
     if (action === 'update') return fail(403, 'את ההזמנה הזו משנים דרך צוות השירות של Workies.', { code: 'RULE_VIOLATION' });
 
     if (action === 'create') {

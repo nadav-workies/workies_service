@@ -82,7 +82,8 @@ export default function RoomBooking() {
   // Rooms mapped to AIO: an identified tenant books them straight into the AIO calendar.
   const tenant = data.aio_tenant;
   const showAio = !!data.aio && !me.preview;
-  const canBook = staff || me.kind === "member" || !!tenant?.identified;
+  // Team booking is off: staff book only as an identified tenant, straight into AIO.
+  const canBook = !!tenant?.identified || (!staff && me.kind === "member");
   const activeGroups = groups || rules.default_groups;
   const weekSpace = spaces.find((s) => s.id === weekSpaceId) || spaces[0];
   const columns = view === "week"

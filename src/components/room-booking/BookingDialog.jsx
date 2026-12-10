@@ -76,7 +76,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
     try {
       const res = editing
         ? await bookingApi("update", { id: editing.id, ...payload })
-        : await bookingApi("create", { ...payload, account_id: f.account_id || undefined, repeat: series ? { type: "weekly", count: Number(f.count), skip_busy: f.skip } : undefined });
+        : await bookingApi("create", { ...payload, repeat: series ? { type: "weekly", count: Number(f.count), skip_busy: f.skip } : undefined });
       onDone(res);
     } catch (err) {
       if (err.code === "INSUFFICIENT_CREDITS" && err.details) setShort(err.details);
@@ -95,14 +95,6 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
           <DialogDescription>{viaAio ? `${tenant?.company || "לקוח מזוהה"} · הזמנה ביומן AIO` : me.account ? `${me.account.name} · ${me.name}` : "הזמנה מטעם הצוות"}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          {staff && !editing && !viaAio && (
-            <Row label="לקוח (לא חובה)" id="rb-account">
-              <select id="rb-account" className={FIELD} value={f.account_id} onChange={(e) => set({ account_id: e.target.value })}>
-                <option value="">ללא לקוח · הזמנת צוות</option>
-                {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.monthly} קרדיטים בחודש</option>)}
-              </select>
-            </Row>
-          )}
           <Row label="חדר" id="rb-space">
             <select id="rb-space" className={FIELD} value={f.space_id} onChange={(e) => set({ space_id: e.target.value })}>
               {spaces.map((s) => <option key={s.id} value={s.id}>{s.name}{s.capacity ? ` · עד ${s.capacity}` : ""}</option>)}
