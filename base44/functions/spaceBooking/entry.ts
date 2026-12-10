@@ -345,6 +345,8 @@ export default async function (req) {
     let me = await resolveMe(sr, user, rules);
     // Staff can view the system exactly as a customer sees it. Nothing is saved in this mode.
     let preview = false;
+    // Only admins and managers may act as a customer, and only to look: a regular user who sends view_as is refused outright.
+    if (body.view_as && me.kind !== 'staff') return fail(403, 'Forbidden');
     if (body.view_as && me.kind === 'staff') {
       const tenant = await sr.entities.RoomTenant.get(String(body.view_as)).catch(notFound);
       if (!tenant) return fail(404, 'הלקוח לא נמצא');
@@ -352,6 +354,8 @@ export default async function (req) {
       me = { kind: 'member', account: acc };
       preview = true;
     }
+    // View-as is read only: nothing is booked, changed, paid or identified in a customer's name.
+    if (preview && !['calendar', 'history'].includes(action)) return fail(403, 'מצב צפייה כמשתמש הוא לצפייה בלבד. אי אפשר לבצע פעולות בשם הלקוח.', { code: 'VIEW_ONLY' });
     const staff = me.kind === 'staff';
     const ownerQuery = preview ? { account_id: me.account.id } : { user_id: user.id };
     const isOwn = (b) => (preview ? b.account_id === me.account.id : b.user_id === user.id);
@@ -360,17 +364,20 @@ export default async function (req) {
     if (action === 'calendar') {
       const { from, to } = body;
       if (!DATE_RE.test(from || '') || !DATE_RE.test(to || '') || to < from || to > addDays(from, 45)) return fail(400, 'טווח התאריכים אינו תקין');
-      const spaces = (await loadSpaces()).filter((s) => s.is_active !== false && (staff || s.tenant_default_visible !== false));
+      // Only rooms that exist in AIO are shown, to everyone. The list of rooms is read from AIO itself;
+      // when AIO cannot be read no room is shown, so nothing is offered as free on unverified local data.
+      const mapped = (await loadSpaces()).filter((s) => s.is_active !== false && s.aio_id && (staff || s.tenant_default_visible !== false));
       const [rows, mine, aio, rates] = await Promise.all([
         all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
         all(sr.entities.SpaceBooking, { ...ownerQuery, date: { $gte: now.date }, status: { $in: ACTIVE } }),
-        aioCalendar(spaces, from, to, now.date),
-        spaces.some((s) => s.aio_id) ? aioRoomRates().catch((e) => { console.error('aio rooms failed', e.message); return null; }) : null,
+        aioCalendar(mapped, from, to, now.date),
+        aioRoomRates().catch((e) => { console.error('aio rooms failed', e.message); return null; }),
       ]);
+      const spaces = rates ? mapped.filter((s) => String(s.aio_id) in rates) : [];
       const view = pubFor(staff);
       const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
       // Rooms mapped to AIO: AIO is the source of truth, so a local record there is never shown as the user's own booking.
-      const aioMode = spaces.some((s) => s.aio_id);
+      const aioMode = true;
       const busy = [];
       for (const b of rows) {
         const space = byId[b.space_id];
@@ -391,14 +398,18 @@ export default async function (req) {
       }
       // Hours taken in AIO: read-only blocks with no details, never saved as local bookings.
       for (const b of aio?.busy || []) {
+        if (!byId[b.space_id]) continue;
         for (const id of blockIds(byId[b.space_id], spaces)) busy.push({ key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked: id !== b.space_id, mine: false, aio: true });
       }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map((s) => pubSpace(s, rates)), busy };
-      out.aio = aio && { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [], hours: aio.hours || {} };
+      out.aio = aio ? { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [], hours: aio.hours || {} } : { ok: !!rates, closed: [], space_ids: [], hours: {} };
+      // The room list itself could not be read from AIO: no room is shown and nothing can be booked.
+      out.aio.rooms_ok = !!rates;
+      if (!rates) out.aio.ok = false;
       // The calendar's hours follow the opening hours AIO returned for the shown days.
       // Booking rules follow the policy AIO returned. Without it nothing is bookable in AIO rooms, and no local value stands in for it.
-      if (aioMode && out.aio) {
-        const pol = aio.ok ? aio.policy : null;
+      if (aioMode && out.aio && aio) {
+        const pol = aio.ok && rates ? aio.policy : null;
         out.aio.policy_ok = !!pol;
         if (pol) Object.assign(out.rules, {
           max_advance_days: pol.bookingHorizonDays, last_bookable_date: pol.lastBookableDate, slot_minutes: pol.slotMinutes,
@@ -412,7 +423,7 @@ export default async function (req) {
       }
       out.upcoming = mine.filter((b) => !byId[b.space_id]?.aio_id).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 100).map(view);
       // An identified tenant: bookings and credits are read from AIO on every load, and their own hours are marked in the calendar.
-      if (aio && !preview) {
+      if (!preview) {
         const { bookings = [], ...tenant } = await tenantState(sr, user.id, spaces);
         for (const e of busy) {
           const own = e.aio && !e.linked && bookings.find((b) => b.space_id === e.space_id && b.date === e.date && b.start === e.start && b.end === e.end);
@@ -597,6 +608,10 @@ export default async function (req) {
         });
       }
     }
+
+    // Every booking is made in AIO. A room that is not an AIO room cannot be booked here by anyone, whatever the request says.
+    if (action === 'create') return fail(403, 'החלל אינו פתוח להזמנה בפורטל', { code: 'RULE_VIOLATION' });
+    if (action === 'update') return fail(403, 'את ההזמנה הזו משנים דרך צוות השירות של Workies.', { code: 'RULE_VIOLATION' });
 
     if (action === 'create') {
       if (!staff && me.kind !== 'member') return fail(403, 'החשבון עדיין לא שויך ללקוח. אפשר לשלוח בקשת שיוך מהמסך הזה.');

@@ -8,7 +8,7 @@ export default function PreviewBanner({ name }) {
       <Eye className="w-5 h-5 shrink-0" aria-hidden="true" />
       <div className="flex-1 min-w-0 text-sm">
         <p className="font-semibold truncate">צפייה כמשתמש: {name}</p>
-        <p className="text-white/85 text-xs">כך הלקוח רואה את המערכת, כולל התפריט. הזמנות, ביטולים ורכישות לא נשמרים.</p>
+        <p className="text-white/85 text-xs">כך הלקוח רואה את המערכת, כולל התפריט. מצב צפייה בלבד: אי אפשר להזמין, לבטל, לשנות או לנצל קרדיטים בשם הלקוח.</p>
       </div>
       <Button size="sm" variant="secondary" className="h-9 shrink-0 bg-white text-blue-700 hover:bg-white/90" onClick={() => setViewAs(null)}>
         <X className="w-4 h-4" />יציאה

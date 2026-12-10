@@ -62,7 +62,6 @@ export default function CalendarToolbar({ data, date, setDate, view, setView, gr
       <p className="text-xs text-muted-foreground">
         הזמנה עד {rules.max_advance_days} ימים קדימה · עד {rules.max_consecutive_hours} שעות ברצף · {aioDay ? timeRange(aioDay.open, aioDay.close) : timeRange(rules.hours_from, rules.hours_to)}
         {data.aio ? " · המועד האחרון לשינוי וביטול מופיע בכל הזמנה" : ` · שינוי וביטול עד ${cutoffLabel(rules)} לפני`}
-        {rules.recurrence_enabled ? ` · סדרות עד ${rules.recurrence_max_months} חודשים` : ""}
       </p>
     </div>
   );

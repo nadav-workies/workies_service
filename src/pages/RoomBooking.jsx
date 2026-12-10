@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
-import { bookingApi, ymd, addDays, weekStart, creditsLabel, ltr } from "@/lib/roomBooking";
+import { bookingApi, ymd, addDays, weekStart, creditsLabel, ltr, toMin, fromMin } from "@/lib/roomBooking";
 import MyBookings from "@/components/room-booking/MyBookings";
 import LinkBanner from "@/components/room-booking/LinkBanner";
 import CalendarToolbar from "@/components/room-booking/CalendarToolbar";
@@ -31,6 +31,9 @@ export default function RoomBooking() {
   const [preview, setPreview] = useState(null);
   const [buy, setBuy] = useState(null);
   const viewAs = useViewAs();
+  const bookTrigger = useLocation().state?.book;
+  const handled = useRef(null);
+  const selectRef = useRef(null);
   const [checkPay] = useState(() => new URLSearchParams(window.location.search).has("package"));
 
   const from = view === "week" ? weekStart(date) : date;
@@ -52,11 +55,30 @@ export default function RoomBooking() {
     aio_tenant: balance != null && d.aio_tenant?.credits ? { ...d.aio_tenant, credits: { ...d.aio_tenant.credits, available: balance } } : d.aio_tenant,
   }));
 
+  // The "הזמנת חדר" button in the menu: goes to the calendar and opens a new booking at the next free hour.
+  useEffect(() => {
+    if (!bookTrigger || !data || handled.current === bookTrigger) return;
+    handled.current = bookTrigger;
+    calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const room = data.spaces.find((s) => s.tenant_self_booking);
+    if (!room) return toast({ title: "אין כרגע חדרים פתוחים להזמנה", description: data.aio?.rooms_ok === false ? "רשימת החדרים לא נטענה מ-AIO. נסו שוב בעוד דקה." : undefined });
+    const { rules: r, today, now } = data;
+    const slot = r.slot_minutes || 30;
+    const [h, m] = now.split(":").map(Number);
+    let start = Math.ceil((h * 60 + m) / slot) * slot;
+    let day = today;
+    if (start + 60 > toMin(r.hours_to)) { day = addDays(today, 1); start = toMin(r.hours_from); }
+    start = Math.max(start, toMin(r.hours_from));
+    setDate(day);
+    selectRef.current?.({ space_id: room.id, date: day, start: fromMin(start), end: fromMin(start + 60) });
+  }, [bookTrigger, data]);
+
   if (isLoading) return <div className="flex justify-center py-24"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   if (error) return <p className="py-16 text-center text-destructive" role="alert">{error.message}</p>;
 
   const { me, spaces, rules } = data;
   const staff = me.kind === "staff";
+  const roomsDown = data.aio?.rooms_ok === false;
   // Rooms mapped to AIO: an identified tenant books them straight into the AIO calendar.
   const tenant = data.aio_tenant;
   const showAio = !!data.aio && !me.preview;
@@ -71,7 +93,8 @@ export default function RoomBooking() {
   // Rooms mapped to AIO are booked only after identification.
   const needsId = (sel) => !me.preview && !tenant?.identified && spaces.find((s) => s.id === sel.space_id)?.aio;
   const policyDown = !staff && !me.preview && data.aio?.policy_ok === false;
-  const select = (sel) => policyDown && spaces.find((s) => s.id === sel.space_id)?.aio ? toast({ title: "כללי ההזמנה לא נטענו מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
+  const select = (sel) => me.preview ? toast({ title: "מצב צפייה כמשתמש הוא לצפייה בלבד", description: "אי אפשר להזמין או לנצל קרדיטים בשם הלקוח." }) : roomsDown ? toast({ title: "רשימת החדרים לא נטענה מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : policyDown && spaces.find((s) => s.id === sel.space_id)?.aio ? toast({ title: "כללי ההזמנה לא נטענו מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
+  selectRef.current = select;
   // In customer view nothing is saved: the toast shows what the customer would have seen.
   const notify = (res, title, description) => toast(res.preview
     ? { title: "תצוגת לקוח · לא נשמר", description: `הלקוח היה רואה: ${title}${description ? ` · ${description}` : ""}, ומקבל מייל עדכון.` }
@@ -125,12 +148,17 @@ export default function RoomBooking() {
           data={data} date={date} setDate={setDate} view={view} setView={setView}
           groups={activeGroups} setGroups={setGroups} weekSpace={weekSpace} setWeekSpaceId={setWeekSpaceId} onPreview={setPreview}
         />
-        {policyDown && (
+        {roomsDown && (
+          <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            החיבור ל-AIO לא זמין כרגע, ולכן רשימת החדרים והזמינות לא מוצגות וההזמנה חסומה. נסו לרענן בעוד דקה.
+          </p>
+        )}
+        {policyDown && !roomsDown && (
           <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
             כללי ההזמנה (טווח תאריכים, שעות ומשך) לא נטענו מ-AIO, ולכן ההזמנה חסומה זמנית. נסו לרענן בעוד דקה.
           </p>
         )}
-        {data.aio?.ok === false && (
+        {data.aio?.ok === false && !roomsDown && (
           <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
             התפוסה מ-AIO לא נטענה כרגע. ייתכן שיש מועדים תפוסים שלא מוצגים ביומן.
           </p>

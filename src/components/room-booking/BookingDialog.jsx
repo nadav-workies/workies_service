@@ -43,7 +43,8 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
   const account = staff ? (editing ? editing.account_id : f.account_id) : me.account;
   const hours = validTime && !isDay ? (toMin(f.end) - toMin(f.start)) / 60 : 0;
   const credits = account && space.credits_eligible ? (isDay ? space.credit_rate : Math.round(hours * space.credit_rate * 100) / 100) : 0;
-  const canRepeat = !editing && !isDay && !viaAio && (staff || rules.recurrence_enabled);
+  // Recurring bookings are not supported in the portal: every room is booked in AIO.
+  const canRepeat = false;
   const series = canRepeat && f.repeat === "weekly";
   const sameMonth = f.date.slice(0, 7) === data.today.slice(0, 7);
 
@@ -60,8 +61,9 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
     pay = [
       validTime && durationLabel(f.start, f.end),
       aioCredits != null ? creditsLabel(aioCredits) : "העלות תחושב ב-AIO בעת האישור",
-      avail != null && (aioCredits != null && !editing ? `זמינים ${avail} ← אחרי ${Math.round((avail - aioCredits) * 100) / 100}` : `זמינים ${avail}`),
+      avail != null && (aioCredits != null ? `זמינים ${avail} ← צפוי אחרי ${editing ? "השינוי" : "ההזמנה"}: ${Math.round((avail + (editing?.credits || 0) - aioCredits) * 100) / 100}` : `זמינים ${avail}`),
     ].filter(Boolean).join(" · ");
+    if (avail != null && aioCredits != null && avail + (editing?.credits || 0) - aioCredits < 0) pay += " · אין מספיק קרדיטים";
   }
   const deadline = !staff && !isDay && validTime ? changeDeadline(rules, f.date, f.start, data.today, data.now) : null;
 

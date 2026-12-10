@@ -105,7 +105,7 @@ export default function AppLayout() {
             קריאה חדשה
           </Button>
           <Button
-            onClick={() => {navigate("/room-booking");closeMobile();}}
+            onClick={() => {navigate("/room-booking", { state: { book: Date.now() } });closeMobile();}}
             className="w-full gap-1.5 text-sm px-2 bg-blue-600 text-white hover:bg-blue-700">
             <Plus className="w-4 h-4" />
             הזמנת חדר
