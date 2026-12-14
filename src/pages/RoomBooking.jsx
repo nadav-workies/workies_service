@@ -138,7 +138,8 @@ export default function RoomBooking() {
       </div>
 
       {staff && <ViewAsPicker customers={data.customers} />}
-      {!canBook && <LinkBanner me={me} onSent={refresh} />}
+      {/* Where rooms are booked through AIO, the AIO identification is the only sign-in area. */}
+      {!canBook && !showAio && <LinkBanner me={me} onSent={refresh} />}
       {showAio && (tenant?.identified
         ? <AioTenantCard tenant={tenant} onEnd={signedOut} />
         : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
