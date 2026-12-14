@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const call = async (payload) => (await base44.functions.invoke("bookingEmails", payload)).data;
 
 // Always-visible switch for room booking update emails. The app itself keeps working either way.
-export default function BookingEmailsToggle({ className }) {
+export default function BookingEmailsToggle({ className, embedded }) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["booking-emails"], queryFn: () => call({ action: "get" }) });
   const save = useMutation({
@@ -22,7 +22,7 @@ export default function BookingEmailsToggle({ className }) {
   const muted = !!data?.muted;
 
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3", className)}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-3", embedded ? "border-t border-border pt-3" : "rounded-2xl border border-border bg-card px-4 py-3", className)}>
       <div className="flex min-w-0 items-center gap-3">
         <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", muted ? "bg-muted text-muted-foreground" : "bg-accent text-foreground")}>
           {muted ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}

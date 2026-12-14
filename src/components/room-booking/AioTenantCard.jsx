@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { bookingApi } from "@/lib/roomBooking";
+import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
 const when = (iso) => new Date(iso).toLocaleString("he-IL", { weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -46,6 +47,7 @@ export default function AioTenantCard({ tenant: t, onEnd }) {
         </div>
       )}
       {t.ok && c && <p className="text-xs text-muted-foreground">היתרה מגיעה מ-AIO ומתעדכנת אחרי כל הזמנה, שינוי או ביטול.</p>}
+      <BookingEmailsToggle embedded />
     </section>
   );
 }

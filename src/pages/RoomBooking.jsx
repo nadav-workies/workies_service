@@ -144,7 +144,7 @@ export default function RoomBooking() {
         : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
       {me.account && !tenant?.identified && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
-      {!me.preview && <BookingEmailsToggle />}
+      {!me.preview && !showAio && <BookingEmailsToggle />}
 
       <section ref={calRef} className="rounded-2xl bg-card border border-border overflow-hidden scroll-mt-4" aria-label="יומן החדרים">
         <CalendarToolbar

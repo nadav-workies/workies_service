@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FIELD, bookingApi } from "@/lib/roomBooking";
+import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
 // Identification against AIO by phone or email, then the code AIO emails. The start message is shown as AIO returns it.
 export default function AioIdentifyCard({ expired, onDone }) {
@@ -56,6 +57,7 @@ export default function AioIdentifyCard({ expired, onDone }) {
         )}
         {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
       </form>
+      <BookingEmailsToggle embedded />
     </section>
   );
 }
