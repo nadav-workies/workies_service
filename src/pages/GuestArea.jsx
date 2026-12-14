@@ -11,6 +11,7 @@ import GuestBookingCard from "@/components/guest-booking/GuestBookingCard";
 import GuestTicketDialog from "@/components/guest-booking/GuestTicketDialog";
 import { guestApi, asPreview } from "@/lib/guestBooking";
 import { viewAsGuest } from "@/lib/viewAs";
+import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
 const OPEN = ["awaiting_payment", "quote_requested", "quote_sent", "paid_pending_approval", "confirmed"];
 
@@ -46,6 +47,7 @@ export default function GuestArea() {
         <button type="button" onClick={() => base44.auth.logout("/book")} className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted"><LogOut className="h-4 w-4" />יציאה</button>
       </div>
       <Button asChild className="mt-5 h-12 w-full rounded-xl text-base font-semibold sm:w-auto sm:px-8"><Link to="/book"><Plus />הזמנת חדר</Link></Button>
+      {!viewAsGuest() && <BookingEmailsToggle className="mt-4" />}
 
       <section className="mt-6 space-y-3" aria-label="ההזמנות שלי">
         <div className="flex gap-1 rounded-xl bg-muted p-1 sm:max-w-sm">{tabBtn("upcoming", "קרובות", upcoming.length)}{tabBtn("past", "היסטוריה", past.length)}</div>

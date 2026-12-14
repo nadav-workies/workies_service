@@ -18,6 +18,7 @@ import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import AioIdentifyCard from "@/components/room-booking/AioIdentifyCard";
 import AioTenantCard from "@/components/room-booking/AioTenantCard";
 import { useViewAs } from "@/lib/viewAs";
+import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
 export default function RoomBooking() {
   const qc = useQueryClient();
@@ -143,6 +144,7 @@ export default function RoomBooking() {
         : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
       {me.account && !tenant?.identified && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
+      {!me.preview && <BookingEmailsToggle />}
 
       <section ref={calRef} className="rounded-2xl bg-card border border-border overflow-hidden scroll-mt-4" aria-label="יומן החדרים">
         <CalendarToolbar

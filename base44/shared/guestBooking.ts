@@ -1,5 +1,6 @@
 import { secrets } from 'base44:runtime';
 import { sendLoggedEmail } from './messageLog.ts';
+import { sendBookingEmail } from './bookingEmailPrefs.ts';
 import { aioBusyChecked } from './aio.ts';
 
 // Guest room booking. This module is the single layer that reads the catalog and the calendar.
@@ -217,7 +218,7 @@ function icsFile(b) {
 // A failed email never fails the booking; the failure is kept in the messages log.
 export function emailGuest(base44, b, key, vars, { ics = false, template = 'BookingConfirmed' } = {}) {
   if (!b.customer_email) return Promise.resolve();
-  return sendLoggedEmail(base44, {
+  return sendBookingEmail(base44, {
     source: 'bookings', key, recipientType: 'guest', to: b.customer_email, template_name: template, category: 'transactional',
     variables: { first_name: firstName(b), ...common(b), cta_url: `${APP_URL}/book/${b.token}`, payment: `₪${b.total_gross} כולל מע״מ`, ...vars },
     ...(ics ? { attachments: [icsFile(b)] } : {}),

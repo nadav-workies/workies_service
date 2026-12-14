@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
+import { sendBookingEmail } from '../../shared/bookingEmailPrefs.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
 import { aioCalendar, aioBusyChecked, aioRoomRates, aioPolicyFor, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
@@ -300,7 +301,7 @@ function emailBooker(base44, template, key, rows, variables) {
   const b = rows[0];
   if (!b.user_email) return;
   const dates = rows.map((r) => r.date).sort();
-  waitUntil(sendLoggedEmail(base44, {
+  waitUntil(sendBookingEmail(base44, {
     source: 'bookings', key, to: b.user_email, template_name: template, category: 'transactional',
     variables: {
       first_name: String(b.user_name || '').trim().split(' ')[0] || 'שלום',
