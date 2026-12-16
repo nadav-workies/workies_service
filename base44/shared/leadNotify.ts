@@ -4,7 +4,7 @@ import { sendLoggedEmail } from './messageLog.ts';
 // Recipients for every new lead: Haim Langer (operations) and Sally (sales)
 const LEAD_RECIPIENTS = ['maintenance@workies.co.il', 'sp2577@gmail.com'];
 
-export async function notifyNewLead(base44, campaignTitle, fields) {
+export async function notifyNewLead(base44, campaignTitle, fields, extraRecipients = []) {
   const rows = Object.entries(fields)
     .filter(([, v]) => v)
     .map(([k, v]) => `<tr><td style="padding:6px 12px;color:#6a7181">${escapeHtml(k)}</td><td style="padding:6px 12px;font-weight:600">${escapeHtml(v)}</td></tr>`)
@@ -21,7 +21,7 @@ export async function notifyNewLead(base44, campaignTitle, fields) {
     <table style="border-collapse:collapse;background:#f7f7f7;border-radius:10px">${rows}</table>
     <p style="margin-top:16px"><a href="https://service.workies.co.il/landing-pages" style="color:#f97015">לצפייה בכל הלידים במערכת</a></p>
   </div>`;
-  await Promise.all(LEAD_RECIPIENTS.map((to) =>
+  await Promise.all([...LEAD_RECIPIENTS, ...extraRecipients].map((to) =>
     sendLoggedEmail(base44, {
       source: 'leads', key: 'new_lead', recipientType: 'managers',
       to,

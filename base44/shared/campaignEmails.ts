@@ -9,7 +9,7 @@ export const EMAIL_CAMPAIGNS = {
   podcast: { entity: 'PodcastLead', page_type: 'sponsored', title: 'התנסות באולפן הפודקאסט', path: '/podcast' },
   workies_ai: { entity: 'WorkiesAILead', page_type: 'event', title: 'Workies AI | עמוד נחיתה עם Claude', path: '/workies-ai' },
   hr_meetup: { entity: 'HRMeetupLead', page_type: 'event', title: 'HR מחוץ לשגרה', path: '/hr-meetup' },
-  claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder' },
+  claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25 },
 };
 
 export async function campaignSettings(base44, campaign) {
@@ -84,8 +84,9 @@ export async function sendLeadConfirmation(base44, campaign, lead) {
   const s = await campaignSettings(base44, campaign);
   if (!s || !s.confirmation || !['event', 'sponsored'].includes(s.page_type)) return null;
   const isEvent = s.page_type === 'event';
-  const template_name = !isEvent ? 'LeadReceived' : campaign === 'hr_meetup' ? 'HRMeetupConfirmation' : s.confirmation_template || 'EventConfirmation';
-  const key = `${isEvent ? 'event_confirmation' : 'lead_received'}_${campaign}`;
+  const waiting = !!(lead.waitlisted && s.waitlist_template);
+  const template_name = waiting ? s.waitlist_template : !isEvent ? 'LeadReceived' : campaign === 'hr_meetup' ? 'HRMeetupConfirmation' : s.confirmation_template || 'EventConfirmation';
+  const key = `${waiting ? 'event_waitlist' : isEvent ? 'event_confirmation' : 'lead_received'}_${campaign}`;
   if (!await confirmationAllowed(base44, key, email)) return { success: false, reason: 'rate_limited', message: 'confirmation skipped: send limit reached' };
   return sendLoggedEmail(base44, {
     source: campaign === 'hr_meetup' ? 'hr_meetup' : 'leads',

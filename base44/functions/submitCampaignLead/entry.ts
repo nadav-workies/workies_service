@@ -10,6 +10,7 @@ async function confirm(base44, campaign, lead) {
 }
 import { sendLeadWebhook } from '../../shared/leadWebhook.ts';
 import { upsertContacts } from '../../shared/mailContacts.ts';
+import { belongsInWaitlist } from '../../shared/waitlist.ts';
 import { syncHunter } from '../../shared/hunterSync.ts';
 import { validLeadEmail } from '../../shared/leadEmail.ts';
 
@@ -60,17 +61,20 @@ export default async function(req) {
       const address = email.toLowerCase();
       // Already registered: confirm without exposing the existing registration's private code.
       const { items: same } = await db.ClaudeMarketingLead.filter({ email: address, status: { $ne: 'not_relevant' } }, { limit: 1 });
-      if (same.length) return Response.json({ success: true, already_registered: true });
-      const lead = await db.ClaudeMarketingLead.create({ name, phone, email: address, status: 'new', rsvp_token: crypto.randomUUID(), marketing_consent: true, consent_at: new Date().toISOString(), calendar_saved: false });
+      if (same.length) return Response.json({ success: true, already_registered: true, waitlisted: !!same[0].waitlisted });
+      const lead = await db.ClaudeMarketingLead.create({ name, phone, email: address, status: 'new', rsvp_token: crypto.randomUUID(), marketing_consent: true, consent_at: new Date().toISOString(), calendar_saved: false, waitlisted: false });
+      lead.waitlisted = await belongsInWaitlist(base44, campaign, lead.id);
+      if (lead.waitlisted) await db.ClaudeMarketingLead.update(lead.id, { waitlisted: true });
       await upsertContacts(db.MailContact, [{ email: address, name, phone }], { source: campaign, consent: 'subscribed' }).catch((e) => console.error('mail contact failed', e.message));
-      const [, , sent, synced] = await Promise.all([
-        notifyNewLead(base44, 'שיווק עם Claude', { 'שם': name, 'טלפון': phone, 'מייל': address }),
-        sendLeadWebhook(base44, campaign, { lead_id: lead.id, name, phone, email: address }, body.sid),
+      const [, , sent] = await Promise.all([
+        notifyNewLead(base44, lead.waitlisted ? 'שיווק עם Claude · רשימת המתנה' : 'שיווק עם Claude', { 'שם': name, 'טלפון': phone, 'מייל': address, 'מצב': lead.waitlisted ? 'נכנס/ה לרשימת המתנה. כל המקומות תפוסים' : '' }, lead.waitlisted ? ['nadav@selfiebiz.co.il'] : []),
+        sendLeadWebhook(base44, campaign, { lead_id: lead.id, name, phone, email: address, waitlisted: lead.waitlisted }, body.sid),
         confirm(base44, campaign, lead),
-        syncHunter(campaign, lead),
       ]);
-      await db.ClaudeMarketingLead.update(lead.id, { confirmation_sent: sent, hunter_synced: !!synced });
-      return Response.json({ success: true, token: lead.rsvp_token });
+      await db.ClaudeMarketingLead.update(lead.id, { confirmation_sent: sent });
+      const synced = await syncHunter(campaign, lead);
+      await db.ClaudeMarketingLead.update(lead.id, { hunter_synced: !!synced });
+      return Response.json({ success: true, token: lead.rsvp_token, waitlisted: lead.waitlisted });
     }
     if (campaign === 'workies_ai') {
       const business_name = String(body.business_name || '').trim().slice(0, 150);

@@ -43,7 +43,7 @@ export default function EventRsvp() {
       {state === "error" && <div className="text-center space-y-3"><h1 className="text-xl font-bold">התשובה לא נשמרה</h1><Button className="w-full" onClick={() => setState("ready")}>לנסות שוב</Button></div>}
       {state === "ready" && info && <>
         <div className="text-center space-y-1">
-          <h1 className="text-2xl font-bold">{info.first_name ? `${info.first_name}, מגיעים?` : "מגיעים?"}</h1>
+          <h1 className="text-2xl font-bold">{info.waitlisted ? "אתם ברשימת ההמתנה" : info.first_name ? `${info.first_name}, מגיעים?` : "מגיעים?"}</h1>
           <p className="text-muted-foreground">{info.event_name}</p>
         </div>
         <div className="rounded-xl bg-primary/10 p-4 space-y-2 text-sm">
@@ -51,17 +51,21 @@ export default function EventRsvp() {
           {info.event_time && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" />{info.event_time}</p>}
           {info.event_location && <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" />{info.event_location}</p>}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        {info.waitlisted && <div className="space-y-4 text-center">
+          <p className="text-sm">{info.rsvp_status === "not_attending" ? "הסרנו אתכם מרשימת ההמתנה." : "אם יתפנה מקום, נתקשר אליכם ונשלח אישור הרשמה במייל."}</p>
+          {info.rsvp_status !== "not_attending" && <Button variant="outline" className="h-12 w-full" disabled={!!saving} onClick={() => answer("not_attending")}>להסיר אותי מהרשימה</Button>}
+        </div>}
+        {!info.waitlisted && <div className="grid grid-cols-2 gap-3">
           <Button onClick={() => answer("attending")} disabled={!!saving} variant={info.rsvp_status === "attending" ? "default" : "outline"} className="h-12 gap-2 text-base">{saving === "attending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}{RSVP.attending}</Button>
           <Button onClick={() => answer("not_attending")} disabled={!!saving} variant={info.rsvp_status === "not_attending" ? "secondary" : "outline"} className="h-12 gap-2 text-base">{saving === "not_attending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}{RSVP.not_attending}</Button>
-        </div>
+        </div>}
         {info.calendar && info.rsvp_status !== "not_attending" && <div className="space-y-3 border-t pt-5">
           <p className="text-center font-bold">{info.calendar_saved ? "האירוע סומן כשמור ביומן" : "שומרים ביומן"}</p>
           <Button asChild className="h-12 w-full text-base"><a {...cal.main} onClick={saved}>הוספה ליומן</a></Button>
           <p className="text-center text-sm"><a {...cal.other} onClick={saved} className="inline-block py-1 underline text-muted-foreground">{cal.otherLabel}</a></p>
           <Button asChild className="h-12 w-full gap-2 bg-[#33CCFF] text-black hover:bg-[#6FDBFF]"><a href={WAZE_URL} target="_blank" rel="noopener noreferrer"><WazeIcon className="w-6 h-6" />ניווט עם Waze</a></Button>
         </div>}
-        {info.rsvp_status && <p role="status" className="text-center text-sm">{info.rsvp_status === "attending" ? "תודה! רשמנו שמגיעים. מחכים לראות אותך." : "תודה שעדכנת. נשמח לראות אותך באירוע הבא."}<br /><span className="text-muted-foreground">אפשר לשנות את התשובה בכל עת.</span></p>}
+        {info.rsvp_status && !info.waitlisted && <p role="status" className="text-center text-sm">{info.rsvp_status === "attending" ? "תודה! רשמנו שמגיעים. מחכים לראות אותך." : "תודה שעדכנת. נשמח לראות אותך באירוע הבא."}<br /><span className="text-muted-foreground">אפשר לשנות את התשובה בכל עת.</span></p>}
       </>}
     </section>
   </main>;

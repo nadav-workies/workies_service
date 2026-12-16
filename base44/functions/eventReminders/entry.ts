@@ -39,7 +39,7 @@ export default async function(req) {
       const seen = new Set();
       const pending = (await pageAll(db[s.entity], { status: { $ne: 'not_relevant' } })).filter((l) => {
         const email = String(l.email || '').trim().toLowerCase();
-        if (s.reminder_template && (!l.rsvp_token || l.rsvp_status === 'not_attending')) return false;
+        if (s.reminder_template && (!l.rsvp_token || l.rsvp_status === 'not_attending' || l.waitlisted)) return false;
         if (!email || done.has(email) || seen.has(email)) return false;
         seen.add(email);
         return true;

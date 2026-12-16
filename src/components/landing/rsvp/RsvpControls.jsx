@@ -31,11 +31,20 @@ export default function RsvpControls({ lead, entity, campaign, onSaved }) {
     if (!data.sent) throw new Error();
     toast({ title: "בקשת אישור הגעה נשלחה במייל" });
   });
+  const promote = () => run("promote", async () => {
+    const { data } = await base44.functions.invoke("eventRsvp", { action: "promote", campaign, lead_id: lead.id });
+    await onSaved();
+    toast({ title: "המקום אושר", description: data.sent ? "אישור הרשמה נשלח במייל." : "מייל האישור לא נשלח. כדאי לעדכן בטלפון." });
+  });
   const pick = (status, Icon, on) => <Button type="button" size="sm" variant="outline" disabled={!!busy} onClick={() => mark(status)} aria-pressed={lead.rsvp_status === status}
     className={cn("h-9 gap-1.5 transition-colors", lead.rsvp_status === status && on)}>
     {busy === status ? <Loader2 className="w-4 h-4 animate-spin" /> : <Icon className="w-4 h-4" />}{RSVP[status]}
   </Button>;
   return <div className="border-t px-4 py-3 space-y-2">
+    {lead.waitlisted && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+      <span className="text-sm font-bold text-amber-800">ברשימת המתנה</span>
+      <Button type="button" size="sm" disabled={!!busy} onClick={promote} className="h-9 gap-1.5">{busy === "promote" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}אישור מקום ושליחת מייל</Button>
+    </div>}
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm font-medium me-1">אישור הגעה</span>
       {pick("attending", Check, "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-600/90 hover:text-white")}

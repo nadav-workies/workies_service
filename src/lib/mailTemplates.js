@@ -10,12 +10,13 @@ export const TEMPLATE_LABELS = {
   EventReminderThreeDays: "תזכורת 3 ימים לפני אירוע",
   EventReminderTomorrow: "תזכורת יום לפני אירוע",
   ClaudeConfirmation: "אישור הרשמה לסדנת Claude",
+  ClaudeWaitlist: "רשימת המתנה לסדנת Claude",
   ClaudeReminder: "תזכורות לסדנת Claude (3 ימים, יום לפני, בוקר האירוע)",
   MailingOffice: "דיוור בסגנון משרד",
   MailingEvent: "דיוור בסגנון אירוע",
   MailingPodcast: "דיוור בסגנון פודקאסט",
 };
-export const SYSTEM_TEMPLATES = ["LeadReceived", "EventConfirmation", "HRMeetupConfirmation", "EventReminderThreeDays", "EventReminderTomorrow", "ClaudeConfirmation", "ClaudeReminder"];
+export const SYSTEM_TEMPLATES = ["LeadReceived", "EventConfirmation", "HRMeetupConfirmation", "EventReminderThreeDays", "EventReminderTomorrow", "ClaudeConfirmation", "ClaudeWaitlist", "ClaudeReminder"];
 
 // Marketing styles: the palette of each one is fixed and matches its landing page.
 // The sample copy comes from the live landing pages.

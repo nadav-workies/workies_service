@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { EMAIL_CAMPAIGNS, calendarOf, campaignSettings, eventVariables, hebrewDate } from '../../shared/campaignEmails.ts';
+import { EMAIL_CAMPAIGNS, calendarOf, campaignSettings, eventVariables, hebrewDate, sendLeadConfirmation } from '../../shared/campaignEmails.ts';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
+import { waitlistState } from '../../shared/waitlist.ts';
+import { notifyNewLead } from '../../shared/leadNotify.ts';
 import { syncHunter } from '../../shared/hunterSync.ts';
 import { validLeadEmail } from '../../shared/leadEmail.ts';
 
@@ -28,6 +30,9 @@ export default async function (req) {
     if (!def) return Response.json({ error: 'Unknown campaign' }, { status: 400 });
     const entity = base44.asServiceRole.entities[def.entity];
 
+    // Tells the public form whether registration now goes to the waiting list.
+    if (body.action === 'status') return Response.json({ full: def.capacity ? (await waitlistState(base44, body.campaign)).full : false });
+
     if (['get', 'respond', 'calendar', 'verify'].includes(body.action)) {
       if (!validToken(body.token)) return Response.json({ error: 'Invalid link' }, { status: 404 });
       const { items } = await entity.filter({ rsvp_token: body.token }, { limit: 1 });
@@ -36,7 +41,7 @@ export default async function (req) {
       // Hunter asks whether the details it received belong to this registrant. Nothing personal is returned.
       if (body.action === 'verify') {
         const same = lead.name === body.name && lead.phone === body.phone && lead.email === body.email;
-        return Response.json(same ? { ok: true, calendar_saved: !!lead.calendar_saved, rsvp_status: lead.rsvp_status || '', registered_at: lead.created_date } : { ok: false });
+        return Response.json(same ? { ok: true, waitlisted: !!lead.waitlisted, confirmation_sent: !!lead.confirmation_sent, calendar_saved: !!lead.calendar_saved, rsvp_status: lead.rsvp_status || '', registered_at: lead.created_date } : { ok: false });
       }
       if (body.action === 'calendar') {
         if (body.campaign !== 'claude_marketing') return Response.json({ error: 'Unknown action' }, { status: 400 });
@@ -47,9 +52,14 @@ export default async function (req) {
         return Response.json({ calendar_saved: true });
       }
       if (body.action === 'respond') {
-        if (!CHOICES.includes(body.choice)) return Response.json({ error: 'Invalid choice' }, { status: 400 });
+        if (!CHOICES.includes(body.choice) || (lead.waitlisted && body.choice === 'attending')) return Response.json({ error: 'Invalid choice' }, { status: 400 });
         await entity.update(lead.id, { rsvp_status: body.choice, rsvp_at: new Date().toISOString(), rsvp_source: 'link', rsvp_by: lead.name || '' });
         await syncHunter(body.campaign, lead);
+        // A seat was given up while people are waiting: tell the team so they can approve the next one.
+        if (def.capacity && body.choice === 'not_attending' && lead.rsvp_status !== 'not_attending' && !lead.waitlisted) {
+          const { waiting } = await waitlistState(base44, body.campaign);
+          if (waiting.length) await notifyNewLead(base44, 'שיווק עם Claude · התפנה מקום', { 'שם': lead.name, 'ביטל/ה הגעה': 'כן', 'הבא/ה ברשימת ההמתנה': waiting[0].name, 'טלפון': waiting[0].phone, 'ממתינים': String(waiting.length) }, ['nadav@selfiebiz.co.il']);
+        }
         return Response.json({ rsvp_status: body.choice });
       }
       const s = await campaignSettings(base44, body.campaign);
@@ -57,17 +67,29 @@ export default async function (req) {
         first_name: String(lead.name || '').trim().split(' ')[0],
         event_name: s.event_name, event_date: hebrewDate(s.event_date), event_time: s.event_time,
         event_location: s.event_location, rsvp_status: lead.rsvp_status || '',
-        calendar: body.campaign === 'claude_marketing' ? calendarOf(s) : null, calendar_saved: !!lead.calendar_saved,
+        calendar: body.campaign === 'claude_marketing' && !lead.waitlisted ? calendarOf(s) : null, waitlisted: !!lead.waitlisted, calendar_saved: !!lead.calendar_saved,
       });
     }
 
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (!canManage(user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
-    if (!['link', 'send'].includes(body.action)) return Response.json({ error: 'Unknown action' }, { status: 400 });
+    if (!['link', 'send', 'promote'].includes(body.action)) return Response.json({ error: 'Unknown action' }, { status: 400 });
     if (!body.lead_id) return Response.json({ error: 'lead_id is required' }, { status: 400 });
     const lead = await entity.get(body.lead_id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!lead) return Response.json({ error: 'Not found' }, { status: 404 });
+
+    // Gives a waiting registrant a seat: confirmation email and a move to the registrants' list in Hunter.
+    if (body.action === 'promote') {
+      if (!lead.waitlisted) return Response.json({ error: 'הנרשם/ת לא ברשימת המתנה' }, { status: 400 });
+      const seated = { ...lead, waitlisted: false };
+      await entity.update(lead.id, { waitlisted: false, promoted_at: new Date().toISOString() });
+      const res = await sendLeadConfirmation(base44, body.campaign, seated).catch((e) => ({ success: false, message: e.message }));
+      const sent = !!res && res.success !== false;
+      await entity.update(lead.id, { confirmation_sent: sent });
+      await syncHunter(body.campaign, seated);
+      return Response.json({ sent });
+    }
 
     const token = await ensureToken(entity, lead);
     const url = rsvpUrl(body.campaign, token);

@@ -39,6 +39,8 @@ export const EVENT = {
 // Private code of the registrant, kept only for this browser visit.
 const KEY = "claude_marketing_token";
 export const saveToken = t => { try { sessionStorage.setItem(KEY, t || ""); } catch { /* private mode */ } };
+export const saveWaitlist = on => { try { sessionStorage.setItem("claude_marketing_waitlist", on ? "1" : ""); } catch { /* private mode */ } };
+export const isWaitlisted = () => { try { return sessionStorage.getItem("claude_marketing_waitlist") === "1"; } catch { return false; } };
 export const loadToken = () => { try { return sessionStorage.getItem(KEY) || ""; } catch { return ""; } };
 
 // Marks that the registrant pressed "save to calendar". Never blocks the click.

@@ -265,6 +265,7 @@ html:has(.cmk){-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavi
 .cmk .scene-edit{cursor:pointer;outline:3px dashed var(--cl);outline-offset:-6px}
 .cmk .adm{position:sticky;top:0;z-index:30;background:var(--cl);color:var(--teal);text-align:center;font-weight:700;font-size:15px;padding:8px}
 .cmk .adm button{text-decoration:underline;font-weight:800}
+.cmk .full{background:var(--cls);border-radius:14px;padding:12px 16px;font-size:17px;line-height:1.45}
 .cmk .err{font-size:16px;font-weight:700;color:#8A4B00;text-align:center}
 .cmk .btn[disabled]{opacity:.65;cursor:default}
 .cmk.ty{background:linear-gradient(160deg,var(--teal),var(--teal2));color:#fff;display:flex;flex-direction:column}

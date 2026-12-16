@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { getLeadSid } from "@/lib/ctmSid";
 import CallboxSidField from "@/components/landing/CallboxSidField";
 import { completeLandingLead } from "@/lib/landingTracking";
-import { CAMPAIGN, saveToken } from "@/lib/claudeEvent";
+import { CAMPAIGN, saveToken, saveWaitlist } from "@/lib/claudeEvent";
 
 const RULES = {
   name: [v => v.length > 1, "חסר שם"],
@@ -16,6 +16,8 @@ export default function ClaudeMarketingForm() {
   const [bad, setBad] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [full, setFull] = useState(false);
+  useEffect(() => { base44.functions.invoke("eventRsvp", { action: "status", campaign: CAMPAIGN }).then(({ data }) => setFull(!!data.full)).catch(() => {}); }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -32,6 +34,7 @@ export default function ClaudeMarketingForm() {
       const res = await base44.functions.invoke("submitCampaignLead", { campaign: CAMPAIGN, ...data, marketing_consent: true, sid: getLeadSid() });
       if (!res.data?.success) throw new Error("Lead not saved");
       saveToken(res.data.token);
+      saveWaitlist(res.data.waitlisted);
       completeLandingLead(CAMPAIGN);
     } catch (err) {
       setError(err?.response?.data?.error || "ההרשמה לא נשלחה. נסו שוב בעוד רגע.");
@@ -41,10 +44,11 @@ export default function ClaudeMarketingForm() {
 
   return <form onSubmit={submit} noValidate>
     <CallboxSidField />
+    {full && <p className="full" role="status"><b>25 המקומות נתפסו.</b> אפשר להצטרף לרשימת ההמתנה, ונחזור אליכם אם יתפנה מקום.</p>}
     {FIELDS.map(([name, label, props]) => <label key={name}>{label}<input name={name} required disabled={busy} className={bad[name] ? "bad" : ""} aria-invalid={!!bad[name]} {...props} />{bad[name] && <em>{bad[name]}</em>}</label>)}
     <label className="c"><input type="checkbox" name="consent" disabled={busy} /><span>מאשר/ת לקבל מ־Workies עדכונים ודיוור. אפשר להסיר בכל עת{bad.consent && <><br /><em>{bad.consent}</em></>}</span></label>
     {error && <p className="err" role="alert">{error}</p>}
-    <button className="btn" type="submit" disabled={busy}>{busy ? "שולחים…" : "הרשמה"}</button>
-    <p className="fn">אישור הרשמה וקישור להתקנת Claude יישלחו למייל</p>
+    <button className="btn" type="submit" disabled={busy}>{busy ? "שולחים…" : full ? "הצטרפות לרשימת ההמתנה" : "הרשמה"}</button>
+    <p className="fn">{full ? "אישור כניסה לרשימת ההמתנה יישלח למייל" : "אישור הרשמה וקישור להתקנת Claude יישלחו למייל"}</p>
   </form>;
 }

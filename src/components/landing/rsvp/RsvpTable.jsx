@@ -11,7 +11,7 @@ export default function RsvpTable({ leads, calendar = false }) {
       </thead>
       <tbody className="divide-y">
         {leads.map(l => <tr key={l.id} className="hover:bg-muted/30 transition-colors">
-          <td className="px-3 py-2.5 font-medium whitespace-nowrap">{l.name}</td>
+          <td className="px-3 py-2.5 font-medium whitespace-nowrap">{l.name}{l.waitlisted && <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">המתנה</span>}</td>
           <td className="px-3 py-2.5 whitespace-nowrap"><bdi dir="ltr">{l.phone}</bdi></td>
           <td className="px-3 py-2.5"><bdi dir="ltr" className="break-all">{l.email}</bdi></td>
           <td className="px-3 py-2.5 text-muted-foreground">{[l.organization || l.business_name, l.job_title].filter(Boolean).join(" · ")}</td>

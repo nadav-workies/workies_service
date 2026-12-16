@@ -119,6 +119,16 @@
       "type": "boolean",
       "default": false,
       "description": "הועבר/ה להנטר"
+    },
+    "waitlisted": {
+      "type": "boolean",
+      "default": false,
+      "description": "ברשימת המתנה (מעל מכסת המשתתפים)"
+    },
+    "promoted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "מועד אישור מקום מתוך רשימת ההמתנה"
     }
   },
   "required": [
