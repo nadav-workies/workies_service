@@ -45,6 +45,14 @@ export function eventVariables(s, name) {
   };
 }
 
+// Calendar entry for campaigns whose hours are a clear range ("17:00–18:30").
+export function calendarOf(s) {
+  const [start, end] = String(s.event_time).match(/\d{1,2}:\d{2}/g) || [];
+  if (!s.event_date || !start || !end) return null;
+  const pad = (t) => t.padStart(5, '0');
+  return { name: s.event_name, date: s.event_date, start: pad(start), end: pad(end), location: s.event_location, url: s.url };
+}
+
 // Extra variables for campaigns with their own emails: the personal page holds the calendar buttons, so a save is recorded.
 export function personalVariables(s, lead, days) {
   const when = { 3: ['עוד 3 ימים', 'עוד 3 ימים נפגשים'], 1: ['מחר', 'מחר נפגשים'], 0: ['היום', 'היום נפגשים'] }[days] || ['תזכורת', 'נפגשים בקרוב'];

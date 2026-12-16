@@ -1,20 +1,24 @@
 // Calendar and navigation links for an event: { name, date: "YYYY-MM-DD", start: "HH:MM", end: "HH:MM", location, url }
 const stamp = (date, time) => `${date.replace(/-/g, "")}T${time.replace(":", "")}00`;
-const esc = s => String(s || "").replace(/[\;,]/g, c => `\\${c}`).replace(/\n/g, "\\n");
 
 export const WAZE_URL = `https://waze.com/ul?q=${encodeURIComponent("אליהו נאוי 24 באר שבע")}&navigate=yes`;
 
+// Calendar file served by the app, so the phone opens it in its own calendar.
+export const icsUrl = campaign => `/functions/eventIcs?c=${campaign}`;
+
 export const googleCalendarUrl = e => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.name)}&dates=${stamp(e.date, e.start)}/${stamp(e.date, e.end)}&ctz=Asia/Jerusalem&details=${encodeURIComponent(e.url || "")}&location=${encodeURIComponent(e.location)}`;
 
-export function downloadIcs(e) {
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Workies//Events//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-    `UID:${e.date}-${stamp(e.date, e.start)}@service.workies.co.il`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
-    `DTSTART;TZID=Asia/Jerusalem:${stamp(e.date, e.start)}`, `DTEND;TZID=Asia/Jerusalem:${stamp(e.date, e.end)}`,
-    `SUMMARY:${esc(e.name)}`, `LOCATION:${esc(e.location)}`, `DESCRIPTION:${esc(e.url)}`,
-    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:תזכורת", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "workies-event.ics" });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+// The one calendar link that fits this device, plus an alternative.
+export function calendarLinks(e, campaign) {
+  const ua = navigator.userAgent;
+  const google = googleCalendarUrl(e);
+  const file = { href: icsUrl(campaign) };
+  const web = { href: google, target: "_blank", rel: "noopener noreferrer" };
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { main: file, other: web, otherLabel: "יש לי יומן Google" };
+  // Android: straight into the Google Calendar app; without the app it falls back to the website.
+  if (/Android/.test(ua)) return {
+    main: { href: `intent://${google.slice(8)}#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(google)};end` },
+    other: file, otherLabel: "יש לי יומן אחר",
+  };
+  return { main: web, other: file, otherLabel: "יומן Apple / Outlook" };
 }

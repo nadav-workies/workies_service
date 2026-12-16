@@ -1,5 +1,3 @@
-import { base44 } from "@/api/base44Client";
-
 const IMG = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/";
 const VID = "https://media.base44.com/videos/public/6a1d5a36316988d9f113f88e/";
 
@@ -45,5 +43,5 @@ export const loadToken = () => { try { return sessionStorage.getItem(KEY) || "";
 
 // Marks that the registrant pressed "save to calendar". Never blocks the click.
 export function markCalendar(campaign, token) {
-  if (token) base44.functions.invoke("eventRsvp", { action: "calendar", campaign, token }).catch(() => {});
+  if (token) fetch("/functions/eventRsvp", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "calendar", campaign, token }) }).catch(() => {});
 }

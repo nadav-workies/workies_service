@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { EMAIL_CAMPAIGNS, campaignSettings, eventVariables, hebrewDate } from '../../shared/campaignEmails.ts';
+import { EMAIL_CAMPAIGNS, calendarOf, campaignSettings, eventVariables, hebrewDate } from '../../shared/campaignEmails.ts';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { syncHunter } from '../../shared/hunterSync.ts';
 import { validLeadEmail } from '../../shared/leadEmail.ts';
@@ -10,14 +10,6 @@ const CHOICES = ['attending', 'not_attending'];
 const canManage = (u) => ['admin', 'manager'].includes(u?.role) || LEAD_ROLES.includes(u?.internal_role);
 const validToken = (t) => typeof t === 'string' && /^[0-9a-f-]{36}$/i.test(t);
 const rsvpUrl = (campaign, token) => `${SITE}/rsvp?c=${campaign}&t=${token}`;
-
-// Calendar entry for campaigns whose hours are a clear range ("17:00–18:30").
-function calendarOf(s) {
-  const [start, end] = String(s.event_time).match(/\d{1,2}:\d{2}/g) || [];
-  if (!s.event_date || !start || !end) return null;
-  const pad = (t) => t.padStart(5, '0');
-  return { name: s.event_name, date: s.event_date, start: pad(start), end: pad(end), location: s.event_location, url: s.url };
-}
 
 async function ensureToken(entity, lead) {
   if (lead.rsvp_token) return lead.rsvp_token;

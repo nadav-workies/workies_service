@@ -278,6 +278,8 @@ html:has(.cmk){-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavi
 .cmk .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cmk .act{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:12px 16px;border:2px solid var(--turq);border-radius:16px;background:#fff;color:var(--teal);font:700 17px/1.25 Rubik,Arial,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
 .cmk .act.on{background:var(--turq)}
+.cmk .act.big{grid-column:1/-1;min-height:62px;font-size:20px}
+.cmk .tyn a{display:inline-block;padding:8px 0;color:var(--deep);font-weight:700}
 .cmk .act.wz{grid-column:1/-1;background:#33CCFF;border-color:#33CCFF}
 .cmk .act svg{width:26px;height:26px;flex:none}
 .cmk .act:hover{background:var(--aqua)}.cmk .act.on:hover{background:#3DBDC9}.cmk .act.wz:hover{background:#6FDBFF}
