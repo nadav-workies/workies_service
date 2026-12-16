@@ -7,11 +7,12 @@ import LeadCopyButton from "@/components/landing/LeadCopyButton";
 import CopyField from "@/components/landing/CopyField";
 import LeadDeleteButton from "@/components/landing/LeadDeleteButton";
 import RsvpControls from "@/components/landing/rsvp/RsvpControls";
+import RegistrantHistory from "@/components/landing/claude/RegistrantHistory";
 
 export const STATUSES = { new: "חדש", contacted: "נוצר קשר", scheduled: "תואמה התנסות", completed: "ההתנסות בוצעה", not_relevant: "לא רלוונטי" };
 const AIO_URL = "https://workies-aio-docs-production.up.railway.app/pipeline";
 
-export default function DailyOfficeLeadRow({ lead, onSaved, entity = "DailyOfficeLead", category = "התנסות במשרד יומי", canDelete = false, rsvpCampaign = "" }) {
+export default function DailyOfficeLeadRow({ lead, onSaved, entity = "DailyOfficeLead", category = "התנסות במשרד יומי", canDelete = false, rsvpCampaign = "", history = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function update(status) {
@@ -37,6 +38,7 @@ export default function DailyOfficeLeadRow({ lead, onSaved, entity = "DailyOffic
         {company && <div className="flex items-center gap-1"><Building2 className="w-4 h-4 shrink-0 text-muted-foreground" /><span className="ms-1">{company}</span><CopyField value={company} label="חברה" /></div>}
         {role && <div className="flex items-center gap-1 text-muted-foreground"><span>{lead.team_size && !lead.job_title && !lead.session ? role : `תפקיד: ${role}`}</span><CopyField value={lead.job_title || lead.session || lead.team_size} label="תפקיד" /></div>}
       </div>
+      {history && <RegistrantHistory h={history} />}
     </div>
     {rsvpCampaign && <RsvpControls lead={lead} entity={entity} campaign={rsvpCampaign} onSaved={onSaved} />}
     <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 p-3">
