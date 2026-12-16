@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import ShortageNotice from "@/components/room-booking/ShortageNotice";
 import { AIO_STALE, AIO_RETRY, FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd, addDays, timeRange, changeDeadline } from "@/lib/roomBooking";
 import CancelPolicyNotice from "@/components/room-booking/CancelPolicyNotice";
+import RoomGallery from "@/components/room-booking/RoomGallery";
 
 const Row = ({ label, id, children }) => (
   <div className="space-y-1.5"><label htmlFor={id} className="text-sm font-medium">{label}</label>{children}</div>
@@ -94,6 +95,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
           <DialogTitle>{editing ? "עריכת הזמנה" : "הזמנה חדשה"}</DialogTitle>
           <DialogDescription>{viaAio ? `${tenant?.company || "לקוח מזוהה"} · הזמנה ביומן AIO` : me.account ? `${me.account.name} · ${me.name}` : "הזמנה מטעם הצוות"}</DialogDescription>
         </DialogHeader>
+        <RoomGallery key={space.id} space={space} />
         <form onSubmit={submit} className="space-y-4">
           <Row label="חדר" id="rb-space">
             <select id="rb-space" className={FIELD} value={f.space_id} onChange={(e) => set({ space_id: e.target.value })}>

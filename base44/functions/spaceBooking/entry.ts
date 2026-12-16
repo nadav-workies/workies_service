@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { waitUntil } from 'base44:runtime';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
 import { sendBookingEmail } from '../../shared/bookingEmailPrefs.ts';
+import { bookingIcs } from '../../shared/bookingIcs.ts';
 import { guestBlocks, beginPayment, sumitCreds, APP_URL } from '../../shared/guestBooking.ts';
 import { PACKAGES, grossOf, confirmPackages } from '../../shared/creditPackages.ts';
 import { aioCalendar, aioBusyChecked, aioRoomRates, aioPolicyFor, AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
@@ -297,7 +298,7 @@ const dayMonth = (d) => `${+d.slice(8, 10)}.${+d.slice(5, 7)}`;
 const creditsText = (n) => (n === 1 ? 'קרדיט אחד' : `${n} קרדיטים`);
 
 // Emails the person who made the booking, after the response is sent. A failed email never fails the booking.
-function emailBooker(base44, template, key, rows, variables) {
+function emailBooker(base44, template, key, rows, variables, extra = {}) {
   const b = rows[0];
   if (!b.user_email) return;
   const dates = rows.map((r) => r.date).sort();
@@ -312,6 +313,7 @@ function emailBooker(base44, template, key, rows, variables) {
       cta_url: 'https://service.workies.co.il/room-booking',
       ...variables,
     },
+    ...extra,
   }).catch((e) => console.error('booking email failed', e.message)));
 }
 
@@ -605,6 +607,13 @@ export default async function (req) {
         });
         // Only a booking AIO confirmed with a booking number counts as made.
         if (!res.bookingId) throw aioError('TEMPORARILY_UNAVAILABLE', 503);
+        // Confirmed by AIO: the confirmation email goes out with the calendar invite attached.
+        const made = { booking_number: res.bookingId, space_name: space.name, title: subject, user_email: user.email, user_name: user.full_name, unit: 'hour', ...slot };
+        emailBooker(base44, 'BookingConfirmed', 'booking_confirmed', [made], {
+          headline: 'ההזמנה אושרה',
+          intro: 'החדר שמור עבורך ביומן AIO. זימון ליומן מצורף למייל הזה: פותחים את הקובץ ומוסיפים אותו ליומן שלך.',
+          payment: res.credits ? creditsText(res.credits) : 'לפי AIO',
+        }, { attachments: [bookingIcs(made)] });
         return Response.json({
           aio: true, skipped: [], balance: res.balanceAfter ?? null,
           created: [{ id: res.bookingId, booking_number: res.bookingId, credits: res.credits || 0, space_id: space.id, space_name: space.name, title: subject, ...slot }],

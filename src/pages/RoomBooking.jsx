@@ -19,6 +19,8 @@ import AioIdentifyCard from "@/components/room-booking/AioIdentifyCard";
 import AioTenantCard from "@/components/room-booking/AioTenantCard";
 import { useViewAs } from "@/lib/viewAs";
 import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
+import RoomCards from "@/components/room-booking/RoomCards";
+import AddToCalendarDialog from "@/components/room-booking/AddToCalendarDialog";
 
 export default function RoomBooking() {
   const qc = useQueryClient();
@@ -31,6 +33,7 @@ export default function RoomBooking() {
   const [detail, setDetail] = useState(null);
   const [preview, setPreview] = useState(null);
   const [buy, setBuy] = useState(null);
+  const [added, setAdded] = useState(null);
   const viewAs = useViewAs();
   const bookTrigger = useLocation().state?.book;
   const handled = useRef(null);
@@ -63,6 +66,11 @@ export default function RoomBooking() {
     calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     const room = data.spaces.find((s) => s.tenant_self_booking);
     if (!room) return toast({ title: "אין כרגע חדרים פתוחים להזמנה", description: data.aio?.rooms_ok === false ? "רשימת החדרים לא נטענה מ-AIO. נסו שוב בעוד דקה." : undefined });
+    bookRoom(room);
+  }, [bookTrigger, data]);
+
+  // Opens a new booking for a room at the next round hour (or tomorrow morning after hours).
+  function bookRoom(room) {
     const { rules: r, today, now } = data;
     const slot = r.slot_minutes || 30;
     const [h, m] = now.split(":").map(Number);
@@ -72,7 +80,7 @@ export default function RoomBooking() {
     start = Math.max(start, toMin(r.hours_from));
     setDate(day);
     selectRef.current?.({ space_id: room.id, date: day, start: fromMin(start), end: fromMin(start + 60) });
-  }, [bookTrigger, data]);
+  }
 
   if (isLoading) return <div className="flex justify-center py-24"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" /></div>;
   if (error) return <p className="py-16 text-center text-destructive" role="alert">{error.message}</p>;
@@ -108,6 +116,7 @@ export default function RoomBooking() {
     const balance = res.balance != null ? `יתרה ב-AIO: ${ltr(res.balance)}` : "";
     if (res.booking) return notify(res, res.aio ? "ההזמנה עודכנה ביומן AIO" : "השינויים נשמרו", balance || undefined);
     const credits = res.created.reduce((s, b) => s + b.credits, 0);
+    if (res.aio && !res.preview && res.created.length === 1) setAdded(res.created[0]);
     if (res.aio) return notify(res, `ההזמנה נכתבה ביומן AIO · ${res.created[0].booking_number}`, [credits ? `ירדו ${creditsLabel(credits)}` : "", balance].filter(Boolean).join(" · ") || undefined);
     notify(res,
       res.created.length > 1 ? `נוצרו ${res.created.length} הזמנות ונכנסו ליומן` : res.preview ? "ההזמנה נוצרה ונכנסה ליומן" : `ההזמנה נוצרה ונכנסה ליומן · ${res.created[0].booking_number}`,
@@ -126,9 +135,7 @@ export default function RoomBooking() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">{staff ? "יומן החדרים" : "היומן שלי בוורקיז"}</h1>
-          {tenant?.identified
-            ? <p className="text-sm text-muted-foreground mt-0.5 truncate">{[tenant.company, tenant.office && `משרד ${tenant.office}`].filter(Boolean).join(" · ")}</p>
-            : me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
+          {!tenant?.identified && me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
         </div>
         {staff && (
           <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0" title="ניהול הזמנות חללים">
@@ -144,6 +151,7 @@ export default function RoomBooking() {
         ? <AioTenantCard tenant={tenant} onEnd={signedOut} />
         : <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />)}
       {me.account && !tenant?.identified && <CreditsCard account={me.account} onBuy={() => setBuy({})} />}
+      {(!staff || tenant?.identified) && !me.preview && !roomsDown && <RoomCards spaces={spaces} onBook={bookRoom} />}
       <MyBookings data={data} onShow={showInCalendar} onOpen={setDetail} />
       {!me.preview && !showAio && <BookingEmailsToggle />}
 
@@ -176,6 +184,7 @@ export default function RoomBooking() {
       </section>
 
       {draft && <BookingDialog draft={draft} data={data} onClose={() => setDraft(null)} onDone={done} onStale={refresh} onBuy={(s) => { setDraft(null); setBuy({ shortage: s }); }} />}
+      {added && <AddToCalendarDialog booking={added} onClose={() => setAdded(null)} />}
       {buy && <BuyCreditsDialog data={data} shortage={buy.shortage} onClose={() => setBuy(null)} />}
       {detail && (
         <BookingDetailDialog
