@@ -32,6 +32,17 @@ export default function EventRsvp() {
     finally { setSaving(""); }
   }
 
+  // Moves someone who waits for the first date to the second one.
+  async function switchDate() {
+    setSaving("switch");
+    try {
+      await base44.functions.invoke("eventRsvp", { action: "switch", campaign, token });
+      const { data } = await base44.functions.invoke("eventRsvp", { action: "get", campaign, token });
+      setInfo(data);
+    } catch { setInfo(i => ({ ...i, offer: null, offerGone: true })); }
+    finally { setSaving(""); }
+  }
+
   const cal = info?.calendar ? calendarLinks(info.calendar, campaign) : null;
   const saved = () => { markCalendar(campaign, token); setInfo(i => ({ ...i, calendar_saved: true })); };
 
@@ -51,7 +62,12 @@ export default function EventRsvp() {
           {info.event_time && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" />{info.event_time}</p>}
           {info.event_location && <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" />{info.event_location}</p>}
         </div>
+        {info.waitlisted && info.offer && info.rsvp_status !== "not_attending" && <div className="space-y-3 rounded-xl border-2 border-primary p-4 text-center">
+          <p className="font-bold">נפתח מועד נוסף: {info.offer.date}, {info.offer.time}</p>
+          <Button className="h-12 w-full text-base" disabled={!!saving} onClick={switchDate}>{saving === "switch" ? <Loader2 className="w-4 h-4 animate-spin" /> : "לעבור למועד הנוסף"}</Button>
+        </div>}
         {info.waitlisted && <div className="space-y-4 text-center">
+          {info.offerGone && <p role="alert" className="text-sm font-bold">המעבר לא הושלם. ייתכן שגם המועד הנוסף התמלא. נשארתם ברשימת ההמתנה.</p>}
           <p className="text-sm">{info.rsvp_status === "not_attending" ? "הסרנו אתכם מרשימת ההמתנה." : "אם יתפנה מקום, נתקשר אליכם ונשלח אישור הרשמה במייל."}</p>
           {info.rsvp_status !== "not_attending" && <Button variant="outline" className="h-12 w-full" disabled={!!saving} onClick={() => answer("not_attending")}>להסיר אותי מהרשימה</Button>}
         </div>}

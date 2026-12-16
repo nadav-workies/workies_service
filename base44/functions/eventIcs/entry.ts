@@ -14,8 +14,9 @@ function utc(date, time) {
 export default async function (req) {
   try {
     const campaign = new URL(req.url).searchParams.get('c') || '';
+    const slot = new URL(req.url).searchParams.get('s') === '1' ? 1 : 0;
     if (!Object.hasOwn(EMAIL_CAMPAIGNS, campaign)) return new Response('Not found', { status: 404 });
-    const e = calendarOf(await campaignSettings(createClientFromRequest(req), campaign));
+    const e = calendarOf(await campaignSettings(createClientFromRequest(req), campaign, slot));
     if (!e) return new Response('Not found', { status: 404 });
     const ics = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Workies//Events//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',

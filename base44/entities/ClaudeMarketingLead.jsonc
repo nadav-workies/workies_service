@@ -129,6 +129,11 @@
       "type": "string",
       "format": "date-time",
       "description": "מועד אישור מקום מתוך רשימת ההמתנה"
+    },
+    "slot": {
+      "type": "number",
+      "default": 0,
+      "description": "מועד: 0 = 23.12, 1 = המועד הנוסף 28.12"
     }
   },
   "required": [

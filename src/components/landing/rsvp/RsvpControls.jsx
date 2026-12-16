@@ -41,6 +41,7 @@ export default function RsvpControls({ lead, entity, campaign, onSaved }) {
     {busy === status ? <Loader2 className="w-4 h-4 animate-spin" /> : <Icon className="w-4 h-4" />}{RSVP[status]}
   </Button>;
   return <div className="border-t px-4 py-3 space-y-2">
+    {campaign === "claude_marketing" && <p className="text-sm font-medium">מועד: {lead.slot ? "שני 28.12" : "רביעי 23.12"}</p>}
     {lead.waitlisted && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
       <span className="text-sm font-bold text-amber-800">ברשימת המתנה</span>
       <Button type="button" size="sm" disabled={!!busy} onClick={promote} className="h-9 gap-1.5">{busy === "promote" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}אישור מקום ושליחת מייל</Button>

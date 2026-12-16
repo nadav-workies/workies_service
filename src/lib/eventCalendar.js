@@ -4,7 +4,7 @@ const stamp = (date, time) => `${date.replace(/-/g, "")}T${time.replace(":", "")
 export const WAZE_URL = `https://waze.com/ul?q=${encodeURIComponent("אליהו נאוי 24 באר שבע")}&navigate=yes`;
 
 // Calendar file served by the app, so the phone opens it in its own calendar.
-export const icsUrl = campaign => `/functions/eventIcs?c=${campaign}`;
+export const icsUrl = (campaign, slot) => `/functions/eventIcs?c=${campaign}${slot ? "&s=1" : ""}`;
 
 export const googleCalendarUrl = e => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.name)}&dates=${stamp(e.date, e.start)}/${stamp(e.date, e.end)}&ctz=Asia/Jerusalem&details=${encodeURIComponent(e.url || "")}&location=${encodeURIComponent(e.location)}`;
 
@@ -12,7 +12,7 @@ export const googleCalendarUrl = e => `https://calendar.google.com/calendar/rend
 export function calendarLinks(e, campaign) {
   const ua = navigator.userAgent;
   const google = googleCalendarUrl(e);
-  const file = { href: icsUrl(campaign) };
+  const file = { href: icsUrl(campaign, e.slot) };
   const web = { href: google, target: "_blank", rel: "noopener noreferrer" };
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { main: file, other: web, otherLabel: "יש לי יומן Google" };
   // Android: straight into the Google Calendar app; without the app it falls back to the website.

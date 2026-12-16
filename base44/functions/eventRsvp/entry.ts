@@ -21,7 +21,7 @@ async function ensureToken(entity, lead) {
 }
 
 // RSVP for event landing pages.
-// Public (by the lead's own random code): get, respond, calendar, verify. Lead managers: link, send.
+// Public (by the lead's own random code): status, get, respond, calendar, switch, verify. Lead managers: link, send.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -31,9 +31,14 @@ export default async function (req) {
     const entity = base44.asServiceRole.entities[def.entity];
 
     // Tells the public form whether registration now goes to the waiting list.
-    if (body.action === 'status') return Response.json({ full: def.capacity ? (await waitlistState(base44, body.campaign)).full : false });
+    if (body.action === 'status') {
+      if (!def.capacity) return Response.json({ slot: 0, full: false, left: null });
+      const { slot, full, seats, capacity } = await waitlistState(base44, body.campaign);
+      const left = capacity - seats.length;
+      return Response.json({ slot, full, left: !full && left <= 5 ? left : null });
+    }
 
-    if (['get', 'respond', 'calendar', 'verify'].includes(body.action)) {
+    if (['get', 'respond', 'calendar', 'switch', 'verify'].includes(body.action)) {
       if (!validToken(body.token)) return Response.json({ error: 'Invalid link' }, { status: 404 });
       const { items } = await entity.filter({ rsvp_token: body.token }, { limit: 1 });
       const lead = items[0];
@@ -41,7 +46,7 @@ export default async function (req) {
       // Hunter asks whether the details it received belong to this registrant. Nothing personal is returned.
       if (body.action === 'verify') {
         const same = lead.name === body.name && lead.phone === body.phone && lead.email === body.email;
-        return Response.json(same ? { ok: true, waitlisted: !!lead.waitlisted, confirmation_sent: !!lead.confirmation_sent, calendar_saved: !!lead.calendar_saved, rsvp_status: lead.rsvp_status || '', registered_at: lead.created_date } : { ok: false });
+        return Response.json(same ? { ok: true, slot: lead.slot || 0, waitlisted: !!lead.waitlisted, confirmation_sent: !!lead.confirmation_sent, calendar_saved: !!lead.calendar_saved, rsvp_status: lead.rsvp_status || '', registered_at: lead.created_date } : { ok: false });
       }
       if (body.action === 'calendar') {
         if (body.campaign !== 'claude_marketing') return Response.json({ error: 'Unknown action' }, { status: 400 });
@@ -51,19 +56,37 @@ export default async function (req) {
         }
         return Response.json({ calendar_saved: true });
       }
+      // Someone waiting for the first date takes a seat on the second one.
+      if (body.action === 'switch') {
+        const state = def.capacity ? await waitlistState(base44, body.campaign) : {};
+        if (!state.opened || !lead.waitlisted || lead.slot) return Response.json({ error: 'Unavailable' }, { status: 400 });
+        if (state.full) return Response.json({ error: 'גם המועד הנוסף התמלא. נשארתם ברשימת ההמתנה.' }, { status: 409 });
+        const moved = { ...lead, slot: 1, waitlisted: false };
+        await entity.update(lead.id, { slot: 1, waitlisted: false, promoted_at: new Date().toISOString() });
+        const res = await sendLeadConfirmation(base44, body.campaign, moved).catch((e) => ({ success: false, message: e.message }));
+        await entity.update(lead.id, { confirmation_sent: !!res && res.success !== false });
+        await syncHunter(body.campaign, moved);
+        return Response.json({ switched: true });
+      }
       if (body.action === 'respond') {
         if (!CHOICES.includes(body.choice) || (lead.waitlisted && body.choice === 'attending')) return Response.json({ error: 'Invalid choice' }, { status: 400 });
         await entity.update(lead.id, { rsvp_status: body.choice, rsvp_at: new Date().toISOString(), rsvp_source: 'link', rsvp_by: lead.name || '' });
         await syncHunter(body.campaign, lead);
         // A seat was given up while people are waiting: tell the team so they can approve the next one.
         if (def.capacity && body.choice === 'not_attending' && lead.rsvp_status !== 'not_attending' && !lead.waitlisted) {
-          const { waiting } = await waitlistState(base44, body.campaign);
+          const { waiting } = (await waitlistState(base44, body.campaign)).of(lead.slot || 0);
           if (waiting.length) await notifyNewLead(base44, 'שיווק עם Claude · התפנה מקום', { 'שם': lead.name, 'ביטל/ה הגעה': 'כן', 'הבא/ה ברשימת ההמתנה': waiting[0].name, 'טלפון': waiting[0].phone, 'ממתינים': String(waiting.length) }, ['nadav@selfiebiz.co.il']);
         }
         return Response.json({ rsvp_status: body.choice });
       }
-      const s = await campaignSettings(base44, body.campaign);
+      const s = await campaignSettings(base44, body.campaign, lead.slot || 0);
+      let offer = null;
+      if (lead.waitlisted && !lead.slot && s.second_opened && !(await waitlistState(base44, body.campaign)).full) {
+        const next = await campaignSettings(base44, body.campaign, 1);
+        offer = { date: hebrewDate(next.event_date), time: next.event_time };
+      }
       return Response.json({
+        offer,
         first_name: String(lead.name || '').trim().split(' ')[0],
         event_name: s.event_name, event_date: hebrewDate(s.event_date), event_time: s.event_time,
         event_location: s.event_location, rsvp_status: lead.rsvp_status || '',
@@ -96,7 +119,7 @@ export default async function (req) {
     if (body.action === 'link') return Response.json({ url });
 
     if (!validLeadEmail(lead.email)) return Response.json({ error: 'לנרשם/ת אין כתובת מייל תקינה' }, { status: 400 });
-    const s = await campaignSettings(base44, body.campaign);
+    const s = await campaignSettings(base44, body.campaign, lead.slot || 0);
     let res;
     try {
       res = await sendLoggedEmail(base44, {

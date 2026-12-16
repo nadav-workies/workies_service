@@ -265,6 +265,20 @@ html:has(.cmk){-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavi
 .cmk .scene-edit{cursor:pointer;outline:3px dashed var(--cl);outline-offset:-6px}
 .cmk .adm{position:sticky;top:0;z-index:30;background:var(--cl);color:var(--teal);text-align:center;font-weight:700;font-size:15px;padding:8px}
 .cmk .adm button{text-decoration:underline;font-weight:800}
+.cmk .slots{display:grid;gap:7px;max-width:420px;margin-block:14px 16px}
+.cmk .slots .n{white-space:nowrap}
+.cmk .slots li{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 14px;border-radius:14px;font-size:calc(17px/var(--z));line-height:1.2}
+.cmk .slots .on{background:#fff;color:var(--teal);font-weight:700;animation:cmk-up .6s .5s cubic-bezier(.2,.7,.2,1) both}
+.cmk .slots .on b{white-space:nowrap;font-size:calc(clamp(19px,5.6vw,24px)/var(--z));font-weight:800}
+.cmk .slots .on>span{background:var(--aqua);border-radius:99px;padding:4px 10px;font-size:calc(15px/var(--z));white-space:nowrap}
+.cmk .slots .off{border:2px dashed rgba(255,255,255,.4);color:var(--soft)}
+.cmk .slots .off s{white-space:nowrap;font-size:calc(clamp(19px,5.6vw,24px)/var(--z));font-weight:700;text-decoration-thickness:3px;text-decoration-color:var(--cl)}
+.cmk .slots .off em{font-style:normal;background:var(--cl);color:var(--teal);font-weight:800;font-size:calc(16px/var(--z));white-space:nowrap;padding:4px 12px;border-radius:8px;transform:rotate(-3deg);animation:cmk-stamp .5s .9s cubic-bezier(.2,1.4,.4,1) both}
+.cmk .nw{background:var(--cls);border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:17px;line-height:1.45}
+.cmk .nw s{text-decoration-color:var(--cl);text-decoration-thickness:2px}
+@keyframes cmk-stamp{0%{opacity:0;transform:rotate(-3deg) scale(1.9)}100%{opacity:1;transform:rotate(-3deg)}}
+.cmk .ct{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cmk .ct small{font-size:calc(15px/var(--z));font-weight:700;line-height:1.15}
 .cmk .full{background:var(--cls);border-radius:14px;padding:12px 16px;font-size:17px;line-height:1.45}
 .cmk .err{font-size:16px;font-weight:700;color:#8A4B00;text-align:center}
 .cmk .btn[disabled]{opacity:.65;cursor:default}

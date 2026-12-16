@@ -9,6 +9,7 @@ const COLUMNS = [
   ["שם", l => l.name], ["טלפון", l => l.phone], ["מייל", l => l.email],
   ["חברה / ארגון", l => l.organization || l.business_name], ["תפקיד", l => l.job_title],
   ["מפגש", l => l.session], ["סטטוס", l => STATUSES[l.status] || l.status],
+  ["מועד", l => "waitlisted" in l ? (l.slot ? "28.12" : "23.12") : ""],
   ["מצב הרשמה", l => "waitlisted" in l ? (l.waitlisted ? "רשימת המתנה" : "רשום/ה") : ""],
   ["שמירה ביומן", l => "calendar_saved" in l ? (l.calendar_saved ? "שמר/ה" : "לא שמר/ה") : ""],
   ["תאריך פנייה", l => new Date(l.created_date).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })],

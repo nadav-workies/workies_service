@@ -7,7 +7,7 @@ const SESSIONS = [
   ["13.1", "סוכן שיווק", ["מערכת סוכנים אישיים שעובדת עם Base44", "ניהול מענה וכתיבת תגובות", "תובנות מהנתונים לפעולה הבאה"], "#062C36", "#fff"],
 ];
 
-export default function ClaudeSeries() {
+export default function ClaudeSeries({ slot }) {
   const track = useRef(null);
   const [cur, setCur] = useState(0);
   const step = () => track.current.children[0].offsetWidth + 20;
@@ -23,7 +23,7 @@ export default function ClaudeSeries() {
     <div className="tabs">{SESSIONS.map((s, i) => <button type="button" key={s[0]} aria-pressed={cur === i} onClick={() => go(i)}>מפגש {i + 1}</button>)}</div>
     <div className="trk" ref={track} tabIndex={0} aria-label="תוכנית המפגשים" onScroll={() => setCur(Math.min(3, Math.round(Math.abs(track.current.scrollLeft) / step())))}>
       {SESSIONS.map(([date, title, items, background, color], i) => <article key={date} style={{ background, color }}>
-        <div><small>מפגש {i + 1}, רביעי 17:00</small><b className="d n">{date}</b><h3>{title}</h3></div>
+        <div><small>מפגש {i + 1}, {i ? "רביעי" : slot.day} 17:00</small><b className="d n">{i ? date : slot.short}</b><h3>{title}</h3></div>
         <ul>{items.map(x => <li key={x}>{x}</li>)}</ul>
       </article>)}
     </div>

@@ -9,22 +9,26 @@ export const EMAIL_CAMPAIGNS = {
   podcast: { entity: 'PodcastLead', page_type: 'sponsored', title: 'התנסות באולפן הפודקאסט', path: '/podcast' },
   workies_ai: { entity: 'WorkiesAILead', page_type: 'event', title: 'Workies AI | עמוד נחיתה עם Claude', path: '/workies-ai' },
   hr_meetup: { entity: 'HRMeetupLead', page_type: 'event', title: 'HR מחוץ לשגרה', path: '/hr-meetup' },
-  claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25 },
+  claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25, hourly_cap: 100,
+    // The same workshop again. Opens by itself (shared/waitlist.ts) when the first date is full and min_waiting people wait.
+    second: { event_date: '2026-12-28', event_time: '17:00–18:30', last_day: '2026-12-27', min_waiting: 5, template: 'ClaudeSecondDate' } },
 };
 
-export async function campaignSettings(base44, campaign) {
+// slot 1 = the second date of a campaign that has one.
+export async function campaignSettings(base44, campaign, slot = 0) {
   const def = EMAIL_CAMPAIGNS[campaign];
   if (!def) return null;
   const { items } = await base44.asServiceRole.entities.CampaignValidity.filter({ campaign }, { sort: '-created_date', limit: 1 });
   const s = items[0] || {};
+  const date = slot && def.second ? def.second : s;
   return {
-    campaign, ...def,
+    campaign, ...def, slot: slot && def.second ? 1 : 0, second_opened: !!(def.second && s.second_opened_at),
     page_type: s.page_type || def.page_type,
     confirmation: s.confirmation_email_enabled !== false,
     reminders: s.reminders_enabled !== false,
     event_name: s.event_name || def.title,
-    event_date: s.event_date || '',
-    event_time: s.event_time || '',
+    event_date: date.event_date || '',
+    event_time: date.event_time || '',
     event_location: s.event_location || 'WORKIES, אליהו נאווי 24, באר שבע',
     event_program: s.event_program || '',
     url: SITE + def.path,
@@ -50,7 +54,7 @@ export function calendarOf(s) {
   const [start, end] = String(s.event_time).match(/\d{1,2}:\d{2}/g) || [];
   if (!s.event_date || !start || !end) return null;
   const pad = (t) => t.padStart(5, '0');
-  return { name: s.event_name, date: s.event_date, start: pad(start), end: pad(end), location: s.event_location, url: s.url };
+  return { name: s.event_name, date: s.event_date, start: pad(start), end: pad(end), location: s.event_location, url: s.url, slot: s.slot };
 }
 
 // Extra variables for campaigns with their own emails: the personal page holds the calendar buttons, so a save is recorded.
@@ -68,26 +72,26 @@ export function personalVariables(s, lead, days) {
 // Anti-relay limits for the public lead form: one confirmation per address per campaign per 30 days,
 // and at most HOURLY_CAP confirmations per campaign per hour.
 const HOURLY_CAP = 30;
-async function confirmationAllowed(base44, key, email) {
+async function confirmationAllowed(base44, key, email, cap = HOURLY_CAP) {
   const log = base44.asServiceRole.entities.NotificationLog;
   const since = (ms) => new Date(Date.now() - ms).toISOString();
   const [mine, recent] = await Promise.all([
     log.filter({ notification_key: key, recipient_email: email, created_date: { $gte: since(30 * 864e5) } }, { limit: 1 }),
-    log.filter({ notification_key: key, created_date: { $gte: since(36e5) } }, { limit: HOURLY_CAP }),
+    log.filter({ notification_key: key, created_date: { $gte: since(36e5) } }, { limit: cap }),
   ]);
-  return !(mine.items || mine).length && (recent.items || recent).length < HOURLY_CAP;
+  return !(mine.items || mine).length && (recent.items || recent).length < cap;
 }
 
 // Registration confirmation (event) or details-received confirmation (sponsored campaign).
 export async function sendLeadConfirmation(base44, campaign, lead) {
   const { name, email } = lead;
-  const s = await campaignSettings(base44, campaign);
+  const s = await campaignSettings(base44, campaign, lead.slot || 0);
   if (!s || !s.confirmation || !['event', 'sponsored'].includes(s.page_type)) return null;
   const isEvent = s.page_type === 'event';
   const waiting = !!(lead.waitlisted && s.waitlist_template);
   const template_name = waiting ? s.waitlist_template : !isEvent ? 'LeadReceived' : campaign === 'hr_meetup' ? 'HRMeetupConfirmation' : s.confirmation_template || 'EventConfirmation';
   const key = `${waiting ? 'event_waitlist' : isEvent ? 'event_confirmation' : 'lead_received'}_${campaign}`;
-  if (!await confirmationAllowed(base44, key, email)) return { success: false, reason: 'rate_limited', message: 'confirmation skipped: send limit reached' };
+  if (!await confirmationAllowed(base44, key, email, s.hourly_cap)) return { success: false, reason: 'rate_limited', message: 'confirmation skipped: send limit reached' };
   return sendLoggedEmail(base44, {
     source: campaign === 'hr_meetup' ? 'hr_meetup' : 'leads',
     key,

@@ -28,17 +28,25 @@ export default async function(req) {
     const db = base44.asServiceRole.entities;
     const report = [];
 
+    // A campaign with an open second date is handled once per date.
+    const runs = [];
     for (const campaign of Object.keys(EMAIL_CAMPAIGNS)) {
-      const s = await campaignSettings(base44, campaign);
+      const first = await campaignSettings(base44, campaign);
+      runs.push([campaign, first]);
+      if (first.second_opened) runs.push([campaign, await campaignSettings(base44, campaign, 1)]);
+    }
+
+    for (const [campaign, s] of runs) {
       if (s.page_type !== 'event' || !s.reminders || !s.event_date) continue;
       const days = Math.round((Date.parse(s.event_date) - Date.parse(today)) / 86400000);
       const reminder = KINDS[days] || (days === 0 && s.reminder_template ? MORNING : null);
       if (!reminder) continue;
-      const key = `event_reminder_${reminder.kind}_${campaign}`;
+      const key = `event_reminder_${reminder.kind}_${campaign}${s.slot ? '_2' : ''}`;
       const done = new Set((await pageAll(db.NotificationLog, { notification_key: key, status: 'sent' })).map((l) => String(l.recipient_email).toLowerCase()));
       const seen = new Set();
       const pending = (await pageAll(db[s.entity], { status: { $ne: 'not_relevant' } })).filter((l) => {
         const email = String(l.email || '').trim().toLowerCase();
+        if ((l.slot || 0) !== s.slot) return false;
         if (s.reminder_template && (!l.rsvp_token || l.rsvp_status === 'not_attending' || l.waitlisted)) return false;
         if (!email || done.has(email) || seen.has(email)) return false;
         seen.add(email);
@@ -54,7 +62,7 @@ export default async function(req) {
         }));
         results.forEach((r) => { if (r.status === 'fulfilled') sent++; else { failed++; console.error('reminder failed', campaign, r.reason?.message); } });
       }
-      report.push({ campaign, reminder: reminder.kind, sent, failed });
+      report.push({ campaign, slot: s.slot, reminder: reminder.kind, sent, failed });
     }
     return Response.json({ today, report });
   } catch (error) {

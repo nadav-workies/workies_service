@@ -25,13 +25,17 @@ export const MEDIA = {
   reelPoster: IMG + "1c86d079b8bdacf2f5ba6a12470840eb_cmk-reel.jpg",
 };
 
-export const START = new Date("2026-12-23T17:00:00+02:00");
+// The same session on two dates. The server opens the second one when the first is full and enough people wait.
+export const SLOTS = [
+  { slot: 0, date: "2026-12-23", day: "רביעי", short: "23.12", start: "17:00", end: "18:30" },
+  { slot: 1, date: "2026-12-28", day: "שני", short: "28.12", start: "17:00", end: "18:30" },
+];
 export const WHATSAPP_URL = `https://wa.me/972542245610?text=${encodeURIComponent("היי נדב, יש לי שאלה על סדנת שיווק עם Claude")}`;
 
-// The first session, used until the server's event details load.
+// Event details for the calendar; spread a slot over it for the second date.
 export const EVENT = {
   name: "שיווק עם Claude | המפגש הראשון",
-  date: "2026-12-23", start: "17:00", end: "18:30",
+  ...SLOTS[0],
   location: "Workies, דרך אליהו נאוי 24, באר שבע",
   url: PAGE_URL,
 };
@@ -41,6 +45,8 @@ const KEY = "claude_marketing_token";
 export const saveToken = t => { try { sessionStorage.setItem(KEY, t || ""); } catch { /* private mode */ } };
 export const saveWaitlist = on => { try { sessionStorage.setItem("claude_marketing_waitlist", on ? "1" : ""); } catch { /* private mode */ } };
 export const isWaitlisted = () => { try { return sessionStorage.getItem("claude_marketing_waitlist") === "1"; } catch { return false; } };
+export const saveSlot = slot => { try { sessionStorage.setItem("claude_marketing_slot", slot ? "1" : ""); } catch { /* private mode */ } };
+export const loadSlot = () => { try { return sessionStorage.getItem("claude_marketing_slot") ? 1 : 0; } catch { return 0; } };
 export const loadToken = () => { try { return sessionStorage.getItem(KEY) || ""; } catch { return ""; } };
 
 // Marks that the registrant pressed "save to calendar". Never blocks the click.
