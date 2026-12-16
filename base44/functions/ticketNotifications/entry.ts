@@ -95,40 +95,18 @@ async function sendAndLog(base44, { key, toEmail, subject, bodyHtml, ticket, rec
   }
 }
 
-// ─── Get printing recipients (managers + internal roles) ─────────
-async function getPrintingRecipients(base44) {
-  const allUsers = await base44.asServiceRole.entities.User.list();
-  const recipients = allUsers.filter(u =>
-    u.role === 'admin' ||
-    u.role === 'manager' ||
-    u.internal_role === 'service_manager' ||
-    u.internal_role === 'collections_manager' ||
-    u.internal_role === 'operations_manager'
-  );
-  return recipients.filter(u => u.email);
-}
+// ─── Team alert recipients ───────────────────────────────────────
+// Team alerts go only to staff who are assigned to that area in Permissions (service / collections / operations).
+// No fallback to all managers: if nobody is assigned, nothing is sent.
+const SERVICE = 'can_receive_service_alerts';
+const COLLECTIONS = 'can_receive_collections_alerts';
+const OPERATIONS = 'can_receive_operations_alerts';
+const alertRecipients = (users, flag) => users.filter(u => u.role !== 'user' && u[flag] === true && u.email && !u.disabled);
+const recipientsFor = async (base44, flag) => alertRecipients(await base44.asServiceRole.entities.User.list(), flag);
 
-async function getCollectionsRecipients(base44) {
-  const allUsers = await base44.asServiceRole.entities.User.list();
-  const collections = allUsers.filter(u =>
-    u.internal_role === 'collections_manager' ||
-    u.email === 'finance@workies.co.il'
-  );
-  if (collections.length > 0) return collections.filter(u => u.email);
-  // Fallback to admins/managers
-  return allUsers.filter(u => (u.role === 'admin' || u.role === 'manager') && u.email);
-}
-
-async function getServiceFollowupRecipients(base44) {
-  const allUsers = await base44.asServiceRole.entities.User.list();
-  const service = allUsers.filter(u =>
-    u.internal_role === 'service_manager' ||
-    u.email === 'office@workies.co.il'
-  );
-  if (service.length > 0) return service.filter(u => u.email);
-  // Fallback to managers
-  return allUsers.filter(u => u.role === 'manager' && u.email);
-}
+const getPrintingRecipients = (base44) => recipientsFor(base44, SERVICE);
+const getCollectionsRecipients = (base44) => recipientsFor(base44, COLLECTIONS);
+const getServiceFollowupRecipients = (base44) => recipientsFor(base44, SERVICE);
 
 // ─── Feedback token + link ────────────────────────────────────────
 // Canonical app origin — never derived from caller-controlled headers
@@ -442,7 +420,7 @@ Deno.serve(async (req) => {
     const managerSetting = await getSetting(base44, 'manager_ticket_created');
     if (managerSetting?.enabled) {
       const allUsers = await base44.asServiceRole.entities.User.list();
-      const managers = allUsers.filter(u => u.role === 'admin' || u.role === 'manager');
+      const managers = alertRecipients(allUsers, SERVICE);
       let managerSent = false;
       for (const mgr of managers) {
         if (!mgr.email) continue;
@@ -461,7 +439,7 @@ Deno.serve(async (req) => {
       const urgentSetting = await getSetting(base44, 'manager_urgent_ticket_created');
       if (urgentSetting?.enabled) {
         const allUsers = await base44.asServiceRole.entities.User.list();
-        const managers = allUsers.filter(u => u.role === 'admin' || u.role === 'manager');
+        const managers = alertRecipients(allUsers, SERVICE);
         let urgentSent = false;
         for (const mgr of managers) {
           if (!mgr.email) continue;
@@ -660,7 +638,7 @@ Deno.serve(async (req) => {
       results.low_rating_alert = false;
     } else {
       const allUsers = await base44.asServiceRole.entities.User.list();
-      const managers = allUsers.filter(u => u.role === 'admin' || u.role === 'manager');
+      const managers = alertRecipients(allUsers, SERVICE);
       let sentAny = false;
       const ticketForEmail = { ...ticket, feedback_rating: rating || ticket.feedback_rating, feedback_comment: comment || ticket.feedback_comment };
       for (const mgr of managers) {
@@ -778,7 +756,7 @@ Deno.serve(async (req) => {
     const openTickets = await base44.asServiceRole.entities.ServiceTicket.filter({ status: { $nin: ['נסגרה', 'הושלם', 'בוטל'] } });
     let reminders = 0, breaches = 0;
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const managers = allUsers.filter(u => u.role === 'admin' || u.role === 'manager');
+    const managers = alertRecipients(allUsers, SERVICE);
     const nowMs = now.getTime();
 
     for (const t of openTickets) {
@@ -822,10 +800,7 @@ Deno.serve(async (req) => {
     results.breaches_sent = breaches;
 
     // ── Operations manager alerts: 15 min before SLA deadline + high priority ──
-    const opsEmails = [...new Set([
-      'maintenance@workies.co.il',
-      ...allUsers.filter(u => u.internal_role === 'operations_manager' && u.email).map(u => u.email),
-    ])];
+    const opsEmails = [...new Set(alertRecipients(allUsers, OPERATIONS).map(u => u.email))];
     const alreadySent = async (ticketId, key) =>
       (await base44.asServiceRole.entities.NotificationLog.filter({ ticket_id: ticketId, notification_key: key, status: 'sent' })).length > 0;
     const sendOps = async (t, key, subject, body) => {

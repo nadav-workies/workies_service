@@ -23,7 +23,8 @@ Deno.serve(async (req) => {
 
   // Get all managers and admins
   const allUsers = await base44.asServiceRole.entities.User.list();
-  const managers = allUsers.filter(u => u.role === 'admin' || u.role === 'manager');
+  // Only staff assigned to service alerts in Permissions.
+  const managers = allUsers.filter(u => u.role !== 'user' && u.can_receive_service_alerts === true && u.email && !u.disabled);
 
   if (!managers.length) {
     return Response.json({ sent: 0, message: 'אין מנהלים להתרעה' });
