@@ -13,7 +13,14 @@ export const emailKey = (email) => String(email ?? '').trim().toLowerCase();
 
 const phonePattern = (key) => key.split('').join('\\D*') + '\\D*$';
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const day = (v) => (v ? String(v).slice(0, 10) : '');
+// Dates arrive as ISO or as dd/mm/yyyy (imported files); both become yyyy-mm-dd so they sort.
+const day = (v) => {
+  const s = String(v ?? '').trim();
+  const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
+};
+const TENANT = { active: 'פעיל', inactive: 'לא פעיל', former: 'עזב/ה' };
+const CONSENT = { subscribed: 'מנוי/ה', pending: 'ממתין לאישור', unsubscribed: 'הסיר/ה את עצמו/ה', bounced: 'כתובת לא תקינה', complained: 'דיווח/ה ספאם' };
 const join = (...parts) => parts.filter((p) => p !== undefined && p !== null && String(p).trim()).join(' · ');
 const LEAD = { new: 'חדש', contacted: 'נוצר קשר', scheduled: 'תואם', completed: 'בוצע', not_relevant: 'לא רלוונטי' };
 const lead = (detail) => (r) => ({ name: r.name, date: r.created_date, status: LEAD[r.status] || r.status, detail: detail(r) });
@@ -26,7 +33,7 @@ const SOURCES = [
   ['HRMeetupLead', 'event', 'נרשם/ה למיטאפ HR', 'phone', 'email', lead((r) => join(r.organization, r.job_title))],
   ['EventorLead', 'event', 'התעניין/ה במתחם האירועים', 'phone', 'email', lead((r) => r.utm_source || r.source || '')],
   ['RoomTenant', 'tenant', 'דייר/ת או לקוח במתחם', 'phone', 'email', (r) => ({
-    name: r.contact_name || r.customer_name, date: r.lease_start_date || r.created_date, status: r.archived_at ? 'עזב/ה' : (r.customer_status || 'פעיל'),
+    name: r.contact_name || r.customer_name, date: r.lease_start_date || r.created_date, status: r.archived_at ? 'עזב/ה' : (TENANT[r.customer_status] || r.customer_status || 'פעיל'),
     detail: join(r.customer_name, r.room_number && `משרד ${r.room_number}`),
   })],
   ['CustomerEmployee', 'tenant', 'עובד/ת אצל לקוח במתחם', 'phone', 'email', (r) => ({ name: r.name, date: r.created_date, detail: join(r.customer_name, r.room_number && `משרד ${r.room_number}`, r.role) })],
@@ -37,7 +44,7 @@ const SOURCES = [
   ['MailContact', 'mailing', 'ברשימת התפוצה', 'phone', 'email', (r) => {
     const sources = (Array.isArray(r.sources) ? r.sources : [r.sources]).filter((s) => s && s !== 'claude_marketing');
     if (!sources.length) return null;
-    return { name: r.name, date: r.created_date, status: r.consent, detail: join(r.company, `מקור: ${sources.join(', ')}`) };
+    return { name: r.name, date: r.created_date, status: CONSENT[r.consent] || r.consent, detail: join(r.company, `מקור: ${sources.join(', ')}`) };
   }],
 ];
 
