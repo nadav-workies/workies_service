@@ -1,0 +1,197 @@
+{
+  "name": "ClaudeMarketingLead",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "שם מלא"
+    },
+    "phone": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "טלפון נייד"
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 150,
+      "description": "אימייל"
+    },
+    "confirmation_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "אישור הרשמה נשלח"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "contacted",
+        "scheduled",
+        "completed",
+        "not_relevant"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "default": "new"
+    },
+    "rsvp_status": {
+      "type": "string",
+      "enum": [
+        "attending",
+        "not_attending"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "description": "אישור הגעה"
+    },
+    "rsvp_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "מועד עדכון אישור ההגעה"
+    },
+    "rsvp_source": {
+      "type": "string",
+      "enum": [
+        "representative",
+        "link"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "מי עדכן: נציג או הנרשם/ת דרך הקישור"
+    },
+    "rsvp_by": {
+      "type": "string",
+      "maxLength": 150,
+      "description": "שם המעדכן/ת"
+    },
+    "rsvp_token": {
+      "type": "string",
+      "description": "קוד פנימי לקישור אישור ההגעה"
+    },
+    "rsvp_requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "מועד שליחת בקשת אישור הגעה במייל"
+    },
+    "rsvp_request_status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "description": "תוצאת שליחת בקשת אישור ההגעה"
+    },
+    "marketing_consent": {
+      "type": "boolean",
+      "default": false,
+      "description": "אישור לקבלת דיוור"
+    },
+    "consent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "מועד אישור הדיוור"
+    },
+    "calendar_saved": {
+      "type": "boolean",
+      "default": false,
+      "description": "לחצ/ה על שמירה ביומן"
+    },
+    "calendar_saved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "מועד הלחיצה על שמירה ביומן"
+    },
+    "hunter_synced": {
+      "type": "boolean",
+      "default": false,
+      "description": "הועבר/ה להנטר"
+    }
+  },
+  "required": [
+    "name",
+    "phone",
+    "email"
+  ],
+  "rls": {
+    "create": {
+      "data.status": "new"
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "collections_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.internal_role": "collections_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

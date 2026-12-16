@@ -47,7 +47,7 @@ export default function RsvpReport({ entity, title }) {
       </button>)}
     </div>
     {isPending ? <p role="status" className="py-10 text-center text-muted-foreground">טוענים…</p>
-      : leads.length ? <RsvpTable leads={leads} />
+      : leads.length ? <RsvpTable leads={leads} calendar={entity === "ClaudeMarketingLead"} />
       : <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">אין נרשמים בקטגוריה הזו עדיין.</div>}
     {hasNextPage && <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage} className="h-10 w-full">{isFetchingNextPage ? "טוענים…" : "טעינת נוספים"}</Button>}
   </div>;

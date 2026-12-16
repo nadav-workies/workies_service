@@ -14,6 +14,7 @@ export const SOURCES = {
   podcast: "אולפן פודקאסט",
   workies_ai: "Workies AI",
   hr_meetup: "HR מחוץ לשגרה",
+  claude_marketing: "שיווק עם Claude",
   tenants: "דיירי וורקיז",
   import: "ייבוא קובץ",
   manual: "הוספה ידנית",

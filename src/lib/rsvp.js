@@ -17,6 +17,7 @@ const COLUMNS = [
   ["חברה / ארגון", l => l.organization || l.business_name], ["תפקיד", l => l.job_title],
   ["אישור הגעה", l => RSVP[l.rsvp_status] || "טרם ענה/תה"], ["עודכן ע״י", l => l.rsvp_source ? `${RSVP_SOURCE[l.rsvp_source]}${l.rsvp_by ? ` (${l.rsvp_by})` : ""}` : ""],
   ["מועד אישור", l => formatDateTime(l.rsvp_at)],
+  ["שמירה ביומן", l => "calendar_saved" in l ? (l.calendar_saved ? "שמר/ה" : "לא שמר/ה") : ""],
 ];
 const cell = csvCell;
 

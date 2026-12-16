@@ -1,0 +1,55 @@
+<mjml>
+  <mj-head>
+    <mj-title>המקום שלכם שמור: {{event_name}}</mj-title>
+    <mj-preview>{{event_date}}, {{event_time}}, {{event_location}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Rubik, Heebo, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 32px" />
+      <mj-text color="#062C36" font-size="16px" line-height="1.6" padding="0" align="right" css-class="rtl" />
+      <mj-button background-color="#17A5B3" color="#062C36" border-radius="14px" font-size="17px" font-weight="700" inner-padding="15px 20px" padding="6px 0" width="100%" />
+    </mj-attributes>
+    <mj-style>.rtl div { direction: rtl; }</mj-style>
+    <mj-style inline="inline">.program div { white-space: pre-line; }</mj-style>
+  </mj-head>
+  <mj-body background-color="#F1F9F9">
+    <mj-section background-color="#062C36" padding="26px 32px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/0a5b9ae629404100a9901616c6c3159a_cmk-logo.png" width="112px" align="right" padding="0 0 14px" alt="Workies" />
+        <mj-text color="#ffffff" font-size="24px" font-weight="800" line-height="1.2">שיווק עם <span style="color:#D97757">Claude</span></mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="30px 32px 6px">
+      <mj-column>
+        <mj-text font-size="27px" font-weight="800" line-height="1.2">{{first_name}}, המקום שלכם שמור</mj-text>
+        <mj-text padding="10px 0 0">ההרשמה ל{{event_name}} התקבלה. ההשתתפות במימון מלא של Workies.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="18px 32px">
+      <mj-column background-color="#D8F0F1" border-radius="16px" padding="18px">
+        <mj-text><b>מתי:</b> {{event_date}}</mj-text>
+        <mj-text><b>שעה:</b> {{event_time}}</mj-text>
+        <mj-text><b>איפה:</b> {{event_location}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="0 32px 8px">
+      <mj-column>
+        <mj-text padding="0 0 8px">{{calendar_note}}</mj-text>
+        <mj-button href="{{rsvp_url}}">{{calendar_button}}</mj-button>
+        <mj-button href="{{waze_url}}" background-color="#33CCFF"><img src="https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/6b6824c10ed10c27f09d93a3ba6a5d21_cmk-waze.png" width="22" height="22" alt="" style="vertical-align:middle;border:0" />&nbsp; ניווט עם Waze</mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="14px 32px 30px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="800" padding="0 0 6px">לפני המפגש: מתקינים את Claude</mj-text>
+        <mj-text>במחשב ובטלפון, עם אותו חשבון. מגיעים עם מחשב נייד טעון, לוגו וכמה תמונות או פוסטים של העסק.</mj-text>
+        <mj-text padding="8px 0 0"><a href="{{download_url}}" style="color:#0B6772;font-weight:700">לקישור ההורדה של Claude</a></mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#062C36" padding="18px 32px">
+      <mj-column>
+        <mj-text color="#BFE0E3" font-size="13px" align="center">Workies | WORK • MEET • GROW | באר שבע</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-raw><img src="{{open_pixel_url}}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px" /></mj-raw>
+  </mj-body>
+</mjml>

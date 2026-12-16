@@ -46,6 +46,7 @@ export default function RsvpControls({ lead, entity, campaign, onSaved }) {
     </div>
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {lead.rsvp_status ? <span>עודכן ע״י {RSVP_SOURCE[lead.rsvp_source] || "נציג/ה"}{lead.rsvp_by && lead.rsvp_source !== "link" ? ` ${lead.rsvp_by}` : ""} · {formatDateTime(lead.rsvp_at)}</span> : <span>טרם התקבל אישור הגעה</span>}
+      {campaign === "claude_marketing" && <span className={lead.calendar_saved ? "text-emerald-700 font-medium" : "text-amber-700 font-medium"}>{lead.calendar_saved ? `שמר/ה ביומן · ${formatDateTime(lead.calendar_saved_at)}` : "לא שמר/ה ביומן"}</span>}
       {lead.rsvp_requested_at && <span className={lead.rsvp_request_status === "failed" ? "text-destructive" : ""}>{lead.rsvp_request_status === "failed" ? "שליחת המייל נכשלה" : "בקשה נשלחה במייל"} · {formatDateTime(lead.rsvp_requested_at)}</span>}
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

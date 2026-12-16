@@ -3,6 +3,9 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Check, X, Loader2, CalendarDays, Clock, MapPin } from "lucide-react";
 import { RSVP } from "@/lib/rsvp";
+import WazeIcon from "@/components/landing/WazeIcon";
+import { WAZE_URL, downloadIcs, googleCalendarUrl } from "@/lib/eventCalendar";
+import { markCalendar } from "@/lib/claudeEvent";
 
 // Public RSVP page opened from the personal link a representative copied or emailed.
 export default function EventRsvp() {
@@ -29,6 +32,8 @@ export default function EventRsvp() {
     finally { setSaving(""); }
   }
 
+  const saved = () => { markCalendar(campaign, token); setInfo(i => ({ ...i, calendar_saved: true })); };
+
   return <main dir="rtl" lang="he" className="min-h-screen flex items-center justify-center bg-background p-4 font-body">
     <section className="w-full max-w-md rounded-2xl border bg-card p-8 space-y-6 shadow-sm">
       <p className="text-lg font-black tracking-wide text-primary text-center">WORKIES</p>
@@ -49,6 +54,14 @@ export default function EventRsvp() {
           <Button onClick={() => answer("attending")} disabled={!!saving} variant={info.rsvp_status === "attending" ? "default" : "outline"} className="h-12 gap-2 text-base">{saving === "attending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}{RSVP.attending}</Button>
           <Button onClick={() => answer("not_attending")} disabled={!!saving} variant={info.rsvp_status === "not_attending" ? "secondary" : "outline"} className="h-12 gap-2 text-base">{saving === "not_attending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}{RSVP.not_attending}</Button>
         </div>
+        {info.calendar && info.rsvp_status !== "not_attending" && <div className="space-y-3 border-t pt-5">
+          <p className="text-center font-bold">{info.calendar_saved ? "האירוע סומן כשמור ביומן" : "שומרים ביומן"}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button asChild variant="outline" className="h-12"><a href={googleCalendarUrl(info.calendar)} target="_blank" rel="noopener noreferrer" onClick={saved}>יומן Google</a></Button>
+            <Button variant="outline" className="h-12" onClick={() => { downloadIcs(info.calendar); saved(); }}>Apple / Outlook</Button>
+          </div>
+          <Button asChild className="h-12 w-full gap-2 bg-[#33CCFF] text-black hover:bg-[#6FDBFF]"><a href={WAZE_URL} target="_blank" rel="noopener noreferrer"><WazeIcon className="w-6 h-6" />ניווט עם Waze</a></Button>
+        </div>}
         {info.rsvp_status && <p role="status" className="text-center text-sm">{info.rsvp_status === "attending" ? "תודה! רשמנו שמגיעים. מחכים לראות אותך." : "תודה שעדכנת. נשמח לראות אותך באירוע הבא."}<br /><span className="text-muted-foreground">אפשר לשנות את התשובה בכל עת.</span></p>}
       </>}
     </section>

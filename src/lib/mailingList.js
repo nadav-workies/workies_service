@@ -4,7 +4,7 @@ import campaigns from "@/components/landing/campaigns";
 import { pageTypeOf } from "@/lib/pageTypes";
 
 export const SEGMENTS = [["event", "אירועים"], ["sponsored", "קמפיינים ממומנים"], ["all", "כל העמודים"]];
-const LIST_CAMPAIGNS = ["hr_meetup", "workies_ai", "office", "podcast"];
+const LIST_CAMPAIGNS = ["claude_marketing", "hr_meetup", "workies_ai", "office", "podcast"];
 
 async function allLeads(entity) {
   const out = [];

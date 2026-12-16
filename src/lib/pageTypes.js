@@ -7,6 +7,6 @@ export const PAGE_TYPES = {
 };
 
 // Default type per landing page until an admin sets one.
-export const DEFAULT_PAGE_TYPE = { office: "sponsored", podcast: "sponsored", workies_ai: "event", hr_meetup: "event", referral: "other", eventor: "showcase" };
+export const DEFAULT_PAGE_TYPE = { office: "sponsored", podcast: "sponsored", workies_ai: "event", hr_meetup: "event", claude_marketing: "event", referral: "other", eventor: "showcase" };
 
 export const pageTypeOf = (campaign, validity) => DEFAULT_PAGE_TYPE[campaign] === "showcase" ? "showcase" : validity?.page_type || DEFAULT_PAGE_TYPE[campaign] || "other";

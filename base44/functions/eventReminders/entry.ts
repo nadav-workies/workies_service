@@ -1,8 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendLoggedEmail } from '../../shared/messageLog.ts';
-import { EMAIL_CAMPAIGNS, campaignSettings, eventVariables } from '../../shared/campaignEmails.ts';
+import { EMAIL_CAMPAIGNS, campaignSettings, eventVariables, personalVariables } from '../../shared/campaignEmails.ts';
 
 const KINDS = { 3: { kind: 'three_days', template: 'EventReminderThreeDays' }, 1: { kind: 'one_day', template: 'EventReminderTomorrow' } };
+// Morning of the event: only for campaigns with their own reminder email.
+const MORNING = { kind: 'same_day' };
 
 async function pageAll(entity, query) {
   const out = [];
@@ -30,13 +32,14 @@ export default async function(req) {
       const s = await campaignSettings(base44, campaign);
       if (s.page_type !== 'event' || !s.reminders || !s.event_date) continue;
       const days = Math.round((Date.parse(s.event_date) - Date.parse(today)) / 86400000);
-      const reminder = KINDS[days];
+      const reminder = KINDS[days] || (days === 0 && s.reminder_template ? MORNING : null);
       if (!reminder) continue;
       const key = `event_reminder_${reminder.kind}_${campaign}`;
       const done = new Set((await pageAll(db.NotificationLog, { notification_key: key, status: 'sent' })).map((l) => String(l.recipient_email).toLowerCase()));
       const seen = new Set();
       const pending = (await pageAll(db[s.entity], { status: { $ne: 'not_relevant' } })).filter((l) => {
         const email = String(l.email || '').trim().toLowerCase();
+        if (s.reminder_template && (!l.rsvp_token || l.rsvp_status === 'not_attending')) return false;
         if (!email || done.has(email) || seen.has(email)) return false;
         seen.add(email);
         return true;
@@ -45,8 +48,8 @@ export default async function(req) {
       for (let i = 0; i < pending.length; i += 6) {
         const results = await Promise.allSettled(pending.slice(i, i + 6).map(async (lead) => {
           const res = await sendLoggedEmail(base44, { source: campaign === 'hr_meetup' ? 'hr_meetup' : 'events', key,
-            to: lead.email.trim(), template_name: reminder.template, category: 'transactional', from_name: 'Workies',
-            variables: eventVariables(s, lead.name) });
+            to: lead.email.trim(), template_name: s.reminder_template || reminder.template, category: 'transactional', from_name: 'Workies',
+            variables: s.reminder_template ? personalVariables(s, lead, days) : eventVariables(s, lead.name) });
           if (res?.success === false) throw new Error(res.reason || res.message);
         }));
         results.forEach((r) => { if (r.status === 'fulfilled') sent++; else { failed++; console.error('reminder failed', campaign, r.reason?.message); } });

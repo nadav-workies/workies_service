@@ -9,6 +9,8 @@ async function confirm(base44, campaign, lead) {
   return !!res && res.success !== false;
 }
 import { sendLeadWebhook } from '../../shared/leadWebhook.ts';
+import { upsertContacts } from '../../shared/mailContacts.ts';
+import { syncHunter } from '../../shared/hunterSync.ts';
 import { validLeadEmail } from '../../shared/leadEmail.ts';
 
 export default async function(req) {
@@ -16,7 +18,7 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
     const { campaign, name: rawName, phone: rawPhone } = body;
-    const entity = { office: 'DailyOfficeLead', podcast: 'PodcastLead', workies_ai: 'WorkiesAILead', hr_meetup: 'HRMeetupLead', eventor: 'EventorLead' }[campaign];
+    const entity = { office: 'DailyOfficeLead', podcast: 'PodcastLead', workies_ai: 'WorkiesAILead', hr_meetup: 'HRMeetupLead', claude_marketing: 'ClaudeMarketingLead', eventor: 'EventorLead' }[campaign];
     if (!entity) return Response.json({ error: 'קמפיין לא תקין' }, { status: 400 });
     if (!await campaignIsActive(base44, campaign)) return Response.json({ error: 'ההרשמה הסתיימה' }, { status: 400 });
     if (campaign === 'hr_meetup' && body.step === 'details') {
@@ -50,6 +52,25 @@ export default async function(req) {
       await sendLeadWebhook(base44, campaign, { step: 'registration', lead_id: lead.id, name, phone, email }, body.sid);
       if (await confirm(base44, campaign, { name, email })) await base44.asServiceRole.entities.HRMeetupLead.update(lead.id, { confirmation_sent: true });
       return Response.json({ success: true, lead_id: lead.id, token: details_token });
+    }
+    if (campaign === 'claude_marketing') {
+      if (!/^05\d{8}$/.test(phone.replace(/[\s-]/g, ''))) return Response.json({ error: 'מספר הטלפון לא תקין.' }, { status: 400 });
+      if (body.marketing_consent !== true) return Response.json({ error: 'צריך לאשר דיוור כדי להירשם.' }, { status: 400 });
+      const db = base44.asServiceRole.entities;
+      const address = email.toLowerCase();
+      // Already registered: confirm without exposing the existing registration's private code.
+      const { items: same } = await db.ClaudeMarketingLead.filter({ email: address, status: { $ne: 'not_relevant' } }, { limit: 1 });
+      if (same.length) return Response.json({ success: true, already_registered: true });
+      const lead = await db.ClaudeMarketingLead.create({ name, phone, email: address, status: 'new', rsvp_token: crypto.randomUUID(), marketing_consent: true, consent_at: new Date().toISOString(), calendar_saved: false });
+      await upsertContacts(db.MailContact, [{ email: address, name, phone }], { source: campaign, consent: 'subscribed' }).catch((e) => console.error('mail contact failed', e.message));
+      const [, , sent, synced] = await Promise.all([
+        notifyNewLead(base44, 'שיווק עם Claude', { 'שם': name, 'טלפון': phone, 'מייל': address }),
+        sendLeadWebhook(base44, campaign, { lead_id: lead.id, name, phone, email: address }, body.sid),
+        confirm(base44, campaign, lead),
+        syncHunter(campaign, lead),
+      ]);
+      await db.ClaudeMarketingLead.update(lead.id, { confirmation_sent: sent, hunter_synced: !!synced });
+      return Response.json({ success: true, token: lead.rsvp_token });
     }
     if (campaign === 'workies_ai') {
       const business_name = String(body.business_name || '').trim().slice(0, 150);

@@ -1,6 +1,7 @@
 import { sendLoggedEmail } from './messageLog.ts';
 
 const SITE = 'https://service.workies.co.il';
+const WAZE = `https://waze.com/ul?q=${encodeURIComponent('אליהו נאוי 24 באר שבע')}&navigate=yes`;
 
 // Campaign pages that can email their registrants. page_type is the default until an admin changes it.
 export const EMAIL_CAMPAIGNS = {
@@ -8,6 +9,7 @@ export const EMAIL_CAMPAIGNS = {
   podcast: { entity: 'PodcastLead', page_type: 'sponsored', title: 'התנסות באולפן הפודקאסט', path: '/podcast' },
   workies_ai: { entity: 'WorkiesAILead', page_type: 'event', title: 'Workies AI | עמוד נחיתה עם Claude', path: '/workies-ai' },
   hr_meetup: { entity: 'HRMeetupLead', page_type: 'event', title: 'HR מחוץ לשגרה', path: '/hr-meetup' },
+  claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder' },
 };
 
 export async function campaignSettings(base44, campaign) {
@@ -43,6 +45,18 @@ export function eventVariables(s, name) {
   };
 }
 
+// Extra variables for campaigns with their own emails: the personal page holds the calendar buttons, so a save is recorded.
+export function personalVariables(s, lead, days) {
+  const when = { 3: ['עוד 3 ימים', 'עוד 3 ימים נפגשים'], 1: ['מחר', 'מחר נפגשים'], 0: ['היום', 'היום נפגשים'] }[days] || ['תזכורת', 'נפגשים בקרוב'];
+  return {
+    ...eventVariables(s, lead.name),
+    rsvp_url: `${SITE}/rsvp?c=${s.campaign}&t=${lead.rsvp_token}`, waze_url: WAZE, download_url: 'https://claude.com/download',
+    calendar_note: lead.calendar_saved ? 'המפגש כבר שמור אצלכם ביומן. כל הפרטים נמצאים בעמוד האישי.' : 'עוד לא שמרתם את המפגש ביומן. זו לחיצה אחת, וככה לא מפספסים.',
+    calendar_button: lead.calendar_saved ? 'לעמוד האישי שלי' : 'שמירה ביומן',
+    when_text: when[0], headline: when[1],
+  };
+}
+
 // Anti-relay limits for the public lead form: one confirmation per address per campaign per 30 days,
 // and at most HOURLY_CAP confirmations per campaign per hour.
 const HOURLY_CAP = 30;
@@ -57,17 +71,18 @@ async function confirmationAllowed(base44, key, email) {
 }
 
 // Registration confirmation (event) or details-received confirmation (sponsored campaign).
-export async function sendLeadConfirmation(base44, campaign, { name, email }) {
+export async function sendLeadConfirmation(base44, campaign, lead) {
+  const { name, email } = lead;
   const s = await campaignSettings(base44, campaign);
   if (!s || !s.confirmation || !['event', 'sponsored'].includes(s.page_type)) return null;
   const isEvent = s.page_type === 'event';
-  const template_name = !isEvent ? 'LeadReceived' : campaign === 'hr_meetup' ? 'HRMeetupConfirmation' : 'EventConfirmation';
+  const template_name = !isEvent ? 'LeadReceived' : campaign === 'hr_meetup' ? 'HRMeetupConfirmation' : s.confirmation_template || 'EventConfirmation';
   const key = `${isEvent ? 'event_confirmation' : 'lead_received'}_${campaign}`;
   if (!await confirmationAllowed(base44, key, email)) return { success: false, reason: 'rate_limited', message: 'confirmation skipped: send limit reached' };
   return sendLoggedEmail(base44, {
     source: campaign === 'hr_meetup' ? 'hr_meetup' : 'leads',
     key,
     to: email, template_name, category: 'transactional', from_name: 'Workies',
-    variables: eventVariables(s, name),
+    variables: s.confirmation_template ? personalVariables(s, lead) : eventVariables(s, name),
   });
 }

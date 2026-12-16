@@ -21,9 +21,6 @@ export default function LandingPages() {
       </div>
     </div>
     <LandingDashboard onSelect={(campaign, status) => navigate(`/landing-pages/${campaign}${status ? `?status=${status}` : ""}`)} />
-    <section aria-label="טיוטות" className="space-y-2"><h2 className="text-sm font-bold text-muted-foreground">טיוטות</h2>
-      <Link to="/claude-marketing" target="_blank" className="flex items-center justify-between gap-3 rounded-xl border border-dashed p-4 min-h-11 hover:text-primary"><span className="font-bold text-sm">שיווק עם Claude · סדרת 4 מפגשים</span><span className="text-xs text-muted-foreground">טיוטה · לא פורסם</span></Link>
-    </section>
     <BookingShareCard />
   </div>;
 }

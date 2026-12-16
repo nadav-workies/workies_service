@@ -5,6 +5,7 @@ const FORMS = {
   podcast: { form_id: 'podcast_form', form_name: 'התנסות באולפן הפודקאסט' },
   workies_ai: { form_id: 'workies_ai_form', form_name: 'Workies AI | עמוד נחיתה עם Claude' },
   hr_meetup: { form_id: 'hr_meetup_form', form_name: 'HR מחוץ לשגרה | מיטאפ' },
+  claude_marketing: { form_id: 'claude_marketing_form', form_name: 'שיווק עם Claude' },
   referral: { form_id: 'referral_form', form_name: 'חבר מביא חבר' },
 };
 
