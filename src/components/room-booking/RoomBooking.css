@@ -28,3 +28,5 @@
 .rb-day { position: absolute; inset: 4px; border-radius: 10px; border: 1.5px dashed hsl(var(--input)); background: transparent; font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground)); cursor: pointer; }
 .rb-day:hover, .rb-day:focus-visible { background: hsl(var(--primary) / .3); color: hsl(var(--foreground)); outline: none; }
 .rb-closed { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); pointer-events: none; }
+/* AIO availability not verified: the whole column is hatched and nothing in it can be picked. */
+.rb-unknown { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: center; padding: 14px 6px 0; text-align: center; font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); background: repeating-linear-gradient(135deg, hsl(var(--muted) / .85) 0 8px, hsl(var(--muted) / .45) 8px 16px); pointer-events: none; }

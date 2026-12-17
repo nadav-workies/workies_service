@@ -45,6 +45,12 @@ export default function SpaceView({ space, spaces, config, when, onSwitch, onBac
       <section className="space-y-3">
         <h2 className="text-lg font-bold">{quoteOnly ? "מתי פנוי?" : daily ? `יום מלא · ${config.hours_from}–${config.hours_to}` : "באילו שעות?"}</h2>
         {avail.isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          : avail.data?.unverified ? (
+            <div role="alert" className="space-y-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+              <p>לא ניתן לאמת כרגע את הזמינות של החלל הזה, ולכן אי אפשר לבחור שעות. נסו שוב בעוד כמה דקות.</p>
+              <button type="button" className="font-semibold underline" onClick={() => avail.refetch()}>לנסות שוב</button>
+            </div>
+          )
           : avail.data?.closed ? <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">אין הזמנות ביום הזה. בחרו יום אחר.</p>
           : quoteOnly ? (
             <div className="space-y-3">

@@ -16,16 +16,25 @@ export default function BookingStats({ data }) {
   const { me, upcoming, today } = data;
   const next = upcoming[0];
   const soon = upcoming.filter((b) => b.date <= addDays(today, 7)).length;
+  // In view-as mode the customer's AIO bookings are not read, so a count of 0 would be wrong.
+  const hidden = me.preview && !upcoming.length;
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {me.account && <Stat label="קרדיטים זמינים" value={me.account.available} note={`${me.account.balance} חודשיים · ${me.account.prepaid} שנרכשו`} />}
       {me.account && <Stat label="נוצלו החודש" value={me.account.used} note={`קרדיטים בהזמנות של ${MONTHS[+today.slice(5, 7) - 1]}`} />}
+      {hidden ? (
+        <>
+          <Stat label="הזמנות קרובות" value="—" note="בצפייה כמשתמש לא מוצגות הזמנות" />
+          <Stat label="הפגישה הבאה" value="—" note="רואים אותן ב-AIO, במסך «יומן אירועים»" />
+        </>
+      ) : <>
       <Stat label="הזמנות קרובות" value={upcoming.length} note={`מהן ${soon} בשבוע הקרוב`} />
       <Stat
         label="הפגישה הבאה"
         value={next ? `${next.date === today ? "היום" : dayLabel(next.date)} · ${next.start}` : "אין"}
         note={next ? `${next.space_name}${next.title ? ` · ${next.title}` : ""}` : "עוד לא הוזמן חדר"}
       />
+      </>}
     </div>
   );
 }

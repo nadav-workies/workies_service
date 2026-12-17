@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import { STATUS, bookingApi, dayLabel, timeRange } from "@/lib/roomBooking";
 import MyBookingCard from "@/components/room-booking/MyBookingCard";
 
+// In view-as mode the customer's AIO bookings are not read, so an empty list does not mean they have none.
+export const PREVIEW_NOTE = "בצפייה כמשתמש לא מוצגות הזמנות. את ההזמנות של הלקוח רואים ב-AIO, במסך «יומן אירועים».";
+
 export default function MyBookings({ data, onShow, onOpen }) {
   const [tab, setTab] = useState("upcoming");
   const history = useQuery({ queryKey: ["room-history", data.me.preview ? data.me.account?.id : "me"], queryFn: () => bookingApi("history"), enabled: tab === "history" });
@@ -26,7 +29,7 @@ export default function MyBookings({ data, onShow, onOpen }) {
       {tab === "history" && history.isLoading ? (
         <p className="px-4 pb-5 text-sm text-muted-foreground">טוען…</p>
       ) : !rows.length ? (
-        <p className="px-4 pb-5 text-sm text-muted-foreground">{tab === "upcoming" ? "אין הזמנות קרובות. בוחרים שעה פנויה ביומן למטה." : "אין הזמנות קודמות."}</p>
+        <p className="px-4 pb-5 text-sm text-muted-foreground">{data.me.preview ? PREVIEW_NOTE : tab === "upcoming" ? "אין הזמנות קרובות. בוחרים שעה פנויה ביומן למטה." : "אין הזמנות קודמות."}</p>
       ) : (
         <>
         <ul className="sm:hidden divide-y divide-border border-t border-border">

@@ -3,7 +3,7 @@ import GridColumn from "@/components/room-booking/GridColumn";
 import { toMin, fromMin, dayLabel } from "@/lib/roomBooking";
 import "@/components/room-booking/RoomBooking.css";
 
-export default function CalendarGrid({ columns, data, weekly, onSelect, onOpen, onPreview }) {
+export default function CalendarGrid({ columns, data, weekly, onSelect, onOpen, onPreview, unverified }) {
   const { rules, busy, today } = data;
   const slot = rules.slot_minutes || 30;
   const from = toMin(rules.hours_from);
@@ -62,7 +62,7 @@ export default function CalendarGrid({ columns, data, weekly, onSelect, onOpen, 
           <GridColumn
             key={col.key} col={col} data={data} slot={slot} from={from} count={count} slotH={slotH}
             entries={busy.filter((e) => e.space_id === col.space.id && e.date === col.date)}
-            drag={drag} setDrag={setDrag} onSelect={onSelect} onOpen={onOpen}
+            drag={drag} setDrag={setDrag} onSelect={onSelect} onOpen={onOpen} unverified={unverified}
           />
         ))}
       </div>

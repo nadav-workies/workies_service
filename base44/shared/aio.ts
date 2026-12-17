@@ -8,13 +8,18 @@ const read = (name) => { try { return String(secrets.get(name) || '').trim(); } 
 const dayMs = (date) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
 const addDays = (date, n) => new Date(dayMs(date) + n * 86_400_000).toISOString().slice(0, 10);
 
-async function fetchDays(from, days) {
+// session: the identified tenant's AIO session, when there is one. AIO then marks which taken hours are the tenant's own.
+// A request with a session that AIO refuses is sent once more without it, so a lapsed session never hides the calendar.
+async function fetchDays(from, days, session = null) {
   const url = read('AIO_API_URL').replace(/\/+$/, ''), key = read('AIO_API_KEY');
   if (!/^https:\/\//i.test(url) || !key) throw new Error('AIO is not configured');
-  const res = await fetch(`${url}/availability?from=${from}&days=${days}`, {
-    headers: { Authorization: `Bearer ${key}`, 'x-api-key': key, Accept: 'application/json' },
-    signal: AbortSignal.timeout(10_000),
-  });
+  const headers = { Authorization: `Bearer ${key}`, 'x-api-key': key, Accept: 'application/json' };
+  if (session) headers['X-Tenant-Session'] = session;
+  const res = await fetch(`${url}/availability?from=${from}&days=${days}`, { headers, signal: AbortSignal.timeout(10_000) });
+  if (!res.ok && session && res.status < 500) {
+    console.error('aio availability with tenant session refused', res.status);
+    return fetchDays(from, days, null);
+  }
   if (!res.ok) throw new Error(`AIO availability returned ${res.status}`);
   const body = await res.json();
   if (!Array.isArray(body?.days)) throw new Error('AIO availability: unexpected response');
@@ -36,14 +41,17 @@ export async function aioPolicyFor(date) {
   return { policy, day: { closed: !!day.closed, open: day.open || null, close: day.close || null } };
 }
 
+// AIO's mark that a taken hour is the identified tenant's own booking.
+const ownMark = (b) => b.mine === true || b.own === true || b.isMine === true || b.yours === true;
+
 // Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
-async function load(spaces, requests) {
+async function load(spaces, requests, session = null) {
   const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
   const busy = [], closed = [], hours = {};
   let policy = null;
   if (!Object.keys(byRoom).length) return null;
   for (let i = 0; i < requests.length; i += 6) {
-    const pages = await Promise.all(requests.slice(i, i + 6).map((r) => fetchDays(r.from, r.days)));
+    const pages = await Promise.all(requests.slice(i, i + 6).map((r) => fetchDays(r.from, r.days, session)));
     for (const pg of pages) policy = policy || pg.policy;
     for (const day of pages.flatMap((pg) => pg.days)) {
       if (day.closed) closed.push(day.date);
@@ -54,7 +62,10 @@ async function load(spaces, requests) {
         if (!space_id) continue;
         for (const b of room.busy || []) {
           if (!TIME_RE.test(b.start || '') || !TIME_RE.test(b.end || '') || b.start >= b.end) continue;
-          busy.push({ id: `aio:${room.roomId}:${day.date}:${b.start}`, space_id, date: day.date, start: b.start, end: b.end, aio: true });
+          busy.push({
+            id: `aio:${room.roomId}:${day.date}:${b.start}`, space_id, date: day.date, start: b.start, end: b.end, aio: true,
+            ...(session && ownMark(b) ? { aio_mine: true, aio_booking_id: b.bookingId ? String(b.bookingId) : null } : {}),
+          });
         }
       }
     }
@@ -64,13 +75,13 @@ async function load(spaces, requests) {
 
 // For the calendar: the shown range from today on, in calls of up to 7 days.
 // Returns null when no space is mapped to AIO, and { ok: false } when AIO could not be read.
-export async function aioCalendar(spaces, from, to, today) {
+export async function aioCalendar(spaces, from, to, today, session = null) {
   const start = from < today ? today : from;
   if (to < start) return null;
   const requests = [];
   for (let d = start; d <= to; d = addDays(d, 7)) requests.push({ from: d, days: Math.min(7, Math.round((dayMs(to) - dayMs(d)) / 86_400_000) + 1) });
   try {
-    const res = await load(spaces, requests);
+    const res = await load(spaces, requests, session);
     return res && { ok: true, ...res };
   } catch (e) {
     console.error('aio availability failed', e.message);
