@@ -42,10 +42,12 @@ export default function RoomBooking() {
 
   const from = view === "week" ? weekStart(date) : date;
   const to = view === "week" ? addDays(from, 6) : date;
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isPlaceholderData } = useQuery({
     queryKey: ["room-calendar", from, to, viewAs?.id],
     queryFn: () => bookingApi("calendar", { from, to, check_payments: checkPay || undefined }),
     refetchInterval: 60000,
+    // A screen left open in another tab is read again as soon as it is back in view.
+    refetchOnWindowFocus: true,
     placeholderData: keepPreviousData,
   });
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["room-calendar"] }), qc.invalidateQueries({ queryKey: ["room-history"] })]);
@@ -88,6 +90,9 @@ export default function RoomBooking() {
   const { me, spaces, rules } = data;
   const staff = me.kind === "staff";
   const roomsDown = data.aio?.rooms_ok === false;
+  // While another day is loading, or when AIO did not answer, the AIO rooms show no free hour at all.
+  const aioDown = data.aio?.ok === false && !roomsDown;
+  const unverified = isPlaceholderData ? "בודק זמינות…" : aioDown ? "לא ניתן לאמת זמינות" : null;
   // Rooms mapped to AIO: an identified tenant books them straight into the AIO calendar.
   const tenant = data.aio_tenant;
   const showAio = !!data.aio && !me.preview;
@@ -103,7 +108,8 @@ export default function RoomBooking() {
   // Rooms mapped to AIO are booked only after identification.
   const needsId = (sel) => !me.preview && !tenant?.identified && spaces.find((s) => s.id === sel.space_id)?.aio;
   const policyDown = !staff && !me.preview && data.aio?.policy_ok === false;
-  const select = (sel) => me.preview ? toast({ title: "מצב צפייה כמשתמש הוא לצפייה בלבד", description: "אי אפשר להזמין או לנצל קרדיטים בשם הלקוח." }) : roomsDown ? toast({ title: "רשימת החדרים לא נטענה מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : policyDown && spaces.find((s) => s.id === sel.space_id)?.aio ? toast({ title: "כללי ההזמנה לא נטענו מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
+  const unverifiedRoom = (sel) => unverified && spaces.find((s) => s.id === sel.space_id)?.aio;
+  const select = (sel) => unverifiedRoom(sel) ? toast({ title: "לא ניתן לאמת כרגע את הזמינות מול AIO", description: "אי אפשר להזמין עד שהזמינות תיטען. נסו שוב בעוד דקה." }) : me.preview ? toast({ title: "מצב צפייה כמשתמש הוא לצפייה בלבד", description: "אי אפשר להזמין או לנצל קרדיטים בשם הלקוח." }) : roomsDown ? toast({ title: "רשימת החדרים לא נטענה מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : policyDown && spaces.find((s) => s.id === sel.space_id)?.aio ? toast({ title: "כללי ההזמנה לא נטענו מ-AIO", description: "אי אפשר להזמין כרגע. נסו שוב בעוד דקה." }) : needsId(sel) ? toast({ title: "כדי להזמין חדר ישיבות צריך להזדהות קודם", description: "ההזדהות נמצאת בראש העמוד." }) : canBook ? setDraft(sel) : toast({ title: "כדי להזמין צריך להזדהות או לשייך את החשבון ללקוח", description: "אפשר לעשות את זה בראש העמוד." });
   selectRef.current = select;
   // In customer view nothing is saved: the toast shows what the customer would have seen.
   const notify = (res, title, description) => toast(res.preview
@@ -170,13 +176,14 @@ export default function RoomBooking() {
             כללי ההזמנה (טווח תאריכים, שעות ומשך) לא נטענו מ-AIO, ולכן ההזמנה חסומה זמנית. נסו לרענן בעוד דקה.
           </p>
         )}
-        {data.aio?.ok === false && !roomsDown && (
-          <p role="alert" className="border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            התפוסה מ-AIO לא נטענה כרגע. ייתכן שיש מועדים תפוסים שלא מוצגים ביומן.
-          </p>
+        {aioDown && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <p>לא ניתן לאמת כרגע את הזמינות מול AIO, ולכן השעות בחדרים לא מוצגות כפנויות וההזמנה חסומה. היומן מנסה שוב כל דקה.</p>
+            <Button type="button" variant="outline" size="sm" className="h-9" onClick={refresh}>לנסות שוב</Button>
+          </div>
         )}
         {columns.length
-          ? <CalendarGrid columns={columns} data={data} weekly={view === "week"} onSelect={select} onOpen={setDetail} onPreview={setPreview} />
+          ? <CalendarGrid columns={columns} data={data} weekly={view === "week"} onSelect={select} onOpen={setDetail} onPreview={setPreview} unverified={unverified} />
           : <p className="p-8 text-center text-sm text-muted-foreground">לא נבחרו חללים להצגה.</p>}
         <p className="p-4 text-xs text-muted-foreground border-t border-border">
           לחיצה על משבצת פנויה פותחת הזמנה של שעה. לסימון טווח: גוררים כלפי מטה, ובטלפון לוחצים לחיצה קצרה־ארוכה ומחליקים את האצבע. הזמנות של אחרים מוצגות כ״תפוס״ בלי פרטים.
