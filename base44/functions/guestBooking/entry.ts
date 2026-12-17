@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { waitUntil } from 'base44:runtime';
 import {
-  DATE_RE, TIME_RE, PAYABLE, toMin, fromMin, addDays, weekday, naive, nowIL, ilInstant, getRules, loadSpaces, loadAddons, slotFor, busyFor, clashes, isFree,
+  DATE_RE, TIME_RE, PAYABLE, toMin, fromMin, addDays, weekday, naive, nowIL, ilInstant, getRules, loadSpaces, loadAddons, slotFor, busyFor, clashes, isFree, aioBound,
   priceBooking, modelOf, sumitCreds, beginPayment, fetchPayment, paymentMatches, markPaid, emailGuest, alertStaff, hist, canChange, publicView,
 } from '../../shared/guestBooking.ts';
 import { AIO_DOWN, AIO_DOWN_TEXT } from '../../shared/aio.ts';
@@ -190,7 +190,10 @@ export default async function (req) {
       const all = await loadSpaces(sr);
       const space = guestSpaces(all).find((s) => s.id === body.space_id);
       if (!space) return fail(404, 'החלל לא נמצא');
-      const busy = (await busyFor(sr, all, date, undefined, { aio: 'soft', spaceId: space.id })).filter((b) => b.space_id === space.id).map((b) => ({
+      const raw = await busyFor(sr, all, date, undefined, { aio: 'soft', spaceId: space.id });
+      // AIO could not be read for a space that shares its calendar with AIO: no hour is offered as free.
+      if (raw.aioDown && aioBound(space, all)) return Response.json({ busy: [], closed: true, unverified: true });
+      const busy = raw.filter((b) => b.space_id === space.id).map((b) => ({
         start: fromMin(Math.max(0, toMin(b.start) - (space.buffer_after_min || 0))),
         end: fromMin(Math.min(1439, toMin(b.end) + (space.buffer_before_min || 0))),
       }));
@@ -203,7 +206,10 @@ export default async function (req) {
       const [all, addons] = await Promise.all([loadSpaces(sr), loadAddons(sr)]);
       const fit = guestSpaces(all).filter((s) => (!body.space_id || s.id === body.space_id) && (!s.capacity || when.people <= s.capacity));
       const busy = await busyFor(sr, all, when.date, undefined, { aio: 'soft' });
-      const free = fit.filter((s) => !checkWhen(s, when, rules, now) && isFree(busy, s.id, slotFor(s, when.start, when.minutes, rules)));
+      // Spaces whose AIO calendar could not be read on that day are never offered as free.
+      const verified = (b, s) => !(b.aioDown && aioBound(s, all));
+      const unverified = fit.some((s) => !verified(busy, s));
+      const free = fit.filter((s) => verified(busy, s) && !checkWhen(s, when, rules, now) && isFree(busy, s.id, slotFor(s, when.start, when.minutes, rules)));
       let suggestions = [];
       if (!free.length && fit.length) {
         const found = [];
@@ -212,13 +218,13 @@ export default async function (req) {
           const dayBusy = d === 0 ? busy : await busyFor(sr, all, date, undefined, { aio: 'soft' });
           for (let m = toMin(rules.hours_from); m < toMin(rules.hours_to); m += 30) {
             const w = { ...when, date, start: fromMin(m) };
-            const names = fit.filter((s) => !s.requires_quote && !checkWhen(s, w, rules, now) && isFree(dayBusy, s.id, slotFor(s, w.start, w.minutes, rules))).map((s) => s.name);
+            const names = fit.filter((s) => !s.requires_quote && verified(dayBusy, s) && !checkWhen(s, w, rules, now) && isFree(dayBusy, s.id, slotFor(s, w.start, w.minutes, rules))).map((s) => s.name);
             if (names.length) found.push({ date, start: w.start, spaces: names.slice(0, 3), gap: d * 1440 + Math.abs(m - toMin(when.start)) });
           }
         }
         suggestions = found.sort((a, b) => a.gap - b.gap).slice(0, 6).map(({ gap, ...s }) => s);
       }
-      return Response.json({ spaces: free.map((s) => pubSpace(s, addons)), suggestions });
+      return Response.json({ spaces: free.map((s) => pubSpace(s, addons)), suggestions, unverified });
     }
 
     if (['quote', 'create', 'requestQuote'].includes(action)) {
