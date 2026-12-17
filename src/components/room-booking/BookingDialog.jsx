@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useViewAs } from "@/lib/viewAs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ShortageNotice from "@/components/room-booking/ShortageNotice";
@@ -68,6 +70,27 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
   }
   const deadline = !staff && !isDay && validTime ? changeDeadline(rules, f.date, f.start, data.today, data.now) : null;
 
+  // Before saving, the chosen day is read again and the whole range is checked against every taken hour.
+  const viewAs = useViewAs();
+  const day = useQuery({
+    queryKey: ["room-day-check", f.date, viewAs?.id],
+    queryFn: () => bookingApi("calendar", { from: f.date, to: f.date }),
+    staleTime: 0,
+  });
+  const nid = (x) => String(x ?? "").replace(/^b_/, "");
+  // The booking being changed never clashes with itself, nor with the rooms it blocks.
+  const ownBlock = (e) => !!editing && (
+    e.booking?.id === editing.id || String(e.key || "").startsWith(`${editing.id}:`)
+    || (e.aio_booking_id && nid(e.aio_booking_id) === nid(editing.id))
+    || (e.mine && e.date === editing.date && e.start === editing.start && e.end === editing.end && e.space_id === editing.space_id)
+  );
+  const [rangeFrom, rangeTo] = isDay ? [0, 24 * 60] : [toMin(f.start), toMin(f.end)];
+  const clash = !unmoved && validTime && !!day.data && (day.data.busy || []).some((e) =>
+    e.space_id === f.space_id && e.date === f.date && !ownBlock(e) && toMin(e.start) < rangeTo && toMin(e.end) > rangeFrom);
+  // For a room booked in AIO, nothing is sent while its availability cannot be verified.
+  const checking = !unmoved && day.isLoading;
+  const unverified = !unmoved && space.aio && (!!day.error || day.data?.aio?.ok === false);
+
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -83,7 +106,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
       if (err.code === "INSUFFICIENT_CREDITS" && err.details) setShort(err.details);
       else setError(err.message);
       if (err.code && !AIO_RETRY.includes(err.code)) idem.current = crypto.randomUUID();
-      if (AIO_STALE.includes(err.code)) onStale?.();
+      if (AIO_STALE.includes(err.code)) { onStale?.(); day.refetch(); }
     }
     finally { setSaving(false); }
   };
@@ -160,9 +183,12 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
           {!dayClosed && tooLong && <p className="text-sm text-destructive" role="alert">אפשר להזמין עד {rules.max_consecutive_hours} שעות ברצף.</p>}
           {!dayClosed && !tooLong && offGrid && <p className="text-sm text-destructive" role="alert">שעות ההזמנה ביום הזה: {timeRange(baseTimes[0], baseTimes[baseTimes.length - 1])}. בחרו שעות בטווח.</p>}
           {!tooLong && !offGrid && !isDay && toMin(f.end) <= toMin(f.start) && <p className="text-sm text-destructive" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה.</p>}
+          {checking && <p className="text-sm text-muted-foreground" aria-live="polite">בודק שהשעות עדיין פנויות…</p>}
+          {!checking && unverified && <p className="text-sm text-destructive font-medium" role="alert">לא ניתן לאמת כרגע את הזמינות מול AIO, ולכן אי אפשר לשלוח את ההזמנה. נסו שוב בעוד דקה.</p>}
+          {!checking && !unverified && clash && <p className="text-sm text-destructive font-medium" role="alert">חלק מהשעות שבחרתם כבר תפוסות בחדר הזה. בחרו שעות אחרות או חדר אחר.</p>}
           {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
           {short && <ShortageNotice s={short} onBuy={() => onBuy(short)} />}
-          <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime || policyDown || (dayClosed && !staff)}>
+          <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime || policyDown || (dayClosed && !staff) || checking || unverified || clash}>
             {saving ? "שומר…" : editing ? "שמירת השינויים" : series ? `צור סדרה של ${f.count} הזמנות` : `צור הזמנה ב${space.name}`}
           </Button>
         </form>
