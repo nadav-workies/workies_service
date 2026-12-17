@@ -2,7 +2,9 @@ import { useRef } from "react";
 import { toMin, fromMin, parseYmd, addDays, dayLabel, creditsLabel, timeRange, ltr } from "@/lib/roomBooking";
 
 // One calendar column: a room on a given day. Click books an hour, dragging down marks a longer range.
-export default function GridColumn({ col, entries, data, slot, from, count, slotH, drag, setDrag, onSelect, onOpen }) {
+// unverified: why the AIO availability of this column is not known right now (still loading, or AIO did not answer).
+// An AIO room is then shown with no free hour at all, so nobody books a time that may already be taken.
+export default function GridColumn({ col, entries, data, slot, from, count, slotH, drag, setDrag, onSelect, onOpen, unverified }) {
   const { rules, today, now, me } = data;
   const { space, date } = col;
   const staff = me.kind === "staff";
@@ -11,6 +13,7 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
   const bookable = staff || (space.tenant_self_booking && space.booking_mode !== "quote_only");
   const aioClosed = !!data.aio?.closed?.includes(date) && data.aio.space_ids.includes(space.id);
   const isAio = !!data.aio?.space_ids?.includes(space.id);
+  const unknown = !!unverified && !!space.aio && date >= today;
   // In AIO rooms the booking window, the closed days and the opening hours of each day are AIO's own.
   const closedDay = aioClosed || !staff && (isAio
     ? date < today || date > (rules.last_bookable_date || addDays(today, rules.max_advance_days)) || data.aio.policy_ok === false
@@ -62,7 +65,7 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
     return { top: top + 1, height: Math.max(16, bottom - top - 2) };
   };
   const nowTop = date === today ? ((toMin(now) - from) / slot) * slotH : -1;
-  const dayFree = isDay && bookable && !closedDay && !entries.length && !(date === today && !staff && rules.hours_from < now);
+  const dayFree = isDay && bookable && !unknown && !closedDay && !entries.length && !(date === today && !staff && rules.hours_from < now);
 
   return (
     <div className="rb-col" style={{ height: count * slotH }}>
@@ -72,8 +75,8 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
           <button
             key={i} type="button" className="rb-cell" data-hour={(from + i * slot) % 60 === 0}
             data-sel={!!sel && i >= sel[0] && i <= sel[1]}
-            disabled={closedDay || !bookable || occupied[i] || past(i)}
-            aria-label={`${dayLabel(date)} · ${ltr(time)} · ${space.name} · ${occupied[i] ? "תפוס" : closedDay || !bookable || past(i) ? "לא זמין" : "פנוי"}`}
+            disabled={unknown || closedDay || !bookable || occupied[i] || past(i)}
+            aria-label={`${dayLabel(date)} · ${ltr(time)} · ${space.name} · ${unknown ? "לא ניתן לאמת זמינות" : occupied[i] ? "תפוס" : closedDay || !bookable || past(i) ? "לא זמין" : "פנוי"}`}
             data-col={col.key} data-idx={i}
             onPointerDown={(e) => { ptr.current = e.pointerType; if (e.pointerType === "mouse" && e.button === 0) setDrag({ key: col.key, a: i, b: i, finish }); }}
             onPointerEnter={() => drag?.key === col.key && !drag.touch && setDrag({ ...drag, b: i })}
@@ -90,11 +93,12 @@ export default function GridColumn({ col, entries, data, slot, from, count, slot
           פנוי · הזמנת יום שלם
         </button>
       )}
-      {(aioClosed || (isDay && !dayFree && !entries.length) || (!isDay && !bookable)) && (
+      {unknown ? <div className="rb-unknown" role="note">{unverified}</div> : (aioClosed || (isDay && !dayFree && !entries.length) || (!isDay && !bookable)) && (
         <div className="rb-closed">{bookable ? "סגור" : "בתיאום עם הצוות"}</div>
       )}
       {entries.map((e) => {
         const b = e.booking;
+        if (e.aio && !e.linked && !b && e.mine) return <div key={e.key} className="rb-block rb-mine" style={pos(e)}><b>ההזמנה שלי</b>{timeRange(e.start, e.end)}</div>;
         if (e.aio && !e.linked && !b) return <div key={e.key} className="rb-block rb-aio" style={pos(e)}><b>{staff ? "תפוס · AIO" : "תפוס"}</b>{timeRange(e.start, e.end)}</div>;
         if (!b) return <div key={e.key} className="rb-block rb-busy" style={pos(e)}><b>{e.linked ? "חסום · מקושר" : "תפוס"}</b>{timeRange(e.start, e.end)}</div>;
         const cls = `rb-block ${e.mine ? "rb-mine" : "rb-other"} ${b.status === "pending_approval" ? "rb-pending" : ""}`;
