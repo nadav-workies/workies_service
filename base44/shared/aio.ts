@@ -10,7 +10,7 @@ const addDays = (date, n) => new Date(dayMs(date) + n * 86_400_000).toISOString(
 
 // session: the identified tenant's AIO session, when there is one. AIO then marks which taken hours are the tenant's own.
 // A request with a session that AIO refuses is sent once more without it, so a lapsed session never hides the calendar.
-async function fetchDays(from, days, session) {
+async function fetchDays(from, days, session = null) {
   const url = read('AIO_API_URL').replace(/\/+$/, ''), key = read('AIO_API_KEY');
   if (!/^https:\/\//i.test(url) || !key) throw new Error('AIO is not configured');
   const headers = { Authorization: `Bearer ${key}`, 'x-api-key': key, Accept: 'application/json' };
@@ -45,7 +45,7 @@ export async function aioPolicyFor(date) {
 // AIO's mark that a taken hour is the identified tenant's own booking.
 const ownMark = (b) => b.mine === true || b.own === true || b.isMine === true || b.yours === true;
 
-async function load(spaces, requests, session) {
+async function load(spaces, requests, session = null) {
   const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
   const busy = [], closed = [], hours = {};
   let policy = null;
