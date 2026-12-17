@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 import { phoneKey, emailKey } from '../../shared/registrantHistory.ts';
+import { openSecondDate, waitlistState } from '../../shared/waitlist.ts';
+import { EMAIL_CAMPAIGNS } from '../../shared/campaignEmails.ts';
 
 // "שיווק עם Claude": the coordinator in Workies Hunter moves a registrant who cannot come on 23.12.
 // Called only by Hunter, server to server, with the shared key (header x-lookup-key).
@@ -36,6 +38,16 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const db = base44.asServiceRole.entities;
     const body = await req.json().catch(() => ({}));
+    if (body.action === 'open_second') {
+      // Nadav pressed "open the additional date" in Hunter. Opening emails everyone waiting a link to the new date.
+      const campaign = 'claude_marketing', min = EMAIL_CAMPAIGNS[campaign].second.min_waiting;
+      const st = await waitlistState(base44, campaign);
+      const wanting = st.waiting.length + st.of(1).seats.length + st.of(1).waiting.length;
+      if (st.opened) return Response.json({ opened: true, already: true, wanting });
+      if (wanting < min) return Response.json({ error: `יש ${wanting} מתוך ${min} נרשמים למועד הנוסף. אפשר לפתוח רק מ-${min}.`, wanting }, { status: 409 });
+      const opened = await openSecondDate(base44, campaign, { manual: true });
+      return Response.json({ opened, wanting });
+    }
     if (!['second_date', 'next_workshop'].includes(body.action)) return Response.json({ error: 'Unknown action' }, { status: 400 });
     const lead = await findLead(db, body.phone, body.email);
     if (!lead) return Response.json({ error: 'הנרשם/ת לא נמצא/ה באפליקציית השירות' }, { status: 404 });

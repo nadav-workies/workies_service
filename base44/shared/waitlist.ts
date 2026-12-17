@@ -40,12 +40,15 @@ export async function belongsInWaitlist(base44, campaign, lead) {
   return waiting.length > 0 || seats.findIndex((l) => l.id === lead.id) >= state.capacity;
 }
 
-// The second date opens once, by itself: the first date is full and enough people are waiting for it.
-export async function openSecondDate(base44, campaign) {
+// The second date opens once, only by hand (Nadav, from Hunter), and only when at least min_waiting people want it:
+// everyone waiting for the first date plus everyone the coordinator already moved to the second date.
+export async function openSecondDate(base44, campaign, { manual = false } = {}) {
+  if (!manual) return false;
   const { second, capacity } = EMAIL_CAMPAIGNS[campaign];
   if (!second) return false;
   const state = await waitlistState(base44, campaign);
-  if (state.opened || state.seats.length < capacity || state.waiting.length < second.min_waiting) return false;
+  const wanting = state.waiting.length + state.of(1).seats.length + state.of(1).waiting.length;
+  if (state.opened || wanting < second.min_waiting) return false;
   const validity = base44.asServiceRole.entities.CampaignValidity;
   const { items } = await validity.filter({ campaign }, { sort: '-created_date', limit: 1 });
   if (!items[0] || items[0].second_opened_at) return false;

@@ -10,8 +10,8 @@ export const EMAIL_CAMPAIGNS = {
   workies_ai: { entity: 'WorkiesAILead', page_type: 'event', title: 'Workies AI | עמוד נחיתה עם Claude', path: '/workies-ai' },
   hr_meetup: { entity: 'HRMeetupLead', page_type: 'event', title: 'HR מחוץ לשגרה', path: '/hr-meetup' },
   claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25, hourly_cap: 100,
-    // The same workshop again. Opens by itself (shared/waitlist.ts) when the first date is full and min_waiting people wait.
-    second: { event_date: '2026-12-28', event_time: '17:00–18:30', last_day: '2026-12-27', min_waiting: 5, template: 'ClaudeSecondDate' } },
+    // The same workshop again. Opens only when Nadav presses the button in Hunter (shared/waitlist.ts), and only with min_waiting people for it.
+    second: { event_date: '2026-12-28', event_time: '17:00–18:30', last_day: '2026-12-27', min_waiting: 10, template: 'ClaudeSecondDate' } },
 };
 
 // slot 1 = the second date of a campaign that has one.

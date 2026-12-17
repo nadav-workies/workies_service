@@ -10,7 +10,7 @@ async function confirm(base44, campaign, lead) {
 }
 import { sendLeadWebhook } from '../../shared/leadWebhook.ts';
 import { upsertContacts } from '../../shared/mailContacts.ts';
-import { belongsInWaitlist, openSecondDate, waitlistState } from '../../shared/waitlist.ts';
+import { belongsInWaitlist, waitlistState } from '../../shared/waitlist.ts';
 import { syncHunter } from '../../shared/hunterSync.ts';
 import { validLeadEmail } from '../../shared/leadEmail.ts';
 
@@ -78,7 +78,7 @@ export default async function(req) {
       await db.ClaudeMarketingLead.update(lead.id, { confirmation_sent: sent });
       const synced = await syncHunter(campaign, lead);
       await db.ClaudeMarketingLead.update(lead.id, { hunter_synced: !!synced });
-      if (lead.waitlisted && !slot) await openSecondDate(base44, campaign).catch((e) => console.error('second date failed', e.message));
+      // The second date no longer opens by itself. Nadav opens it from Hunter (workshopMove, action open_second).
       return Response.json({ success: true, token: lead.rsvp_token, waitlisted: lead.waitlisted, slot });
     }
     if (campaign === 'workies_ai') {
