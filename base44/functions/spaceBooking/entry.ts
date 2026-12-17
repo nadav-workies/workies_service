@@ -370,10 +370,13 @@ export default async function (req) {
       // Only rooms that exist in AIO are shown, to everyone. The list of rooms is read from AIO itself;
       // when AIO cannot be read no room is shown, so nothing is offered as free on unverified local data.
       const mapped = (await loadSpaces()).filter((s) => s.is_active !== false && s.aio_id && (staff || s.tenant_default_visible !== false));
+      // The identified tenant's session goes with the availability request, so AIO marks which taken hours are theirs.
+      // Never in view-as mode: staff do not act with a customer's session.
+      const aioSession = preview ? null : (await getSession(sr, user.id)).row?.session || null;
       const [rows, mine, aio, rates] = await Promise.all([
         all(sr.entities.SpaceBooking, { date: { $gte: from, $lte: to }, status: { $in: ACTIVE } }),
         all(sr.entities.SpaceBooking, { ...ownerQuery, date: { $gte: now.date }, status: { $in: ACTIVE } }),
-        aioCalendar(mapped, from, to, now.date),
+        aioCalendar(mapped, from, to, now.date, aioSession),
         aioRoomRates().catch((e) => { console.error('aio rooms failed', e.message); return null; }),
       ]);
       const spaces = rates ? mapped.filter((s) => String(s.aio_id) in rates) : [];
@@ -402,7 +405,12 @@ export default async function (req) {
       // Hours taken in AIO: read-only blocks with no details, never saved as local bookings.
       for (const b of aio?.busy || []) {
         if (!byId[b.space_id]) continue;
-        for (const id of blockIds(byId[b.space_id], spaces)) busy.push({ key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked: id !== b.space_id, mine: false, aio: true });
+        for (const id of blockIds(byId[b.space_id], spaces)) {
+          busy.push({
+            key: `${b.id}:${id}`, space_id: id, date: b.date, start: b.start, end: b.end, linked: id !== b.space_id, mine: false, aio: true,
+            ...(b.aio_mine && id === b.space_id ? { aio_mine: true, aio_booking_id: b.aio_booking_id } : {}),
+          });
+        }
       }
       const out = { today: now.date, now: now.time, rules: effectiveRules(rules, me.account), spaces: spaces.map((s) => pubSpace(s, rates)), busy };
       out.aio = aio ? { ok: aio.ok, closed: aio.closed || [], space_ids: aio.space_ids || [], hours: aio.hours || {} } : { ok: !!rates, closed: [], space_ids: [], hours: {} };
@@ -429,8 +437,12 @@ export default async function (req) {
       if (!preview) {
         const { bookings = [], ...tenant } = await tenantState(sr, user.id, spaces);
         for (const e of busy) {
-          const own = e.aio && !e.linked && bookings.find((b) => b.space_id === e.space_id && b.date === e.date && b.start === e.start && b.end === e.end);
+          if (!e.aio || e.linked) continue;
+          // AIO's own mark decides first (by booking number when it sends one); otherwise an exact match with the tenant's list.
+          const own = (e.aio_booking_id && bookings.find((b) => String(b.id) === e.aio_booking_id))
+            || bookings.find((b) => b.space_id === e.space_id && b.date === e.date && b.start === e.start && b.end === e.end);
           if (own) Object.assign(e, { mine: true, booking: own });
+          else if (e.aio_mine) e.mine = true;
         }
         out.upcoming = [...bookings, ...out.upcoming].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
         out.aio_tenant = tenant;
