@@ -83,9 +83,7 @@ export default function AppLayout() {
         {/* Logo */}
         <div className="flex items-center justify-between h-14 px-4 border-b border-sidebar-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-              <span className="text-primary-foreground font-bold text-xs">W</span>
-            </div>
+            <img src="https://base44.app/api/apps/6a1d5a36316988d9f113f88e/files/mp/public/6a1d5a36316988d9f113f88e/e07d42dc38391f279dff45ae14adef04_logo.png" alt="Workies Service" className="w-9 h-9 rounded-lg object-cover shrink-0" />
             <div>
               <p className="font-bold text-sm leading-tight">Workies שירות ותמיכה</p>
               <p className="text-[10px] text-sidebar-foreground/50">קריאות שירות</p>
@@ -165,9 +163,7 @@ export default function AppLayout() {
             <button onClick={() => setMobileOpen(true)} className="p-2 -mr-1">
               <Menu className="w-5 h-5" />
             </button>
-            <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-xs">W</span>
-            </div>
+            <img src="https://base44.app/api/apps/6a1d5a36316988d9f113f88e/files/mp/public/6a1d5a36316988d9f113f88e/e07d42dc38391f279dff45ae14adef04_logo.png" alt="Workies Service" className="w-9 h-9 rounded-lg object-cover shrink-0" />
             <span className="font-semibold text-sm">Workies AIO</span>
           </div>
           <div className="flex items-center gap-2">
