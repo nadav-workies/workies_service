@@ -47,7 +47,7 @@ export default async function(req) {
         const { items } = await db.ClaudeMarketingLead.filter({ slot: 1, waitlisted: { $ne: true }, status: { $ne: 'not_relevant' }, rsvp_status: { $ne: 'not_attending' } }, { limit: 200 });
         if (items.length >= CAPACITY) return Response.json({ error: 'המועד הנוסף מלא' }, { status: 409 });
       }
-      await db.ClaudeMarketingLead.update(lead.id, { slot: 1, waitlisted: false, promoted_at: now, rsvp_status: null, rsvp_at: now, rsvp_source: 'representative', rsvp_by: by });
+      await db.ClaudeMarketingLead.update(lead.id, { slot: 1, waitlisted: false, promoted_at: now });
       return Response.json({ ok: true, lead_id: lead.id, slot: 1 });
     }
     await db.ClaudeMarketingLead.update(lead.id, { rsvp_status: 'not_attending', rsvp_at: now, rsvp_source: 'representative', rsvp_by: by });
