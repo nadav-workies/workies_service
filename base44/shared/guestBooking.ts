@@ -95,8 +95,12 @@ async function aioFor(spaces, date, spaceId, mode) {
   const space = spaces.find((s) => s.id === spaceId);
   const ids = space ? blockIds(space, spaces) : spaces.map((s) => s.id);
   const read = aioBusyChecked(spaces, ids, [date]);
-  return mode === 'soft' ? read.catch(() => []) : read;
+  // Soft: null marks that AIO could not be read, so the caller never offers an AIO-bound space as free.
+  return mode === 'soft' ? read.catch(() => null) : read;
 }
+
+// True when a space shares its calendar with a room in AIO (itself or a linked space).
+export const aioBound = (space, spaces) => blockIds(space, spaces).some((id) => spaces.find((s) => s.id === id)?.aio_id);
 
 // Everything that blocks a space on one date: customer bookings, guest bookings and AIO, spread to linked spaces.
 export async function busyFor(sr, spaces, date, excludeId, { aio = 'strict', spaceId } = {}) {
@@ -107,12 +111,13 @@ export async function busyFor(sr, spaces, date, excludeId, { aio = 'strict', spa
   ]);
   const byId = Object.fromEntries(spaces.map((s) => [s.id, s]));
   const out = [];
-  for (const r of [...tenant, ...guests, ...remote]) {
+  for (const r of [...tenant, ...guests, ...(remote || [])]) {
     const space = byId[r.space_id];
     if (!space || r.id === excludeId) continue;
     for (const id of blockIds(space, spaces)) out.push({ id: r.id, space_id: id, start: r.start, end: r.end, created_date: r.created_date });
   }
-  return out;
+  // aioDown: in 'soft' mode AIO could not be read. AIO-bound spaces must then be shown as unverified, not free.
+  return Object.assign(out, { aioDown: remote === null });
 }
 export const clashes = (busy, spaceId, slot) => busy.filter((b) => b.space_id === spaceId && b.start < slot.block_end && slot.block_start < b.end);
 export const isFree = (busy, spaceId, slot) => clashes(busy, spaceId, slot).length === 0;
