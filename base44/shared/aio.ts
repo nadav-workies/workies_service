@@ -41,10 +41,10 @@ export async function aioPolicyFor(date) {
   return { policy, day: { closed: !!day.closed, open: day.open || null, close: day.close || null } };
 }
 
-// Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
 // AIO's mark that a taken hour is the identified tenant's own booking.
 const ownMark = (b) => b.mine === true || b.own === true || b.isMine === true || b.yours === true;
 
+// Runs the requests six at a time and maps AIO rooms to the local spaces by their aio_id.
 async function load(spaces, requests, session = null) {
   const byRoom = Object.fromEntries(spaces.filter((s) => s.aio_id).map((s) => [String(s.aio_id), s.id]));
   const busy = [], closed = [], hours = {};
