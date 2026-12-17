@@ -439,7 +439,8 @@ export default async function (req) {
         for (const e of busy) {
           if (!e.aio || e.linked) continue;
           // AIO's own mark decides first (by booking number when it sends one); otherwise an exact match with the tenant's list.
-          const own = (e.aio_booking_id && bookings.find((b) => String(b.id) === e.aio_booking_id))
+          const nid = (x) => String(x).replace(/^b_/, '');
+          const own = (e.aio_booking_id && bookings.find((b) => nid(b.id) === nid(e.aio_booking_id)))
             || bookings.find((b) => b.space_id === e.space_id && b.date === e.date && b.start === e.start && b.end === e.end);
           if (own) Object.assign(e, { mine: true, booking: own });
           else if (e.aio_mine) e.mine = true;
