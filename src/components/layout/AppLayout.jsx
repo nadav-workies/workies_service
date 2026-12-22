@@ -6,6 +6,7 @@ import useNavOrder from "@/components/layout/useNavOrder";
 import RoomBookingSubNav from "@/components/layout/RoomBookingSubNav";
 import NavItem from "@/components/layout/NavItem";
 import NavEditList from "@/components/layout/NavEditList";
+import GoogleReviewLink from "@/components/layout/GoogleReviewLink";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
@@ -134,6 +135,7 @@ export default function AppLayout() {
                 defaultOpen={location.pathname.startsWith("/room-booking/manage")} />);
           })}
         </nav>
+        <GoogleReviewLink />
 
         {/* User */}
         {user &&
