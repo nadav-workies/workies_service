@@ -38,7 +38,6 @@ export default function LocationMap({ value, onChange, preferPublic }) {
     const center = box ? (box.x + box.width / 2 - VIEW.x) / VIEW.width : 0.5;
     el.scrollLeft = center * el.scrollWidth - el.clientWidth / 2;
     // רק בפתיחה, כדי שהמפה לא תזוז מתחת לאצבע
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pickRoom = (b) => {
