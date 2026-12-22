@@ -61,6 +61,7 @@ const BookSpace = lazy(() => import('@/pages/BookSpace'));
 const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
 const GuestArea = lazy(() => import('@/pages/GuestArea'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
+const Guide = lazy(() => import('@/pages/Guide'));
 const BookingEmails = lazy(() => import('@/pages/BookingEmails'));
 import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
@@ -140,6 +141,7 @@ const AuthenticatedApp = () => {
           <Route path="/landing-pages/:campaign" element={<LandingPageManage />} />
           <Route path="/leads" element={<Navigate to="/landing-pages/office" replace />} />
           <Route path="/catering" element={<CateringManagement />} />
+          <Route path="/guide" element={<Guide />} />
           <Route path="/room-booking" element={<RoomBooking />} />
           <Route path="/room-booking/manage" element={<RoomBookingManage />} />
         </Route>

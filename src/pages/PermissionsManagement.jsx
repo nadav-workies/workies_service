@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { canManagePermissions } from "@/lib/permissions";
 import { INTERNAL_ROLES } from "@/lib/internalRoles";
+import GuideAccess from "@/components/permissions/GuideAccess";
 import RoleGuide from "@/components/permissions/RoleGuide";
 import PermissionUserRow from "@/components/permissions/PermissionUserRow";
 
@@ -55,6 +56,7 @@ export default function PermissionsManagement() {
       <p className="text-sm text-muted-foreground mt-1">{users.length} משתמשי מערכת · {adminCount} מנהלי מערכת · שינויים נשמרים לכל משתמש בנפרד</p>
     </div>
     <RoleGuide />
+    <GuideAccess />
     <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
       <div className="relative flex-1">
         <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

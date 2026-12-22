@@ -32,6 +32,12 @@ export function canEditCateringCatalog(user) {
   return isManagerOrAdmin(user) || user?.internal_role === "sales_manager";
 }
 
+// ── מדריך למשתמש — סרטוני תפעול לצוות ולמנהלים ───────────────────
+
+export function canSeeStaffGuides(user) {
+  return isManagerOrAdmin(user) || ["service_manager", "sales_manager", "operations_manager", "collections_manager", "maintenance_manager"].includes(user?.internal_role);
+}
+
 // ── פעולות רגישות — Admin בלבד ──────────────────────────────────
 
 export function canDeleteRecords(user) {
