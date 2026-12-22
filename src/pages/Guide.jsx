@@ -6,7 +6,7 @@ import GuideItem from "@/components/guide/GuideItem";
 import { canSeeStaffGuides } from "@/lib/permissions";
 import { useViewAs } from "@/lib/viewAs";
 
-export const GUIDE_FOLDERS = ["הזמנת חדרים", "קריאות שירות", "מיזוג אוויר", "טלוויזיות ומסכים"];
+export const GUIDE_FOLDERS = ["הזמנת חדרים", "קריאות שירות", "מיזוג אוויר", "מולטימדיה באיבנט", "טלוויזיות ומסכים"];
 
 export default function Guide() {
   const [user, setUser] = useState(null);

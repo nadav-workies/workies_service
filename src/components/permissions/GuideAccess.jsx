@@ -25,7 +25,7 @@ export default function GuideAccess() {
     setBusy(v.id);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await save(v, { video_url: file_url });
+      await save(v, { video_url: file_url, published: true });
     } catch (e) { toast({ title: "ההעלאה נכשלה", description: e.message, variant: "destructive" }); setBusy(null); }
   };
 
