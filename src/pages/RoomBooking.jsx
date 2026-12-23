@@ -22,9 +22,20 @@ import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 import RoomCards from "@/components/room-booking/RoomCards";
 import AddToCalendarDialog from "@/components/room-booking/AddToCalendarDialog";
 
+// A customer who has not yet identified against AIO (or linked the account to a customer) does that first:
+// until then the page shows only that step, not the calendar, rooms and availability.
+function mustIdentifyFirst(d) {
+  const { me } = d;
+  if (me.kind === "staff" || me.preview) return false;
+  const identified = !!d.aio_tenant?.identified;
+  if (d.aio) return !identified;
+  return !(identified || me.kind === "member");
+}
+
 export default function RoomBooking() {
   const qc = useQueryClient();
   const calRef = useRef(null);
+  const idRef = useRef(null);
   const [date, setDate] = useState(ymd(new Date()));
   const [view, setView] = useState("day");
   const [weekSpaceId, setWeekSpaceId] = useState(null);
@@ -65,6 +76,12 @@ export default function RoomBooking() {
   useEffect(() => {
     if (!bookTrigger || !data || handled.current === bookTrigger) return;
     handled.current = bookTrigger;
+    // Not identified yet: the button leads to the identification step, not to a booking that would be refused.
+    if (mustIdentifyFirst(data)) {
+      idRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      idRef.current?.querySelector("input")?.focus({ preventScroll: true });
+      return;
+    }
     calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     const room = data.spaces.find((s) => s.tenant_self_booking);
     if (!room) return toast({ title: "אין כרגע חדרים פתוחים להזמנה", description: data.aio?.rooms_ok === false ? "רשימת החדרים לא נטענה מ-AIO. נסו שוב בעוד דקה." : undefined });
@@ -103,6 +120,26 @@ export default function RoomBooking() {
   const columns = view === "week"
     ? (weekSpace ? Array.from({ length: 7 }, (_, i) => ({ key: addDays(from, i), space: weekSpace, date: addDays(from, i) })) : [])
     : spaces.filter((s) => activeGroups.includes(s.group)).map((s) => ({ key: s.id, space: s, date }));
+
+  if (mustIdentifyFirst(data)) {
+    return (
+      <div className="booking-theme font-body text-foreground space-y-5" dir="rtl">
+        <div className="min-w-0">
+          <h1 className="text-2xl md:text-3xl font-bold">היומן שלי בוורקיז</h1>
+          {me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
+        </div>
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-950" aria-label="לפני הזמנת חדר">
+          <p className="font-bold">לפני שמזמינים חדר: הזדהות ושיוך למשרד</p>
+          <p className="text-sm mt-1">כדי להזמין חדר ישיבות צריך קודם להזדהות מול כרטיס הלקוח והמשרד שלכם. מיד אחרי ההזדהות יוצגו כאן היומן, החדרים והשעות הפנויות, וההזמנות יחויבו בקרדיטים של המשרד.</p>
+        </section>
+        <div ref={idRef} className="scroll-mt-4">
+          {showAio
+            ? <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />
+            : <LinkBanner me={me} onSent={refresh} />}
+        </div>
+      </div>
+    );
+  }
 
   const showInCalendar = (b) => { setView("day"); setDate(b.date); calRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   // Rooms mapped to AIO are booked only after identification.
