@@ -29,7 +29,7 @@ export default function AioIdentifyCard({ expired, onDone }) {
           <h2 className="font-bold">הזדהות להזמנת חדרי ישיבות</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {expired ? "ההזדהות הקודמת פגה. " : ""}
-            מזדהים עם הטלפון או המייל שרשומים בכרטיס הלקוח, ומקבלים קוד אימות במייל. אחרי ההזדהות ההזמנות נכתבות ישירות ביומן AIO ומחויבות בקרדיטים של הלקוח.
+            מזינים את הטלפון או המייל שרשומים בכרטיס הלקוח. <b className="text-foreground">קוד האימות יישלח אל המייל.</b>
           </p>
         </div>
       </div>

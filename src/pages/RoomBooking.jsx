@@ -17,6 +17,7 @@ import BuyCreditsDialog from "@/components/room-booking/BuyCreditsDialog";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import AioIdentifyCard from "@/components/room-booking/AioIdentifyCard";
 import AioTenantCard from "@/components/room-booking/AioTenantCard";
+import IdentifySteps from "@/components/room-booking/IdentifySteps";
 import { useViewAs } from "@/lib/viewAs";
 import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 import RoomCards from "@/components/room-booking/RoomCards";
@@ -128,10 +129,7 @@ export default function RoomBooking() {
           <h1 className="text-2xl md:text-3xl font-bold">היומן שלי בוורקיז</h1>
           {me.account && <p className="text-sm text-muted-foreground mt-0.5 truncate">{me.account.name}</p>}
         </div>
-        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-950" aria-label="לפני הזמנת חדר">
-          <p className="font-bold">לפני שמזמינים חדר: הזדהות ושיוך למשרד</p>
-          <p className="text-sm mt-1">כדי להזמין חדר ישיבות צריך קודם להזדהות מול כרטיס הלקוח והמשרד שלכם. מיד אחרי ההזדהות יוצגו כאן היומן, החדרים והשעות הפנויות, וההזמנות יחויבו בקרדיטים של המשרד.</p>
-        </section>
+        <IdentifySteps />
         <div ref={idRef} className="scroll-mt-4">
           {showAio
             ? <AioIdentifyCard expired={tenant?.expired} onDone={refresh} />
