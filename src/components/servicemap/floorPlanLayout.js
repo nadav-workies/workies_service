@@ -33,16 +33,19 @@ export const FLOOR_PLAN_ROOMS = [
   ['104',410,443,50,37], ['105',353,443,54,37],
 ].map(([number,x,y,width,height]) => ({ number,x,y,width,height }));
 
+// כל לאונג' וכל שירותים מקבלים מפתח משלהם, כדי שקריאה במיקום אחד תדליק רק אותו.
+// tag מוצג על המפה כשאין קריאות, כדי לזהות את המספר.
 export const FLOOR_PLAN_PUBLIC_AREAS = [
-  ['reception',278,548,79,68], ['entrance_hall',360,548,136,68],
-  ['lounge',36,498,88,120], ['lounge',184,508,86,82],
-  ['lounge',619,144,103,40], ['lounge',857,442,45,78],
-  ['traklin',127,547,54,71], ['traklin',726,144,73,57],
+  ['reception',278,548,79,68], ['reception',360,548,136,68],
+  ['lounge_1',36,498,88,120,'לאונג׳ 1'], ['lounge_1',127,547,54,71],
+  ['lounge_2',184,508,86,82,'לאונג׳ 2'],
+  ['lounge_3',619,144,103,40,'לאונג׳ 3'], ['lounge_3',726,144,73,57],
+  ['lounge_4',857,442,45,78,'לאונג׳ 4'],
   ['bar',127,524,54,20], ['my_bar',749,203,50,11],
-  ['wc',218,593,52,25], ['wc',573,547,40,71],
-  ['wc',803,144,50,70], ['wc',856,144,45,70],
+  ['wc_women',218,593,52,25,'נשים'], ['wc_men',573,547,40,71,'גברים'],
+  ['wc_3',803,144,50,70,'WC 3'], ['wc_3',856,144,45,70],
   ['aquarium',619,547,104,71],
-].map(([key,x,y,width,height], index) => ({ key,x,y,width,height,id: `${key}-${index}` }));
+].map(([key,x,y,width,height,tag], index) => ({ key,x,y,width,height,tag,id: `${key}-${index}` }));
 
 export const ROOM_AREA_ALIASES = { w1_conference: '8', w2_big_conference: '70', w3_conference: '28', chill_room: '50' };
 export const FLOOR_PLAN_ROOM_NAMES = {
