@@ -48,14 +48,14 @@ export default function NewTicket() {
     if (urlRoom) {
       loc = { room_number: urlRoom, room_label: urlParams.get('room_label') || urlRoom, room_area: urlParams.get('room_area') || '', location_type: urlParams.get('location_type') || 'room' };
     } else if (urlPublicAreaKey) {
-      loc = { public_area_key: urlPublicAreaKey, public_area_label: urlParams.get('public_area_label') || '', room_area: urlParams.get('room_area') || '', location_type: 'public_area' };
+      loc = { public_area_key: urlPublicAreaKey, public_area_label: urlParams.get('public_area_label') || '', public_area_location: urlParams.get('public_area_location') || '', room_area: urlParams.get('room_area') || '', location_type: 'public_area' };
     }
 
     base44.auth.me().then(u => {
       setUser(u);
       if (!loc && isManagerOrAdmin(u)) {
         // מנהלים ואדמין — Workies, קבלה (ניתן לשנות לחדר)
-        loc = { room_number: null, room_label: null, room_area: "חללים משותפים", public_area_key: "reception", public_area_label: "קבלה", location_type: "public_area" };
+        loc = { room_number: null, room_label: null, room_area: "חללים משותפים", public_area_key: "reception", public_area_label: "טרקלין קבלה", location_type: "public_area" };
       } else if (!loc && u?.default_room_number) {
         loc = { room_number: u.default_room_number, room_label: u.default_room_label, room_area: u.default_room_area, location_type: "room" };
       }
