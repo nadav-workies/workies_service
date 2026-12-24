@@ -120,7 +120,7 @@ function StatBox({ label, value, color }) {
 function TicketRow({ ticket }) {
   const navigate = useNavigate();
   const slaStatus = getSlaStatus(ticket);
-  const timeLeft = getTimeRemainingLabel(ticket.sla_deadline);
+  const timeLeft = getTimeRemainingLabel(ticket);
 
   return (
     <button
