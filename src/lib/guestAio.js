@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 
 const FALLBACK = "אירעה תקלה, נסו שוב";
@@ -16,14 +16,18 @@ export async function workies(action, params = {}, clickId) {
 // What the customer sees when a call fails: the message, and the field it belongs to when there is one.
 export const errorOf = (res) => ({ message: res?.data?.error?.message || FALLBACK, field: res?.data?.error?.field || null });
 
-const load = (action) => async () => {
-  const res = await workies(action);
-  if (!res.ok) throw new Error(errorOf(res).message);
+async function ask(action, params) {
+  const res = await workies(action, params);
+  if (!res.ok) throw Object.assign(new Error(errorOf(res).message), { field: errorOf(res).field });
   return res.data;
-};
+}
 const KEEP = 5 * 60_000;
-export const useContent = () => useQuery({ queryKey: ["aio-content"], queryFn: load("content"), staleTime: KEEP });
-export const useSpaces = () => useQuery({ queryKey: ["aio-spaces"], queryFn: load("spaces"), staleTime: KEEP });
+export const useContent = () => useQuery({ queryKey: ["aio-content"], queryFn: () => ask("content"), staleTime: KEEP });
+export const useSpaces = () => useQuery({ queryKey: ["aio-spaces"], queryFn: () => ask("spaces"), staleTime: KEEP });
+export const useSpace = (spaceId) => useQuery({ queryKey: ["aio-space", spaceId], queryFn: () => ask("space", { spaceId }), staleTime: KEEP });
+export const useCalendar = (spaceId, from) => useQuery({ queryKey: ["aio-calendar", spaceId, from], queryFn: () => ask("calendar", { spaceId, from, days: 7 }), placeholderData: keepPreviousData });
+// The price is always the server's. It is asked again whenever the time, the people, the add-ons or the coupon change.
+export const usePrice = (params) => useQuery({ queryKey: ["aio-price", params], queryFn: () => ask("price", params), enabled: !!params, placeholderData: keepPreviousData, retry: false });
 
 const IL = "Asia/Jerusalem";
 export const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -75,6 +79,74 @@ export function defaultWhen(weekly) {
 
 export function money(amount, currency = "ILS") {
   const n = Number(amount);
-  const text = n.toLocaleString("he-IL", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
-  return currency === "ILS" ? `₪${text}` : `${text} ${currency}`;
+  const text = Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+  const sign = n < 0 ? "-" : "";
+  return currency === "ILS" ? `${sign}₪${text}` : `${sign}${text} ${currency}`;
+}
+
+export const shortDate = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+// The shortest booking a space takes, in half-hour steps.
+export const minLength = (space) => Math.max(30, Math.ceil((space.minimumMinutes || 30) / 30) * 30);
+
+// How late a booking that starts at minute m can run on that day. Returns m itself when m cannot be booked.
+export function freeEnd(day, m) {
+  const today = todayIL();
+  if (!day.open || day.date < today) return m;
+  if (m < toMin(day.from) || (day.date === today && m < nextHalfHour())) return m;
+  let end = toMin(day.to);
+  for (const b of day.busy || []) {
+    const from = toMin(b.from);
+    if (toMin(b.to) <= m) continue;
+    if (from <= m) return m;
+    end = Math.min(end, from);
+  }
+  return Math.max(m, Math.floor(end / 30) * 30);
+}
+
+// What price and book receive. Null while the choice is not complete yet.
+export function priceParams(space, sel, people, picks = {}, coupon = "") {
+  const participants = Number(people);
+  const byDay = space.soldBy === "day";
+  if (!sel.date || !(participants >= 1) || (!byDay && !(sel.start && sel.end))) return null;
+  const when = byDay ? { date: sel.date } : { start: `${sel.date}T${sel.start}`, end: `${sel.date}T${sel.end}` };
+  const addons = Object.entries(picks).filter(([, q]) => q > 0).map(([addonId, quantity]) => ({ addonId, quantity }));
+  return { spaceId: space.spaceId, ...when, participants, addons, couponCode: coupon || null };
+}
+
+const text = (v) => String(v || "").trim() || undefined;
+export function bookBody(finish, params, title, form, terms) {
+  return {
+    finish, ...params, title: text(title),
+    customer: {
+      firstName: text(form.firstName), lastName: text(form.lastName), phone: text(form.phone), email: text(form.email),
+      taxId: form.business ? text(form.companyId) : form.noIsraeliId ? undefined : text(form.idNumber),
+      businessName: form.business ? text(form.businessName) : undefined,
+      address: form.business ? text(form.address) : undefined,
+      noIsraeliId: !!form.noIsraeliId,
+    },
+    acceptedTerms: terms.filter((t) => t.required).map(({ termId, version }) => ({ termId, version })),
+    notes: text(form.notes),
+    returnUrl: `${window.location.origin}/booking`,
+  };
+}
+
+// Details kept on this device only when the customer asked for it, and never the ID number.
+const SAVED = "aio_guest_details";
+export function savedDetails() {
+  try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; }
+}
+export function keepDetails(form) {
+  if (!form.remember) return localStorage.removeItem(SAVED);
+  const { firstName, lastName, phone, email, business, businessName, address } = form;
+  localStorage.setItem(SAVED, JSON.stringify({ firstName, lastName, phone, email, business, businessName, address, remember: true }));
+}
+
+// Terms arrive as HTML. Anything that can run code is removed before it is shown.
+export function safeHtml(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  doc.querySelectorAll("script,style,iframe,object,embed,link,meta,form").forEach((n) => n.remove());
+  doc.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => {
+    if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+  }));
+  return doc.body.innerHTML;
 }

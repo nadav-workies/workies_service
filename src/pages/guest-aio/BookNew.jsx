@@ -7,7 +7,8 @@ import AioSearchForm from "@/components/guest-aio/AioSearchForm";
 import AioSearchSummary from "@/components/guest-aio/AioSearchSummary";
 import AioResults from "@/components/guest-aio/AioResults";
 import AioChoiceBar from "@/components/guest-aio/AioChoiceBar";
-import { workies, errorOf, useContent, useSpaces, defaultWhen, todayIL, nextHalfHour, toMin, toTime } from "@/lib/guestAio";
+import AioBookingFlow from "@/components/guest-aio/AioBookingFlow";
+import { workies, errorOf, useContent, useSpaces, defaultWhen, todayIL, nextHalfHour, toMin, toTime, clock } from "@/lib/guestAio";
 
 const FIELDS = ["date", "start", "duration", "participants", "type"];
 
@@ -20,6 +21,7 @@ export default function BookNew() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [choice, setChoice] = useState(null);
+  const [booking, setBooking] = useState(null);
   const weekly = catalog.data?.weeklyHours;
 
   useEffect(() => { if (weekly && !when) setWhen(defaultWhen(weekly)); }, [weekly, when]);
@@ -59,6 +61,23 @@ export default function BookNew() {
   }
 
   const { texts, contact } = content.data;
+  // "Book" opens the space page with the time and people already chosen. A quote request is kept in the bar for now.
+  const choose = (c) => {
+    if (c.kind !== "book") return setChoice(c);
+    setChoice(null);
+    setBooking({ space: c.space, date: c.date, start: clock(c.start), end: clock(c.end), people: Number(found.when.people) || 1 });
+    window.scrollTo({ top: 0 });
+  };
+  if (booking) {
+    return (
+      <AioShell contact={contact}>
+        <AioBookingFlow key={booking.space.spaceId} chosen={booking} texts={texts} currency={catalog.data.currency}
+          onBack={() => { setBooking(null); setChoice(null); }}
+          onQuote={(date) => setChoice({ kind: "quote", space: booking.space, date, start: null, end: null })} />
+        {choice && <AioChoiceBar choice={choice} onClear={() => setChoice(null)} />}
+      </AioShell>
+    );
+  }
   return (
     <AioShell contact={contact}>
       <AioHero texts={texts} />
@@ -67,7 +86,7 @@ export default function BookNew() {
         : <AioSearchForm value={when} onChange={setWhen} weekly={weekly} types={catalog.data.types} texts={texts} busy={busy} error={error}
             onSearch={search} onNow={now} onQuote={() => setChoice({ kind: "quote", space: null, date: when.date, start: null, end: null })} />}
       {error && !FIELDS.includes(error.field) && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p>}
-      {found && <AioResults found={found} texts={texts} currency={catalog.data.currency} choice={choice} onChoose={setChoice}
+      {found && <AioResults found={found} texts={texts} currency={catalog.data.currency} choice={choice} onChoose={choose}
         onQuoteDay={() => setChoice({ kind: "quote", space: null, date: found.day.date, start: null, end: null })} />}
       {choice && <AioChoiceBar choice={choice} onClear={() => setChoice(null)} />}
     </AioShell>
