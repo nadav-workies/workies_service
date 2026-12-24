@@ -14,6 +14,7 @@ export default function PublicAreaSidePanel({ area, areaStatus, onClose }) {
     const params = new URLSearchParams({
       public_area_key: area.area_key,
       public_area_label: area.area_label,
+      public_area_location: area.area_location || '',
       room_area: area.room_area,
       location_type: 'public_area',
     });
@@ -26,7 +27,7 @@ export default function PublicAreaSidePanel({ area, areaStatus, onClose }) {
         <div>
           <p className="text-xs text-muted-foreground">אזור ציבורי</p>
           <h3 className="font-bold text-base leading-tight">{area.area_label}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">{area.room_area}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{area.area_location || area.room_area}</p>
         </div>
         <button onClick={onClose} className="p-1.5 rounded hover:bg-muted">
           <X className="w-4 h-4" />
@@ -60,12 +61,16 @@ export default function PublicAreaSidePanel({ area, areaStatus, onClose }) {
         )}
       </div>
 
+      {area.legacy ? (
+        <div className="p-4 border-t text-xs text-amber-800">קריאות מלפני המספור. קריאה חדשה פותחים מהמיקום הממוספר במפה.</div>
+      ) : (
       <div className="p-4 border-t">
         <Button className="w-full gap-2" onClick={handleOpenTicket}>
           <Plus className="w-4 h-4" />
           פתח קריאה לאזור זה
         </Button>
       </div>
+      )}
     </div>
   );
 }
