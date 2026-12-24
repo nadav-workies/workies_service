@@ -59,6 +59,7 @@ const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
 const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
 const BookSpace = lazy(() => import('@/pages/BookSpace'));
 const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
+const BookNew = lazy(() => import('@/pages/guest-aio/BookNew'));
 const GuestArea = lazy(() => import('@/pages/GuestArea'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
 const Guide = lazy(() => import('@/pages/Guide'));
@@ -160,6 +161,7 @@ const AuthenticatedApp = () => {
       <Route path="/workies-events" element={<WorkiesEvents />} />
       <Route path="/eventor-game" element={<EventorGame />} />
       <Route path="/book" element={<BookSpace />} />
+      <Route path="/book-new" element={<BookNew />} />
       <Route path="/booking-emails" element={<BookingEmails />} />
       <Route path="/book/:token" element={<BookingStatus />} />
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
