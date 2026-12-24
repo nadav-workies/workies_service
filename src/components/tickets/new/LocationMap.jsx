@@ -20,7 +20,7 @@ function nearestRoom(box) {
   return best.number;
 }
 // מאז שכל לאונג׳ ושירותים קיבלו מספר, המיקום המדויק מוגדר באזור עצמו ונשמר עם הקריאה.
-const locationText = (box) => AREAS[box.key]?.area_location || (nearestRoom(box) && "");
+const locationText = (box) => AREAS[box.key]?.area_location || "";
 
 export default function LocationMap({ value, onChange, preferPublic }) {
   const scroller = useRef(null);
