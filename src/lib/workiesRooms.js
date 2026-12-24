@@ -92,23 +92,52 @@ export const WORKIES_ROOMS = [
 ];
 
 export const WORKIES_PUBLIC_AREAS = [
-  { area_key: "reception", area_label: "קבלה", room_area: "חללים משותפים" },
+  { area_key: "reception", area_label: "טרקלין קבלה", area_location: "כל מתחם הקבלה, מול הכניסה הראשית", room_area: "חללים משותפים" },
   { area_key: "aquarium", area_label: "אקווריומים", room_area: "חללים משותפים" },
   { area_key: "corridor_a", area_label: "מעבר A", room_area: "מעברים", requires_near_room: true },
   { area_key: "corridor_b", area_label: "מעבר B", room_area: "מעברים", requires_near_room: true },
   { area_key: "corridor_c", area_label: "מעבר C", room_area: "מעברים", requires_near_room: true },
   { area_key: "corridor_d", area_label: "מעבר D", room_area: "מעברים", requires_near_room: true },
-  { area_key: "wc", area_label: "WC", room_area: "שירותים", requires_location: true },
-  { area_key: "lounge", area_label: "LOUNGE", room_area: "חללים משותפים" },
-  { area_key: "traklin", area_label: "TRAKLIN", room_area: "חללים משותפים" },
+  { area_key: "lounge_1", area_label: "לאונג' 1", area_location: "הטרקלין הראשי: מהכניסה שמאלה, צמוד למטבחון, בין חדר 16 לחדר 1", room_area: "חללים משותפים" },
+  { area_key: "lounge_2", area_label: "לאונג' 2", area_location: "בין חדר 15 לחדר 16", room_area: "חללים משותפים" },
+  { area_key: "lounge_3", area_label: "לאונג' 3", area_location: "הטרקלין והלאונג' ליד חדר 69, קרוב לחדר 70", room_area: "חללים משותפים" },
+  { area_key: "lounge_4", area_label: "לאונג' 4", area_location: "מול חדרים 76 ו-77", room_area: "חללים משותפים" },
+  { area_key: "wc_women", area_label: "שירותי נשים", area_location: "צמוד ללאונג' 2, בין חדר 15 לחדר 16", room_area: "שירותים" },
+  { area_key: "wc_men", area_label: "שירותי גברים", area_location: "צמוד לאולפן הפודקאסט (חדר 50)", room_area: "שירותים" },
+  { area_key: "wc_3", area_label: "שירותים 3", area_location: "שירותים משותפים צמודים ללאונג' 3, ליד חדרים 69–70", room_area: "שירותים" },
   { area_key: "bar", area_label: "BAR", room_area: "בר / מטבחון" },
   { area_key: "my_bar", area_label: "MY BAR", room_area: "בר / מטבחון" },
-  { area_key: "entrance_hall", area_label: "ENTRANCE HALL", room_area: "חללים משותפים" },
   { area_key: "chill_room", area_label: "CHILL ROOM", room_area: "חללים משותפים" },
   { area_key: "w1_conference", area_label: "W1 CONFERENCE", room_area: "חדרי ישיבות" },
   { area_key: "w2_big_conference", area_label: "W2 BIG CONFERENCE", room_area: "חדרי ישיבות" },
   { area_key: "w3_conference", area_label: "W3 CONFERENCE", room_area: "חדרי ישיבות" },
 ];
+
+// מיקומים ישנים, לפני שהלאונג' והשירותים קיבלו מספר. לא מוצגים לבחירה, רק לקריאות שכבר נפתחו עליהם.
+export const WORKIES_LEGACY_AREAS = [
+  { area_key: "wc", area_label: "שירותים · מיקום לא מוגדר", room_area: "שירותים", legacy: true },
+  { area_key: "lounge", area_label: "לאונג' · מיקום לא מוגדר", room_area: "חללים משותפים", legacy: true },
+  { area_key: "traklin", area_label: "טרקלין · מיקום לא מוגדר", room_area: "חללים משותפים", legacy: true },
+  { area_key: "entrance_hall", area_label: "טרקלין קבלה", room_area: "חללים משותפים", legacy: true },
+];
+
+// קריאה ישנה נשמרה עם "ליד חדר N". כך היא משויכת למיקום הממוספר הנכון.
+const LEGACY_BY_NEAR_ROOM = {
+  lounge: { "16": "lounge_1", "1": "lounge_1", "15": "lounge_2", "69": "lounge_3", "70": "lounge_3", "56": "lounge_4", "76": "lounge_4", "77": "lounge_4" },
+  traklin: { "16": "lounge_1", "69": "lounge_3", "70": "lounge_3" },
+  wc: { "22": "wc_women", "15": "wc_women", "16": "wc_women", "50": "wc_men", "70": "wc_3", "69": "wc_3", "83": "wc_3" },
+};
+
+export function resolveTicketAreaKey(ticket) {
+  const key = ticket?.public_area_key;
+  if (!key) return key;
+  if (key === "entrance_hall") return "reception";
+  const table = LEGACY_BY_NEAR_ROOM[key];
+  if (!table) return key;
+  const text = [ticket.public_area_near_room, ticket.public_area_location, ticket.public_area_label].filter(Boolean).join(" ");
+  const m = text.match(/(\d{1,3})/);
+  return (m && table[m[1]]) || key;
+}
 
 // Location type display labels
 export const LOCATION_TYPE_LABELS = {
