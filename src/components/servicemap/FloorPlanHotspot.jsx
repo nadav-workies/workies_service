@@ -1,6 +1,6 @@
 import { ROOM_STATUS_COLORS } from '@/lib/roomServiceStatus';
 
-export default function FloorPlanHotspot({ box, label, serviceStatus, selected, onSelect }) {
+export default function FloorPlanHotspot({ box, label, tag, serviceStatus, selected, onSelect }) {
   const { x, y, width, height } = box;
   const { status, openCount, slaDisplay } = serviceStatus;
   const colors = ROOM_STATUS_COLORS[status] || ROOM_STATUS_COLORS.clear;
@@ -14,6 +14,10 @@ export default function FloorPlanHotspot({ box, label, serviceStatus, selected, 
       stroke={hasTickets ? colors.border : 'transparent'} strokeWidth={hasTickets ? 2 : 0} />
     <rect x={x + 1} y={y + 1} width={width - 2} height={height - 2} rx={2} fill="none" strokeWidth={2.5}
       className={selected ? 'stroke-foreground' : 'stroke-transparent group-hover:stroke-primary group-focus-visible:stroke-primary'} />
+    {!hasTickets && tag && <g pointerEvents="none">
+      <rect x={x + width / 2 - 22} y={y + 3} width={44} height={14} rx={7} fill="#0F1B2D" fillOpacity={0.85} />
+      <text x={x + width / 2} y={y + 13} textAnchor="middle" direction="rtl" fontSize={9} fontWeight={700} fill="#fff">{tag}</text>
+    </g>}
     {hasTickets && <g pointerEvents="none">
       {height > 28 && <text x={x + width / 2} y={y + height / 2 + 4} textAnchor="middle" direction="rtl" fontSize={box.number ? 12 : 9} fontWeight={700} fill={colors.text}>{box.number || label}</text>}
       <circle cx={x + width - 9} cy={y + 9} r={8} fill={colors.text} />
