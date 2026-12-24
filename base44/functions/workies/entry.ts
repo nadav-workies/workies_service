@@ -11,7 +11,7 @@ const query = (p) => new URLSearchParams(
   Object.entries(p || {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]),
 );
 
-// Only these actions are open to the screens
+// Only these actions are open to the screens (ping is the connection check only)
 const ACTIONS = {
   ping: () => ['GET', null],
   content: () => ['GET', '/content'],
