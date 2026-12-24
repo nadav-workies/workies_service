@@ -58,6 +58,15 @@
     "published": {
       "type": "boolean",
       "default": true
+    },
+    "share_token": {
+      "type": "string",
+      "description": "Public link token for /g/:token. Set by the guideShare function only."
+    },
+    "share_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, anyone with the share link can watch this guide without signing in."
     }
   },
   "required": [
