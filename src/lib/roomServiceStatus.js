@@ -1,4 +1,5 @@
 import { getLiveSlaDisplay, isTicketLive, isTicketSlaBreached } from '@/lib/slaAgent';
+import { resolveTicketAreaKey } from '@/lib/workiesRooms';
 
 const PRIORITY_RANK = { 'קריטית': 4, 'גבוהה': 3, 'בינונית': 2, 'רגילה': 1 };
 
@@ -41,7 +42,7 @@ export function getRoomServiceStatus(roomNumber, tickets = []) {
 
 export function getPublicAreaServiceStatus(areaKey, tickets = []) {
   const areaTickets = tickets.filter(
-    t => isTicketLive(t) && String(t.public_area_key) === String(areaKey)
+    t => isTicketLive(t) && String(resolveTicketAreaKey(t)) === String(areaKey)
   );
 
   if (areaTickets.length === 0) {
