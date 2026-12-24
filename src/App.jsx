@@ -62,6 +62,7 @@ const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
 const GuestArea = lazy(() => import('@/pages/GuestArea'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
 const Guide = lazy(() => import('@/pages/Guide'));
+const GuideShare = lazy(() => import('@/pages/GuideShare'));
 const BookingEmails = lazy(() => import('@/pages/BookingEmails'));
 import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
@@ -147,6 +148,7 @@ const AuthenticatedApp = () => {
         </Route>
       </Route>
       <Route path="/onboarding/access/:token" element={<OnboardingAccessPage />} />
+      <Route path="/g/:token" element={<GuideShare />} />
       <Route path="/feedback/:token" element={<FeedbackSurvey />} />
       <Route path="/referral-share" element={<PublicReferralPage />} />
       <Route path="/daily-office" element={<DailyOffice />} />

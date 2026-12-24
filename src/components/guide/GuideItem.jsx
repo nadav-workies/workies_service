@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import GuideShareButtons from "@/components/guide/GuideShareButtons";
 
 export default function GuideItem({ item, staff }) {
   const video = useRef(null);
@@ -26,6 +27,7 @@ export default function GuideItem({ item, staff }) {
         </div>
       )}
       {item.steps?.length > 0 && <ol className="list-decimal pr-5 space-y-1 text-sm leading-relaxed">{item.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+      {staff && <GuideShareButtons item={item} />}
       {item.shortcut_path && <Button asChild className="h-11"><Link to={item.shortcut_path}>{item.shortcut_label || "מעבר למסך"}</Link></Button>}
     </article>
   );
