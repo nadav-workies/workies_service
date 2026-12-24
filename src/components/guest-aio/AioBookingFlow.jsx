@@ -94,7 +94,7 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         {step === "space" && (
           <AioSpacePage space={space} texts={texts} sel={sel} onSel={pickSlot} people={people} onPeople={setPeople}
-            title={title} onTitle={setTitle} error={error} onQuote={onQuote} />
+            title={title} onTitle={setTitle} error={error} onQuote={(date) => onQuote(date, people)} />
         )}
         {step === "details" && <AioDetailsForm form={form} onChange={setForm} error={error} onSubmit={() => { keepDetails(form); forward(); }} />}
         {step === "addons" && (

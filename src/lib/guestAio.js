@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 
@@ -18,13 +19,27 @@ export const errorOf = (res) => ({ message: res?.data?.error?.message || FALLBAC
 
 async function ask(action, params) {
   const res = await workies(action, params);
-  if (!res.ok) throw Object.assign(new Error(errorOf(res).message), { field: errorOf(res).field });
+  if (!res.ok) throw Object.assign(new Error(errorOf(res).message), { field: errorOf(res).field, code: res.data?.error?.code });
   return res.data;
 }
 const KEEP = 5 * 60_000;
 export const useContent = () => useQuery({ queryKey: ["aio-content"], queryFn: () => ask("content"), staleTime: KEEP });
 export const useSpaces = () => useQuery({ queryKey: ["aio-spaces"], queryFn: () => ask("spaces"), staleTime: KEEP });
-export const useSpace = (spaceId) => useQuery({ queryKey: ["aio-space", spaceId], queryFn: () => ask("space", { spaceId }), staleTime: KEEP });
+export const useSpace = (spaceId) => useQuery({ queryKey: ["aio-space", spaceId], queryFn: () => ask("space", { spaceId }), enabled: !!spaceId, staleTime: KEEP });
+// The booking's state is always read from the server, never guessed from the address the customer came back to.
+export const useBooking = (bookingId, refetchInterval) => useQuery({
+  queryKey: ["aio-booking", bookingId], queryFn: () => ask("booking", { bookingId }), enabled: !!bookingId, refetchInterval,
+  retry: (count, e) => e.code !== "NOT_FOUND" && count < 2,
+});
+// The current moment, updated every second, for countdowns.
+export function useNow() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
 export const useCalendar = (spaceId, from) => useQuery({ queryKey: ["aio-calendar", spaceId, from], queryFn: () => ask("calendar", { spaceId, from, days: 7 }), placeholderData: keepPreviousData });
 // The price is always the server's. It is asked again whenever the time, the people, the add-ons or the coupon change.
 export const usePrice = (params) => useQuery({ queryKey: ["aio-price", params], queryFn: () => ask("price", params), enabled: !!params, placeholderData: keepPreviousData, retry: false });
@@ -128,6 +143,35 @@ export function bookBody(finish, params, title, form, terms) {
     notes: text(form.notes),
     returnUrl: `${window.location.origin}/booking`,
   };
+}
+
+// A quote request. Without a chosen space, the space type is sent when one was picked.
+export function quoteBody(form, space) {
+  const people = Number(form.participants);
+  return {
+    ...(space ? { spaceId: space.spaceId } : form.type ? { type: form.type } : {}),
+    dates: form.dates.filter(Boolean), hours: text(form.hours), participants: people >= 1 ? people : undefined,
+    eventType: text(form.eventType), budget: text(form.budget), seating: text(form.seating),
+    catering: form.catering ?? undefined, notes: text(form.notes),
+    customer: { firstName: text(form.fullName), phone: text(form.phone), email: text(form.email), businessName: text(form.businessName) },
+  };
+}
+
+export const wazeUrl = (address) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+
+// A calendar file for the booking, built here and downloaded.
+const stamp = (moment) => `${new Date(moment).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+const icsText = (s) => String(s || "").replace(/([\\;,])/g, "\\$1").replace(/\n/g, "\\n");
+export function downloadIcs(booking, address) {
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Workies//Booking//HE", "BEGIN:VEVENT",
+    `UID:${booking.bookingNumber || stamp(booking.start)}@workies`, `DTSTAMP:${stamp(Date.now())}`,
+    `DTSTART:${stamp(booking.start)}`, `DTEND:${stamp(booking.end)}`, `SUMMARY:${icsText(booking.spaceName)}`,
+    address && `LOCATION:${icsText(address)}`, "END:VEVENT", "END:VCALENDAR",
+  ].filter(Boolean);
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
+  Object.assign(document.createElement("a"), { href: url, download: "workies-booking.ics" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // Details kept on this device only when the customer asked for it, and never the ID number.

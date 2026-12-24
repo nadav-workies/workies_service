@@ -5,8 +5,9 @@ const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c
 const link = "flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted";
 
 // Same frame as the existing booking pages: header with the logo, the page, and the contact details at the bottom.
-export default function AioShell({ contact, children }) {
+export default function AioShell({ contact, texts, children }) {
   useBrandTheme();
+  const site = /^https?:\/\//.test(texts?.footerSiteUrl || "") ? texts.footerSiteUrl : null;
   return (
     <div dir="rtl" className="landing-font flex min-h-screen w-full flex-col overflow-x-clip bg-background text-foreground">
       <header className="border-b border-border bg-card">
@@ -19,11 +20,18 @@ export default function AioShell({ contact, children }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 md:py-10">{children}</main>
-      {(contact?.phone || contact?.email) && (
+      {(contact?.phone || contact?.email || texts?.footerLine) && (
         <footer className="border-t border-border bg-card">
-          <div className="mx-auto flex max-w-5xl flex-wrap gap-2 px-5 py-4">
-            {contact.phone && <a href={`tel:${contact.phone}`} className={link}><Phone className="h-4 w-4" /><span dir="ltr">{contact.phone}</span></a>}
-            {contact.email && <a href={`mailto:${contact.email}`} className={link}><Mail className="h-4 w-4" /><span dir="ltr" className="break-all">{contact.email}</span></a>}
+          <div className="mx-auto max-w-5xl space-y-2 px-5 py-4">
+            <div className="flex flex-wrap gap-2">
+              {contact?.phone && <a href={`tel:${contact.phone}`} className={link}><Phone className="h-4 w-4" /><span dir="ltr">{contact.phone}</span></a>}
+              {contact?.email && <a href={`mailto:${contact.email}`} className={link}><Mail className="h-4 w-4" /><span dir="ltr" className="break-all">{contact.email}</span></a>}
+            </div>
+            {texts?.footerLine && (
+              <p className="text-xs text-muted-foreground">
+                {site ? <a href={site} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{texts.footerLine}</a> : texts.footerLine}
+              </p>
+            )}
           </div>
         </footer>
       )}
