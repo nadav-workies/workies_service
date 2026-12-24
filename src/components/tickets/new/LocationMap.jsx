@@ -19,16 +19,15 @@ function nearestRoom(box) {
   }
   return best.number;
 }
-const locationText = (box) =>
-  FLOOR_PLAN_PUBLIC_AREAS.filter((b) => b.key === box.key).length > 1 ? `ליד חדר ${nearestRoom(box)}` : "";
+// מאז שכל לאונג׳ ושירותים קיבלו מספר, המיקום המדויק מוגדר באזור עצמו ונשמר עם הקריאה.
+const locationText = (box) => AREAS[box.key]?.area_location || (nearestRoom(box) && "");
 
 export default function LocationMap({ value, onChange, preferPublic }) {
   const scroller = useRef(null);
   const [picked, setPicked] = useState(null);
 
   const roomSelected = (n) => value?.room_number === n || (!!value?.public_area_key && ALIAS_BY_ROOM[n] === value.public_area_key);
-  const areaSelected = (b) => value?.public_area_key === b.key &&
-    (picked ? picked === b.id : !value.public_area_location || value.public_area_location === locationText(b));
+  const areaSelected = (b) => value?.public_area_key === b.key;
 
   // בטלפון המפה רחבה מהמסך: פותחים אותה על המיקום המסומן, או במרכז.
   useEffect(() => {
