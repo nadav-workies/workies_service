@@ -6,7 +6,7 @@ import AioShell from "@/components/guest-aio/AioShell";
 import AioBookingStatus from "@/components/guest-aio/AioBookingStatus";
 import AioBookingDetails from "@/components/guest-aio/AioBookingDetails";
 import AioArrival from "@/components/guest-aio/AioArrival";
-import { workies, errorOf, useContent, useBooking, useNow } from "@/lib/guestAio";
+import { workies, errorOf, useContent, useBooking, useNow, openPayment } from "@/lib/guestAio";
 
 // While the payment is being checked the booking is read again, for a limited time.
 const POLL = { processing: { every: 3000, until: 60_000 }, payment_opened: { every: 5000, until: 120_000 } };
