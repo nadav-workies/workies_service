@@ -24,6 +24,7 @@ export default function AioResults({ found, texts, currency, choice, onChoose, o
     <section className="mt-6">
       {texts.resultsTitle && <h2 className="mb-4 text-xl font-bold">{texts.resultsTitle}</h2>}
       <AioResultFilters types={types} value={view} onChange={setView} showFreeOnly={!found.nowOnly} />
+      <p className="mb-4 text-sm text-muted-foreground">המחיר הוא לכל הזמן שבחרתם, ללא מע״מ; המחיר כולל מע״מ מופיע בסוגריים.</p>
       {shown.length === 0
         ? <Empty text={texts.resultsFilteredEmpty} />
         : (
