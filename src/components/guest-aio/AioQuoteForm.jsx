@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AioField from "@/components/guest-aio/AioField";
@@ -21,13 +21,23 @@ export default function AioQuoteForm({ target, types, onBack }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
+  // One request at a time, and the same click id for a resend of the same form, so a double press sends one request.
+  const sending = useRef(false);
+  const attempt = useRef({});
   const at = (field) => (error?.field === field ? error.message : null);
   const bind = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }), error: at(key) });
 
   const send = async (e) => {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
+    const body = quoteBody(form, target.space);
+    const key = JSON.stringify(body);
+    if (attempt.current.key !== key) attempt.current = { key, id: crypto.randomUUID() };
     setBusy(true); setError(null);
-    const res = await workies("quote", quoteBody(form, target.space), crypto.randomUUID());
+    const res = await workies("quote", body, attempt.current.id);
+    if (res.status !== 0) attempt.current = {};
+    sending.current = false;
     setBusy(false);
     if (res.ok) { window.scrollTo({ top: 0 }); return setDone(res.data); }
     const problem = errorOf(res);
