@@ -17,9 +17,11 @@ export default function AioOrderCard({ space, sel, people, price, ready, texts, 
       <h2 className="text-lg font-bold">ההזמנה שלך</h2>
       <div className="space-y-1 text-sm">
         <p className="font-semibold">{space.name}</p>
-        <p className="text-muted-foreground">
-          {showDate(sel.date)}{space.soldBy === "day" ? " · יום מלא" : sel.start && <> · <AioTimeRange start={sel.start} end={sel.end} /></>}
-        </p>
+        {sel.date && (
+          <p className="text-muted-foreground">
+            {showDate(sel.date)}{space.soldBy === "day" ? " · יום מלא" : sel.start && <> · <AioTimeRange start={sel.start} end={sel.end} /></>}
+          </p>
+        )}
         {Number(people) > 0 && <p className="text-muted-foreground">{people} משתתפים</p>}
       </div>
       {!ready && <p className="text-sm text-muted-foreground">בחרו מועד ומספר משתתפים כדי לראות מחיר</p>}
