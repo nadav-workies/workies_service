@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSpaces, useSpace, safeHtml } from "@/lib/guestAio";
+import { ACCESSIBILITY_STATEMENT_URL } from "@/components/a11y/AccessibilityMenu";
 
 const prose = "space-y-2 text-sm leading-relaxed [&_h2]:text-base [&_h2]:font-bold [&_h3]:font-bold [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pr-5 [&_ul]:list-disc [&_ul]:pr-5 [&_a]:underline";
 const link = "inline-flex min-h-11 items-center text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground";
@@ -13,7 +14,8 @@ export default function AioLegal({ texts }) {
   const first = catalog.data?.spaces?.[0]?.spaceId;
   const info = useSpace(first);
   const terms = info.data?.terms || [];
-  const access = /^https:\/\//.test(texts?.accessibilityUrl || "") ? texts.accessibilityUrl : null;
+  const given = texts?.accessibilityUrl || ACCESSIBILITY_STATEMENT_URL || "";
+  const access = /^https:\/\//.test(given) ? given : null;
   if (!terms.length && !access) return null;
   return (
     <nav aria-label="מסמכים" className="flex flex-wrap gap-x-4">
