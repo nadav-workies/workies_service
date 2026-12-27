@@ -1,5 +1,6 @@
 import { Mail, Phone } from "lucide-react";
 import useBrandTheme from "@/lib/useBrandTheme";
+import AioLegal from "@/components/guest-aio/AioLegal";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
 const link = "flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted";
@@ -20,7 +21,7 @@ export default function AioShell({ contact, texts, children }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 md:py-10">{children}</main>
-      {(contact?.phone || contact?.email || texts?.footerLine) && (
+      {texts && (
         <footer className="border-t border-border bg-card">
           <div className="mx-auto max-w-5xl space-y-2 px-5 py-4">
             <div className="flex flex-wrap gap-2">
@@ -32,6 +33,7 @@ export default function AioShell({ contact, texts, children }) {
                 {site ? <a href={site} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{texts.footerLine}</a> : texts.footerLine}
               </p>
             )}
+            <AioLegal texts={texts} />
           </div>
         </footer>
       )}
