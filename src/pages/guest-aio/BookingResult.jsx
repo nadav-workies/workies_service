@@ -35,7 +35,7 @@ export default function BookingResult() {
   const pay = async () => {
     setPaying(true); setPayError(null);
     const res = await workies("pay", { bookingId });
-    if (res.ok && res.data.paymentUrl) return window.location.assign(res.data.paymentUrl);
+    if (res.ok && res.data.paymentUrl) return openPayment(res.data.paymentUrl);
     setPaying(false);
     const code = res.data?.error?.code;
     if (res.ok || code === "RULE_VIOLATION") return query.refetch();
