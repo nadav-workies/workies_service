@@ -94,7 +94,7 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
   return (
     <>
       <button type="button" onClick={() => (at ? go(steps[at - 1]) : onBack())} className="mb-3 flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowRight className="h-4 w-4" />{at ? "חזרה" : "חזרה לתוצאות"}
+        <ArrowRight className="h-4 w-4" />חזרה
       </button>
       {TITLES[step] && <h1 className="mb-5 text-2xl font-extrabold tracking-tight md:text-4xl">{TITLES[step]}</h1>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
