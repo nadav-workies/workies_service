@@ -17,8 +17,9 @@ export default function AioDatePicker({ spaceId, value, onPick, onQuoteDay }) {
   const b = useCalendar(spaceId, addDays(from, 7));
   const days = [...(a.data?.days || []), ...(b.data?.days || [])];
   const loading = a.isLoading || b.isLoading;
-  const mid = days[7]?.date || from;
-  const label = `${MONTHS[Number(mid.slice(5, 7)) - 1]} ${mid.slice(0, 4)}`;
+  const month = (d) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  const last = addDays(from, 13);
+  const label = month(from) === month(last) ? month(from) : `${month(from)} – ${month(last)}`;
   const quoteDays = days.filter((d) => d.date >= today && !d.open && d.byQuote);
 
   return (
