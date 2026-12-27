@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import NavCopyLink from "@/components/layout/NavCopyLink";
 
 // A sidebar link. With a submenu, the arrow opens and closes it.
 export default function NavItem({ item, active, onNavigate, sub, defaultOpen }) {
@@ -16,6 +17,7 @@ export default function NavItem({ item, active, onNavigate, sub, defaultOpen }) 
           <item.icon className="w-4 h-4 shrink-0" />
           <span className="truncate">{item.label}</span>
         </Link>
+        {item.copyUrl && <NavCopyLink url={item.copyUrl} label={item.label} />}
         {sub && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "צמצום תפריט משנה" : "הרחבת תפריט משנה"} className="p-2 ml-1 rounded-md hover:bg-sidebar-accent">
             <ChevronDown className={cn("w-4 h-4 transition-transform", open && "rotate-180")} />
