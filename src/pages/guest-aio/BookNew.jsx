@@ -8,11 +8,11 @@ import AioCatalog from "@/components/guest-aio/AioCatalog";
 import AioResults from "@/components/guest-aio/AioResults";
 import AioBookingFlow from "@/components/guest-aio/AioBookingFlow";
 import AioQuoteForm from "@/components/guest-aio/AioQuoteForm";
-import { workies, errorOf, useContent, useSpaces, hoursOf, todayIL, nextHalfHour, toMin, toTime, clock } from "@/lib/guestAio";
+import { workies, errorOf, useContent, useSpaces, todayIL, nextHalfHour, toMin, toTime, clock } from "@/lib/guestAio";
 
 const FIELDS = ["date", "start", "duration", "participants", "type"];
 // The search starts empty: no date, no hours and no number of people are chosen for the customer.
-const BLANK = { date: "", start: "", end: "", people: "", type: "" };
+const BLANK = { date: "", start: "", end: "", people: "", type: "", day: null, go: false };
 
 export default function BookNew() {
   const content = useContent();
@@ -24,7 +24,6 @@ export default function BookNew() {
   const [booking, setBooking] = useState(null);
   const [quote, setQuote] = useState(null);
   const latest = useRef(0);
-  const weekly = catalog.data?.weeklyHours;
 
   const run = async (mode, shown, params) => {
     const id = ++latest.current;
@@ -46,9 +45,9 @@ export default function BookNew() {
       { date, start: toTime(start), duration: 60, participants: Number(when.people) || 1 });
   };
 
-  // Once the customer has chosen a date and hours, the list narrows to what fits, without another press.
-  // Until then, or when a choice is cleared, every space is shown.
-  const complete = !!(weekly && when.date && when.start && when.end && hoursOf(weekly, when.date).open);
+  // Once the customer has gone through the steps, the list narrows to what fits; a later change of date or hours searches again.
+  // Until then, or after a new search, every space is shown.
+  const complete = !!(when.go && when.date && when.start && when.end && Number(when.people) >= 1);
   useEffect(() => {
     if (!complete) { latest.current++; setFound(null); setBusy(null); return undefined; }
     const timer = setTimeout(search, 400);
@@ -77,8 +76,7 @@ export default function BookNew() {
   const openQuote = (target) => { setQuote({ ...target, key: Date.now() }); top(); };
   // From the full list: the space page opens with whatever the customer already chose, and its calendar for the rest.
   const open = (space) => {
-    const fits = when.date && hoursOf(weekly, when.date).open;
-    setBooking({ space, date: fits ? when.date : "", start: fits ? when.start : "", end: fits ? when.end : "", people: Number(when.people) || "" });
+    setBooking({ space, date: when.date || "", start: when.start || "", end: when.end || "", people: Number(when.people) || "" });
     top();
   };
   // From the results: "Book" opens the space page with the time and people already chosen.
@@ -101,15 +99,15 @@ export default function BookNew() {
       {!booking && (
         <div hidden={!!quote}>
           <AioHero texts={texts} />
-          <AioSearchForm value={when} onChange={setWhen} weekly={weekly} types={catalog.data.types} texts={texts} busy={busy} error={error}
-            onSearch={search} onNow={now} onClear={clear} onQuote={() => openQuote({ date: when.date, people: when.people, type: when.type })} />
+          <AioSearchForm value={when} onChange={setWhen} spaceId={catalog.data.spaces?.find((s) => s.bookingMode === "online")?.spaceId}
+            texts={texts} busy={busy} error={error} onNow={now} onClear={clear} onQuoteDay={(date) => openQuote({ date, people: when.people })} />
           {error && !FIELDS.includes(error.field) && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p>}
           {found
             ? <AioResults key={found.nowOnly ? "now" : "search"} found={found} texts={texts} currency={catalog.data.currency} onChoose={choose}
                 onQuoteDay={() => openQuote({ date: found.day.date, people: found.when.people, type: when.type })} />
             : busy === "search"
               ? <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p>{texts.searchLoading}</p></div>
-              : <AioCatalog spaces={catalog.data.spaces || []} type={when.type} people={when.people} texts={texts} currency={catalog.data.currency}
+              : <AioCatalog spaces={catalog.data.spaces || []} types={catalog.data.types || []} type={when.type} onType={(type) => setWhen((w) => ({ ...w, type }))} people={when.people} texts={texts} currency={catalog.data.currency}
                   onOpen={open} onQuote={(space) => openQuote({ space, date: when.date, people: Number(when.people) || 1 })} />}
         </div>
       )}
