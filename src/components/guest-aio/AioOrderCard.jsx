@@ -31,8 +31,14 @@ export default function AioOrderCard({ space, sel, people, price, ready, texts, 
       {data?.available && p && (
         <div className={cn("space-y-2 border-t border-border pt-4 text-sm transition-opacity", price.isFetching && "opacity-60")}>
           {full && p.lines.map((l, i) => <Row key={i} label={l.label} amount={l.amount} currency={currency} />)}
+          {!full && p.beforeVat != null && (
+            <div className="flex justify-between gap-3 text-base font-bold">
+              <span>מחיר לפני מע״מ</span>
+              <span dir="ltr" className="tabular-nums">{money(p.beforeVat, currency)}</span>
+            </div>
+          )}
           {full && <Row label={`מע״מ ${Math.round(p.vatRate * 100)}%`} amount={p.vat} currency={currency} />}
-          <div className="flex justify-between gap-3 text-base font-bold">
+          <div className={cn("flex justify-between gap-3", full || p.beforeVat == null ? "text-base font-bold" : "text-sm text-muted-foreground")}>
             <span>{(estimate && texts.estimatedPriceLabel) || "סה״כ כולל מע״מ"}</span>
             <span dir="ltr" className="tabular-nums">{money(p.total, currency)}</span>
           </div>
