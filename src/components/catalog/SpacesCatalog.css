@@ -1,0 +1,112 @@
+/* Public spaces catalog. Same palette as the events page (EventorPage.css). */
+.sc { color-scheme:light;--deep:#1C1536;--deep2:#2D204E;--tq:#F3C829;--tqd:#7960C5;--aqua:#E9E2FB;--ink:#1C1536;--mut:#4A3D73;--line:#D8CDF7;--soft:#DDD4F7 }
+.sc * { box-sizing:border-box;min-width:0 }
+.sc, .sc { height:100% }
+.sc { margin:0;background:var(--deep);color:var(--ink);font:16px/1.55 Rubik,Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden }
+.sc h1, .sc h2, .sc h3, .sc p, .sc dl, .sc dd, .sc ul, .sc figure { margin:0;padding:0 }
+.sc button, .sc a { font:inherit }
+.sc button { cursor:pointer }
+.sc :focus-visible { outline:3px solid var(--tqd);outline-offset:2px }
+.sc header { background:var(--deep);color:#fff;display:flex;align-items:center;gap:20px;padding:10px 20px;flex:none }
+.sc header img { height:26px;display:block }
+.sc nav { display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none }
+.sc nav::-webkit-scrollbar { display:none }
+.sc nav button { flex:none;min-height:44px;padding:0 13px;border:0;border-radius:22px;background:none;color:var(--soft);font-size:15px }
+.sc nav button[aria-current=true] { background:var(--tq);color:var(--deep);font-weight:600 }
+.sc .sc-track { flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none }
+.sc .sc-track::-webkit-scrollbar { display:none }
+.sc .pg { flex:0 0 100%;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always }
+.sc footer { flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px;background:var(--deep);color:#fff }
+.sc footer button { min-height:44px;padding:0 16px;border:1.5px solid rgba(201,189,240,.5);border-radius:22px;background:none;color:#fff;font-weight:700;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.sc footer button:disabled { opacity:.35;cursor:default }
+.sc footer span { font-size:15px;white-space:nowrap }
+.sc .in { max-width:1240px;margin:0 auto;padding:28px 20px 36px }
+.sc .hero { position:relative;color:#fff;overflow:hidden }
+.sc .hero>img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 45% }
+.sc .hero::after { content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,21,54,.6) 0%,rgba(28,21,54,.62) 50%,#1C1536 98%) }
+.sc .hero .in { position:relative;z-index:1;padding-top:56px;padding-bottom:24px }
+.sc .sc-index { background:var(--deep);color:#fff }
+.sc .tag { display:inline-block;border:1.5px solid var(--tq);color:var(--tq);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;margin-bottom:14px }
+.sc h1 em { font-style:normal;color:var(--tq) }
+.sc h1 { font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;color:#fff }
+.sc .hero p { max-width:56ch;margin-top:12px;color:#EFEAFC;font-size:17px }
+.sc .ask { display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px }
+.sc .ask b { font-weight:600;margin-inline-end:4px }
+.sc .ask button { min-height:44px;min-width:52px;padding:0 15px;border:1.5px solid rgba(201,189,240,.6);border-radius:22px;background:rgba(28,21,54,.6);color:#fff;font-weight:700 }
+.sc .ask button[aria-pressed=true] { background:var(--tq);border-color:var(--tq);color:var(--deep) }
+.sc .grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px }
+.sc .card { border:0;background:none;text-align:start;padding:0;color:inherit;transition:opacity .2s }
+.sc .card img { width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;display:block }
+.sc .card .t { display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:9px }
+.sc .card strong { font-size:19px;font-weight:600 }
+.sc .card .c { color:var(--tq);font-weight:700;white-space:nowrap }
+.sc .card small { display:block;font-size:15px;color:var(--soft);line-height:1.45 }
+.sc .card.off { opacity:.28 }
+.sc .all { margin-top:34px;padding-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px }
+.sc .all div { background:rgba(255,255,255,.07);border:1.5px solid rgba(201,189,240,.28);border-radius:16px;padding:14px 16px }
+.sc .all b { display:block;font-weight:700;color:var(--tq) }
+.sc .all span { color:var(--soft);font-size:15px }
+.sc .rm { background:var(--aqua) }
+.sc .inf { background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px 24px;box-shadow:0 6px 18px rgba(45,32,78,.06) }
+.sc .rm .in { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 40px;align-items:start;grid-template-rows:auto 1fr }
+.sc .inf { grid-column:2;grid-row:1/3 }
+.sc .stage { aspect-ratio:3/2;background:var(--deep);border-radius:20px;overflow:hidden }
+.sc .stage video, .sc .stage img { width:100%;height:100%;object-fit:cover;display:block }
+.sc .th { display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:3px }
+.sc .th button { flex:0 0 92px;height:64px;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--deep);color:#fff;font-size:14px;font-weight:500;position:relative }
+.sc .th img { width:100%;height:100%;object-fit:cover;display:block }
+.sc .th button[aria-pressed=true] { box-shadow:0 0 0 3px var(--tqd) }
+.sc .th i { position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:#1C1536B0 }
+.sc .head { display:flex;justify-content:space-between;align-items:end;gap:16px;padding-bottom:14px;border-bottom:1.5px solid var(--line) }
+.sc .head h2 { font-size:clamp(30px,3.6vw,42px);line-height:1.08;font-weight:800;color:var(--deep) }
+.sc .head p { color:var(--mut);margin-top:4px }
+.sc .cap { text-align:center;flex:none;line-height:1;background:var(--deep);border-radius:16px;padding:10px 14px 11px }
+.sc .cap b { display:block;font-size:44px;font-weight:800;color:var(--tq);margin:3px 0 }
+.sc .cap span { font-size:14px;color:var(--soft) }
+.sc .rm h3 { font-size:19px;font-weight:800;color:var(--deep);margin:22px 0 6px }
+.sc .lead { margin-top:14px;font-size:17px }
+.sc .sp div { display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line) }
+.sc .nw { white-space:nowrap }
+.sc .sp dt { font-weight:600 }
+.sc .sp dd { color:var(--mut) }
+.sc .lay { display:flex;gap:12px;flex-wrap:wrap }
+.sc .lay figure { flex:1 1 120px;max-width:190px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;text-align:center;font-size:15px;font-weight:500 }
+.sc .lay svg { width:100%;display:block;margin-bottom:4px }
+.sc .say { margin-top:22px;background:var(--deep2);color:#fff;border-radius:20px;padding:18px 20px }
+.sc .say h3 { margin:0 0 4px;color:var(--tq) }
+.sc .say small { display:block;margin-top:8px;font-size:14px;color:var(--soft) }
+.sc .say audio { width:100%;margin-top:8px }
+.sc .go { margin-top:22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center }
+.sc .go a.b { background:var(--tq);color:var(--deep);text-decoration:none;font-weight:800;border-radius:14px;min-height:54px;padding:0 26px;display:inline-flex;align-items:center }
+.sc .go bdi { font-weight:600 }
+@media(max-width:900px){
+.sc .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.sc .all { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:560px){
+.sc .in { padding:20px 16px 28px }
+.sc .grid { gap:18px 12px }
+.sc .card .t { display:block }
+.sc .card strong { font-size:17px;display:block;line-height:1.25 }
+.sc .card small { display:none }
+.sc header { padding:8px 16px;gap:12px }
+.sc header img { height:20px }
+.sc footer { padding:8px 12px }
+.sc footer button { padding:0 12px;font-size:15px }
+}
+@media(max-width:860px){
+.sc .rm .in { grid-template-columns:minmax(0,1fr);gap:16px;padding-top:0;grid-template-rows:none }
+.sc .inf { grid-column:1;grid-row:2 }
+.sc .ex { grid-row:3 }
+.sc .stage { margin-inline:-20px;border-radius:0 }
+}
+@media(max-width:560px){
+.sc .stage { margin-inline:-16px }
+.sc .sp div { grid-template-columns:104px minmax(0,1fr) }
+}
+@media (prefers-reduced-motion: reduce) { .sc * { transition: none !important; } }
+.sc .go .tel { color: inherit; font-weight: 600; text-decoration: none; }
+.sc .lay figure > div { line-height: 0; }
+.sc .say details { margin-top: 10px; }
+.sc .say summary { cursor: pointer; min-height: 32px; color: var(--soft); }
+.sc button { color: inherit; }
