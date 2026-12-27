@@ -1,12 +1,15 @@
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import useBrandTheme from "@/lib/useBrandTheme";
 import AioLegal from "@/components/guest-aio/AioLegal";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
 const link = "flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted";
+// Where customers of the complex sign in. Today this is the existing service app; it changes with the new sign-in.
+export const MEMBER_PATH = "/";
 
 // Same frame as the existing booking pages: header with the logo, the page, and the contact details at the bottom.
-export default function AioShell({ contact, texts, children }) {
+export default function AioShell({ contact, texts, children, hideMember = false }) {
   useBrandTheme();
   const site = /^https?:\/\//.test(texts?.footerSiteUrl || "") ? texts.footerSiteUrl : null;
   return (
@@ -18,6 +21,11 @@ export default function AioShell({ contact, texts, children }) {
             <p className="font-bold leading-tight">הזמנת חלל</p>
             <p className="text-xs text-muted-foreground">וורקיז באר שבע</p>
           </div>
+          {!hideMember && (
+            <Link to={MEMBER_PATH} className="ms-auto flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold hover:bg-muted">
+              <UserRound className="h-4 w-4" />אזור אישי<span className="hidden sm:inline"> ללקוחות המתחם</span>
+            </Link>
+          )}
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 md:py-10">{children}</main>
@@ -32,6 +40,9 @@ export default function AioShell({ contact, texts, children }) {
               <p className="text-xs text-muted-foreground">
                 {site ? <a href={site} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{texts.footerLine}</a> : texts.footerLine}
               </p>
+            )}
+            {!hideMember && (
+              <p className="text-sm">לקוחות המתחם? <Link to={MEMBER_PATH} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">כניסה לאזור האישי</Link></p>
             )}
             <AioLegal texts={texts} />
           </div>
