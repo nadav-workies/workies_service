@@ -157,6 +157,19 @@ export function quoteBody(form, space) {
   };
 }
 
+// The payment page opens in the whole window, never inside a frame: the payment company returns the customer
+// to the window the page was opened in. When this app is shown inside another site's frame, the top window is moved;
+// if the browser does not allow that, a new tab opens, and only if that is blocked too does the frame itself move.
+export function openPayment(url) {
+  let framed = false;
+  try { framed = window.self !== window.top; } catch { framed = true; }
+  if (framed) {
+    try { window.top.location.assign(url); return; } catch { /* the browser refused to move the top window */ }
+    if (window.open(url, "_blank", "noopener")) return;
+  }
+  window.location.assign(url);
+}
+
 export const wazeUrl = (address) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
 
 // A calendar file for the booking, built here and downloaded.
