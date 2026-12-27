@@ -61,6 +61,7 @@ const BookSpace = lazy(() => import('@/pages/BookSpace'));
 const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
 const BookNew = lazy(() => import('@/pages/guest-aio/BookNew'));
 const BookingResult = lazy(() => import('@/pages/guest-aio/BookingResult'));
+const Welcome = lazy(() => import('@/pages/guest-aio/Welcome'));
 const GuestArea = lazy(() => import('@/pages/GuestArea'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
 const Guide = lazy(() => import('@/pages/Guide'));
@@ -69,7 +70,7 @@ import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
 
 
-const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing'];
+const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/welcome'];
 // '/book' also covers '/booking-emails', the public page behind the mute link in booking emails.
 
 const AuthenticatedApp = () => {
@@ -164,6 +165,7 @@ const AuthenticatedApp = () => {
       <Route path="/book" element={<BookSpace />} />
       <Route path="/book-new" element={<BookNew />} />
       <Route path="/booking" element={<BookingResult />} />
+      <Route path="/welcome" element={<Welcome />} />
       <Route path="/booking-emails" element={<BookingEmails />} />
       <Route path="/book/:token" element={<BookingStatus />} />
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
