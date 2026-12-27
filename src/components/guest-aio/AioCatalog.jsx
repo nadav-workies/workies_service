@@ -6,14 +6,25 @@ const PER = { hour: "לשעה", day: "ליום" };
 
 // Every space, as soon as the page opens, before any date or hours are chosen. No availability call is made here.
 // Opening a space shows its own calendar.
-export default function AioCatalog({ spaces, type, people, texts, currency, onOpen, onQuote }) {
+export default function AioCatalog({ spaces, types = [], type, onType, people, texts, currency, onOpen, onQuote }) {
   const want = Number(people) || 0;
   const shown = spaces.filter((s) => (!type || s.type === type) && (!want || !s.capacity || s.capacity >= want));
-  if (!shown.length) return <p className="mt-6 rounded-2xl border border-border bg-card p-5 text-muted-foreground">{texts.resultsFilteredEmpty || texts.resultsEmpty}</p>;
+  const chips = types.filter((t) => spaces.some((s) => s.type === t.type));
   return (
     <section className="mt-6">
       <h2 className="mb-1 text-xl font-bold">כל החללים</h2>
+      {chips.length > 1 && onType && (
+        <div className="-mx-5 my-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          {[{ type: "", typeLabel: "הכל" }, ...chips].map((t) => (
+            <button key={t.type} type="button" aria-pressed={(type || "") === t.type} onClick={() => onType(t.type)}
+              className={`h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition ${(type || "") === t.type ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-muted"}`}>
+              {t.typeLabel}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="mb-4 text-sm text-muted-foreground">בחרו תאריך ושעות כדי לראות רק את מה שפנוי, או היכנסו לחלל כדי לראות את היומן שלו. המחירים אינם כוללים מע״מ; המחיר כולל מע״מ מופיע בסוגריים.</p>
+      {!shown.length && <p className="rounded-2xl border border-border bg-card p-5 text-muted-foreground">{texts.resultsFilteredEmpty || texts.resultsEmpty}</p>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((s) => (
           <article key={s.spaceId} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
