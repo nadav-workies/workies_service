@@ -28,7 +28,7 @@ export default function AioResultCard({ row, texts, currency, chosenStart, onCho
           <div className="mt-auto space-y-3">
             <div className="flex items-end justify-between gap-3">
               {row.start && <p className="text-sm">{space.soldBy === "day" && "יום מלא · "}<AioTimeRange start={clock(row.start)} end={clock(row.end)} /></p>}
-              {row.price && <p className="text-left"><span className="block text-lg font-bold">{money(row.price.total, currency)}</span><span className="block text-xs text-muted-foreground">כולל מע״מ</span></p>}
+              {row.price && <p className="text-left"><span className="block text-lg font-bold">{money(row.price.beforeVat ?? row.price.total, currency)}</span>{row.price.beforeVat != null && <span className="block text-xs text-muted-foreground">({money(row.price.total, currency)} כולל מע״מ)</span>}</p>}
             </div>
             <Button onClick={() => onChoose("book", row.start, row.end)} variant={main ? "secondary" : "default"} className="h-12 w-full rounded-xl text-base font-semibold">
               {main ? <><Check />נבחר</> : "הזמנה"}
