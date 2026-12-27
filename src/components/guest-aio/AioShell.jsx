@@ -5,8 +5,9 @@ import AioLegal from "@/components/guest-aio/AioLegal";
 
 const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";
 const link = "flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted";
-// Where customers of the complex sign in. Today this is the existing service app; it changes with the new sign-in.
-export const MEMBER_PATH = "/";
+// Where customers of the complex go: their room booking in the service app. Today it still asks for the Base44 sign-in;
+// that changes when sign-in by AIO code is built.
+export const MEMBER_PATH = "/room-booking";
 
 // Same frame as the existing booking pages: header with the logo, the page, and the contact details at the bottom.
 export default function AioShell({ contact, texts, children, hideMember = false }) {
