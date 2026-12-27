@@ -1,7 +1,8 @@
 import { Outlet, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays, BookOpen } from "lucide-react";
+import { LayoutDashboard, Ticket, AlertTriangle, Plus, Settings, Users, LogOut, Menu, X, Bell, MapPin, Star, Archive, Sparkles, Shield, GraduationCap, Megaphone, Wrench, Gift, Mail, ChevronUp, ChevronDown, ArrowUpDown, RotateCcw, UtensilsCrossed, CalendarDays, BookOpen, Images } from "lucide-react";
+import { CATALOG_URL } from "@/lib/spacesCatalog";
 import useNavOrder from "@/components/layout/useNavOrder";
 import RoomBookingSubNav from "@/components/layout/RoomBookingSubNav";
 import NavItem from "@/components/layout/NavItem";
@@ -35,6 +36,7 @@ export default function AppLayout() {
   { label: "דשבורד", path: "/dashboard", icon: LayoutDashboard },
   { label: "כל הקריאות", path: "/tickets", icon: Ticket, managerOnly: true },
   { label: "הזמנת חדרים", path: "/room-booking", icon: CalendarDays },
+  { label: "קטלוג חללים", path: "/spaces-catalog", icon: Images, copyUrl: CATALOG_URL, leadsAccess: true },
   { label: "מדריך למשתמש", path: "/guide", icon: BookOpen },
   { label: "חבר מביא חבר", path: "/friend-referral", icon: Gift },
   { label: "עמודי נחיתה", path: "/landing-pages", icon: Megaphone, leadsAccess: true },
