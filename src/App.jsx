@@ -71,6 +71,13 @@ import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
 
 
+// Someone who is not signed in and opens the service address lands on the entry page, not on a sign-in form.
+// Any other protected page still asks to sign in.
+const SignedOut = () => {
+  const { pathname } = useLocation();
+  return <Navigate to={pathname === '/' ? '/welcome' : '/login'} replace />;
+};
+
 const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/welcome'];
 // '/book' also covers '/booking-emails', the public page behind the mute link in booking emails.
 
@@ -110,7 +117,7 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/mfa" element={<Mfa />} />
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route element={<ProtectedRoute unauthenticatedElement={<SignedOut />} />}>
         <Route path="/eventor-game/host" element={<EventorGameHost />} />
         <Route path="/my-bookings" element={<GuestArea />} />
         <Route element={<AppLayout />}>
