@@ -33,6 +33,8 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
   const [error, setError] = useState(null);
   const [taken, setTaken] = useState(null);
   const attempt = useRef({});
+  // Blocks a second press while a booking request is still on its way (state updates come too late for a fast double click).
+  const sending = useRef(false);
   const info = useSpace(chosen.space.spaceId);
   const space = info.data?.space || chosen.space;
   const params = priceParams(space, sel, people, picks, coupon);
@@ -46,7 +48,10 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
   const pickSlot = (s) => { setSel(s); setTaken(null); setError(null); };
 
   // The same click id is kept only for a repeat of a request that got no answer, so one booking is never made twice.
+  // A second press during a request sends nothing; if one slips through it carries the same click id, so AIO opens one booking only.
   const send = async (finish) => {
+    if (sending.current) return;
+    sending.current = true;
     const body = bookBody(finish, params, title, form, info.data.terms || []);
     const key = JSON.stringify(body);
     if (attempt.current.key !== key) attempt.current = { key, id: crypto.randomUUID() };
@@ -55,6 +60,7 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
     if (res.status !== 0) attempt.current = {};
     if (res.ok && finish === "pay" && res.data.paymentUrl) return window.location.assign(res.data.paymentUrl);
     if (res.ok) return navigate(`/booking?booking=${encodeURIComponent(res.data.booking.bookingId)}`);
+    sending.current = false;
     setBusy(null);
     if (res.status === 409 && res.data?.error?.code === "SLOT_TAKEN") return slotTaken();
     const problem = errorOf(res);
