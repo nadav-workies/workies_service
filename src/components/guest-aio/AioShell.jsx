@@ -14,6 +14,7 @@ export default function AioShell({ contact, texts, children, hideMember = false 
   const site = /^https?:\/\//.test(texts?.footerSiteUrl || "") ? texts.footerSiteUrl : null;
   return (
     <div dir="rtl" className="landing-font flex min-h-screen w-full flex-col overflow-x-clip bg-background text-foreground">
+      <a href="#main" className="a11y-skip rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">דלגו לתוכן</a>
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3 md:py-4">
           <img src={LOGO} alt="Workies" className="h-9 w-auto" />
@@ -28,7 +29,7 @@ export default function AioShell({ contact, texts, children, hideMember = false 
           )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 md:py-10">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 py-5 outline-none md:py-10">{children}</main>
       {texts && (
         <footer className="border-t border-border bg-card">
           <div className="mx-auto max-w-5xl space-y-2 px-5 py-4">
