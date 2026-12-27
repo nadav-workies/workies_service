@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import campaigns from '@/components/landing/campaigns';
 const ThankYou = lazy(() => import('@/pages/ThankYou'));
 import { Toaster } from "@/components/ui/toaster"
+import AccessibilityMenu from '@/components/a11y/AccessibilityMenu';
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
@@ -185,6 +186,7 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        <AccessibilityMenu />
       </QueryClientProvider>
     </AuthProvider>
   );
