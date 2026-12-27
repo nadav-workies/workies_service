@@ -10,14 +10,14 @@ const SORTS = {
 };
 
 export default function AioResults({ found, texts, currency, choice, onChoose, onQuoteDay }) {
-  const [view, setView] = useState({ type: "", sort: "", freeOnly: false });
+  const [view, setView] = useState({ type: "", sort: "", freeOnly: true });
   if (!found.day.open) return <AioDayNotice byQuote={found.day.byQuote} texts={texts} onQuote={onQuoteDay} className="mt-6" />;
 
   const rows = found.nowOnly ? found.results.filter((r) => r.available === true) : found.results;
   if (!rows.length) return <Empty text={texts.resultsEmpty} />;
 
   const types = [...new Map(rows.map((r) => [r.space.type, { type: r.space.type, typeLabel: r.space.typeLabel }])).values()];
-  const shown = rows.filter((r) => (!view.type || r.space.type === view.type) && (!view.freeOnly || r.available === true));
+  const shown = rows.filter((r) => (!view.type || r.space.type === view.type) && (!view.freeOnly || r.available !== false));
   if (view.sort) shown.sort(SORTS[view.sort]);
 
   return (

@@ -35,7 +35,7 @@ export default function AioSearchForm({ value, onChange, weekly, types, texts, b
     const keep = start && value.end && toMin(value.end) > toMin(start) && toMin(value.end) <= toMin(hours.to);
     onChange({ ...value, start, end: keep ? value.end : "" });
   };
-  const ready = value.date && value.start && value.end && Number(value.people) >= 1;
+  const ready = value.date && value.start && value.end;
   const touched = value.date || value.start || value.people || value.type;
 
   return (
