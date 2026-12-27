@@ -54,7 +54,6 @@ export default function BookNew() {
     const timer = setTimeout(search, 400);
     return () => clearTimeout(timer);
     // search reads the current choice; it runs again only when the choice changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complete, when.date, when.start, when.end, when.people, when.type]);
 
   const failed = content.error || catalog.error;
