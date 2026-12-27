@@ -51,6 +51,8 @@ const Unsubscribe = lazy(() => import('@/pages/Unsubscribe'));
 const OAuthConsent = lazy(() => import('@/pages/OAuthConsent'));
 const EventRsvp = lazy(() => import('@/pages/EventRsvp'));
 const WorkiesEvents = lazy(() => import('@/pages/WorkiesEvents'));
+const SpacesCatalog = lazy(() => import('@/pages/SpacesCatalog'));
+const SpacesCatalogShare = lazy(() => import('@/pages/SpacesCatalogShare'));
 const CateringOrderPage = lazy(() => import('@/pages/CateringOrderPage'));
 const CateringManagement = lazy(() => import('@/pages/CateringManagement'));
 const EventorGame = lazy(() => import('@/pages/EventorGame'));
@@ -68,7 +70,7 @@ import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
 
 
-const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing'];
+const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/catalog'];
 // '/book' also covers '/booking-emails', the public page behind the mute link in booking emails.
 
 const AuthenticatedApp = () => {
@@ -142,6 +144,7 @@ const AuthenticatedApp = () => {
           <Route path="/landing-pages/:campaign" element={<LandingPageManage />} />
           <Route path="/leads" element={<Navigate to="/landing-pages/office" replace />} />
           <Route path="/catering" element={<CateringManagement />} />
+          <Route path="/spaces-catalog" element={<SpacesCatalogShare />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/room-booking" element={<RoomBooking />} />
           <Route path="/room-booking/manage" element={<RoomBookingManage />} />
@@ -160,6 +163,7 @@ const AuthenticatedApp = () => {
       <Route path="/rsvp" element={<EventRsvp />} />
       <Route path="/catering-order/:token" element={<CateringOrderPage />} />
       <Route path="/workies-events" element={<WorkiesEvents />} />
+      <Route path="/catalog" element={<SpacesCatalog />} />
       <Route path="/eventor-game" element={<EventorGame />} />
       <Route path="/book" element={<BookSpace />} />
       <Route path="/booking-emails" element={<BookingEmails />} />
