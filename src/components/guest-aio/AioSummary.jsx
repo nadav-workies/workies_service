@@ -22,11 +22,6 @@ export default function AioSummary({ texts, terms, quote, fetching, coupon, onCo
           : busy === "staff" ? <><Loader2 className="animate-spin" />שולחים לצוות…</>
             : staffOnly ? "שליחה לצוות" : "המשך לתשלום"}
       </Button>
-      {!staffOnly && (
-        <button type="button" disabled={locked} onClick={() => onSend("staff")} className="block min-h-11 w-full text-center text-sm font-semibold underline underline-offset-4 disabled:opacity-50">
-          מעדיפים לא לשלם עכשיו?
-        </button>
-      )}
     </div>
   );
 }
