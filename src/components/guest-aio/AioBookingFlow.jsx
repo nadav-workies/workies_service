@@ -8,7 +8,7 @@ import AioDetailsForm from "@/components/guest-aio/AioDetailsForm";
 import AioAddons from "@/components/guest-aio/AioAddons";
 import AioSummary from "@/components/guest-aio/AioSummary";
 import AioOrderCard from "@/components/guest-aio/AioOrderCard";
-import { workies, errorOf, useSpace, usePrice, priceParams, bookBody, savedDetails, keepDetails, toMin } from "@/lib/guestAio";
+import { workies, errorOf, useSpace, usePrice, priceParams, bookBody, savedDetails, keepDetails, toMin, openPayment } from "@/lib/guestAio";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
 const TITLES = { details: "הפרטים שלך", addons: "רוצים להוסיף משהו?", summary: "סיכום ההזמנה" };
@@ -58,7 +58,7 @@ export default function AioBookingFlow({ chosen, texts, currency, onBack, onQuot
     setBusy(finish); setError(null); setTaken(null);
     const res = await workies("book", body, attempt.current.id);
     if (res.status !== 0) attempt.current = {};
-    if (res.ok && finish === "pay" && res.data.paymentUrl) return window.location.assign(res.data.paymentUrl);
+    if (res.ok && finish === "pay" && res.data.paymentUrl) return openPayment(res.data.paymentUrl);
     if (res.ok) return navigate(`/booking?booking=${encodeURIComponent(res.data.booking.bookingId)}`);
     sending.current = false;
     setBusy(null);
