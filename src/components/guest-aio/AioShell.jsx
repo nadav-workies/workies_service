@@ -20,7 +20,7 @@ export default function AioShell({ contact, texts, children, hideMember = false 
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3 md:py-4">
           <img src={LOGO} alt="Workies" className="h-9 w-auto" />
           <div>
-            <p className="font-bold leading-tight">הזמנת חדרים ומשרדים</p>
+            <p className="font-bold leading-tight">הזמנת חדר ישיבות או משרד</p>
             <p className="text-xs text-muted-foreground">וורקיז באר שבע</p>
           </div>
           {!hideMember && (
