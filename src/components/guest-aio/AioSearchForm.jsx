@@ -119,7 +119,7 @@ export default function AioSearchForm({ value, onChange, spaceId, texts, busy, e
                 className="h-12 w-24 rounded-xl border border-input bg-background text-center text-lg font-bold outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
               <button type="button" aria-label="יותר" onClick={() => setPeople((Number(people) || 0) + 1)} className="flex h-12 w-12 items-center justify-center rounded-xl border border-input"><Plus className="h-5 w-5" /></button>
             </div>
-            <Button type="submit" disabled={!(Number(people) >= 1)} className="h-12 w-full rounded-xl text-base font-semibold sm:w-auto sm:px-10">הצגת החללים הפנויים</Button>
+            <Button type="submit" disabled={!(Number(people) >= 1)} className="h-12 w-full rounded-xl text-base font-semibold sm:w-auto sm:px-10">הצגת מה שפנוי</Button>
           </form>
           <Problem error={error} names={["participants"]} />
         </Step>

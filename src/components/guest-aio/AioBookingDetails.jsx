@@ -19,7 +19,7 @@ export default function AioBookingDetails({ booking, contact }) {
       </div>
       <dl className="space-y-2 text-sm">
         {booking.bookingNumber && <Row label="מספר הזמנה"><span dir="ltr">{booking.bookingNumber}</span></Row>}
-        <Row label="חלל">{booking.spaceName}</Row>
+        <Row label="חדר או משרד">{booking.spaceName}</Row>
         {booking.start && <Row label="תאריך"><span dir="ltr">{showDate(booking.start)}</span></Row>}
         {booking.start && booking.end && <Row label="שעות"><AioTimeRange start={clock(booking.start)} end={clock(booking.end)} /></Row>}
         {booking.participants ? <Row label="משתתפים">{booking.participants}</Row> : null}

@@ -64,7 +64,7 @@ export default function AioQuoteForm({ target, types, onBack }) {
         <AioField label="מייל" type="email" autoComplete="email" {...ltr} {...bind("email")} />
         <AioField label="שם העסק" autoComplete="organization" {...bind("businessName")} />
         {!target.space && (
-          <AioField as="select" label="סוג החלל" className="sm:col-span-2" {...bind("type")}>
+          <AioField as="select" label="סוג החדר או המשרד" className="sm:col-span-2" {...bind("type")}>
             <option value="">בחרו סוג</option>
             {types.map((t) => <option key={t.type} value={t.type}>{t.typeLabel}</option>)}
           </AioField>

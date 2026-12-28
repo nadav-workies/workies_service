@@ -12,7 +12,7 @@ export default function AioCatalog({ spaces, types = [], type, onType, people, t
   const chips = types.filter((t) => spaces.some((s) => s.type === t.type));
   return (
     <section className="mt-6">
-      <h2 className="mb-1 text-xl font-bold">כל החללים</h2>
+      <h2 className="mb-1 text-xl font-bold">כל החדרים והמשרדים</h2>
       {chips.length > 1 && onType && (
         <div className="-mx-5 my-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           {[{ type: "", typeLabel: "הכל" }, ...chips].map((t) => (
@@ -23,7 +23,7 @@ export default function AioCatalog({ spaces, types = [], type, onType, people, t
           ))}
         </div>
       )}
-      <p className="mb-4 text-sm text-muted-foreground">בחרו תאריך ושעות כדי לראות רק את מה שפנוי, או היכנסו לחלל כדי לראות את היומן שלו. המחירים אינם כוללים מע״מ; המחיר כולל מע״מ מופיע בסוגריים.</p>
+      <p className="mb-4 text-sm text-muted-foreground">בחרו תאריך ושעות כדי לראות רק את מה שפנוי, או היכנסו לחדר כדי לראות את היומן שלו. המחירים אינם כוללים מע״מ; המחיר כולל מע״מ מופיע בסוגריים.</p>
       {!shown.length && <p className="rounded-2xl border border-border bg-card p-5 text-muted-foreground">{texts.resultsFilteredEmpty || texts.resultsEmpty}</p>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((s) => (

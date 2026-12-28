@@ -67,7 +67,7 @@ export default function BookNew() {
     );
   }
   if (!content.data || !catalog.data) {
-    return <AioShell><div className="flex flex-col items-center gap-3 py-20 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p>טוענים את החללים…</p></div></AioShell>;
+    return <AioShell><div className="flex flex-col items-center gap-3 py-20 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p>טוענים את החדרים והמשרדים…</p></div></AioShell>;
   }
 
   const { texts, contact } = content.data;

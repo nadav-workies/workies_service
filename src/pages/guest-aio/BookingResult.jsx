@@ -50,7 +50,7 @@ export default function BookingResult() {
     body = (
       <div className="rounded-2xl border border-border bg-card p-5">
         <p className="text-lg font-semibold">לא מצאנו את ההזמנה</p>
-        <Button asChild className={big}><Link to="/book-new">להזמנת חלל</Link></Button>
+        <Button asChild className={big}><Link to="/book-new">להזמנה נוספת</Link></Button>
       </div>
     );
   } else if (booking) {
