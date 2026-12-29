@@ -20,10 +20,10 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   }, [authChecked, isLoadingAuth, checkUserAuth]);
 
   // Two ways in: the team with a Base44 account, and customers identified by an AIO code.
-  // An old customer account no longer opens the app. A new employee's onboarding track still does.
+  // An old customer account no longer opens the app. A new employee's onboarding track and an occasional customer's bookings still do.
   const { pathname, search } = useLocation();
   const [customer, setCustomer] = useState(undefined);
-  const account = isAuthenticated && !hasDevice() && (user?.role !== 'user' || pathname.startsWith('/my-onboarding'));
+  const account = isAuthenticated && !hasDevice() && (user?.role !== 'user' || ['/my-onboarding', '/my-bookings'].some((p) => pathname.startsWith(p)));
   const ready = !isLoadingAuth && authChecked;
   useEffect(() => {
     if (ready && !account) loadCustomer().then((c) => setCustomer(c || null)).catch(() => setCustomer(null));
