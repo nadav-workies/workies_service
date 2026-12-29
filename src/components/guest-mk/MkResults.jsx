@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { clock } from "@/lib/guestAio";
-import { short, durLabel, durOf, plusVat, unitPrice, bgOf } from "@/components/guest-mk/mkUtil";
+import { short, durLabel, durOf, plusVat, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
 
 const BADGE = {
   avail: ["פנוי", "#E3F4EA", "#146C3B"],
@@ -37,7 +37,7 @@ export default function MkResults({ found, catalog, query, texts, onChangeSearch
   const free = rows.filter((r) => r.st === "avail").length;
   const day = found.day || {};
   const head = !day.open && day.byQuote ? "הזמנה בהצעת מחיר" : `${free} ${free === 1 ? "חדר פנוי" : "חדרים פנויים"}`;
-  const title = `${head} · ${short(query.date)} · ${query.start}–${query.end} · ${att} משתתפים`;
+  const title = `${head} · ${short(query.date)} · ${rng(query.start, query.end)} · ${att} משתתפים`;
 
   return (
     <section aria-labelledby="h-results" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -98,7 +98,7 @@ function Card({ r, texts, currency, onBook, onQuote }) {
   const top = amen.slice(0, 4);
   const start = r.start ? clock(r.start) : null;
   const end = r.end ? clock(r.end) : null;
-  const sub = space.soldBy === "day" ? "ליום שלם" : start ? `ל${durLabel(durOf(start, end))} · ${start}–${end}` : "";
+  const sub = space.soldBy === "day" ? "ליום שלם" : start ? `ל${durLabel(durOf(start, end))} · ${rng(start, end)}` : "";
   const book = () => onBook(r, start, end);
   return (
     <article className="card" aria-label={space.name} style={{ overflow: "hidden", display: "flex", flexDirection: "column", opacity: st === "cap" ? 0.75 : 1 }}>
@@ -123,7 +123,7 @@ function Card({ r, texts, currency, onBook, onQuote }) {
             {r.alternatives?.length > 0 && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                 {r.alternatives.map((a) => (
-                  <button key={a.start} type="button" className="chip num" style={{ minHeight: "34px", fontSize: "13px" }} onClick={() => onBook(r, clock(a.start), clock(a.end))}>{clock(a.start)}–{clock(a.end)}</button>
+                  <button key={a.start} type="button" className="chip num" style={{ minHeight: "34px", fontSize: "13px" }} onClick={() => onBook(r, clock(a.start), clock(a.end))}>{rng(clock(a.start), clock(a.end))}</button>
                 ))}
               </div>
             )}
