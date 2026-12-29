@@ -4,21 +4,11 @@ import MkSearch, { dayInfo, hoursFor } from "@/components/guest-mk/MkSearch";
 import MkResults from "@/components/guest-mk/MkResults";
 import MkCheckout from "@/components/guest-mk/MkCheckout";
 import MkQuote from "@/components/guest-mk/MkQuote";
-import { workies, errorOf, useContent, useSpaces, todayIL, addDays, toMin, toTime, clock } from "@/lib/guestAio";
+import MkCatalog from "@/components/guest-mk/MkCatalog";
+import { workies, errorOf, useContent, useSpaces, todayIL, toMin, toTime, clock } from "@/lib/guestAio";
 
-// The first day that can still be booked, at 10:00 for two hours when the day allows it.
-function firstWhen(weekly) {
-  let date = todayIL();
-  for (let i = 0; i < 14; i++, date = addDays(date, 1)) {
-    const d = dayInfo(date, weekly);
-    const { starts, last } = hoursFor(d, date);
-    if (d.open && starts.length) {
-      const start = starts.includes(600) ? 600 : starts[0];
-      return { date, start: toTime(start), end: toTime(Math.min(start + 120, last)), att: 2, types: [] };
-    }
-  }
-  return { date: todayIL(), start: "10:00", end: "12:00", att: 2, types: [] };
-}
+// The search starts empty: no date, no hours. The customer picks the date first, then the hours.
+const BLANK = { date: "", start: "", end: "", att: 2, types: [] };
 
 const Card = ({ children }) => <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start", maxWidth: "760px", margin: "24px auto 0" }}>{children}</div>;
 
@@ -40,7 +30,7 @@ export default function BookNew() {
 
   useEffect(() => {
     if (!catalog.data || q) return;
-    setQ(firstWhen(catalog.data.weeklyHours || []));
+    setQ(BLANK);
     // What is free today from the coming full hour, for an hour. Shown under the search.
     const date = todayIL();
     const { starts } = hoursFor(dayInfo(date, catalog.data.weeklyHours || []), date);
@@ -107,6 +97,11 @@ export default function BookNew() {
             onOpenNow={(r) => openRoom(r.space, r.date, r.start, r.end, Math.min(Number(q.att) || 1, r.space.capacity || 80), false)} />
           {loading && <p role="status" style={{ textAlign: "center", marginTop: "16px", color: "#6B7280" }}>בודקים זמינות…</p>}
           {error && <p role="alert" style={{ maxWidth: "980px", margin: "16px auto 0", fontSize: "14px", color: "#9B2C20", background: "#FDF1EF", padding: "10px 14px", borderRadius: "10px" }}>{error.message}</p>}
+          <div style={{ maxWidth: "980px", margin: "24px auto 0" }}>
+            <MkCatalog spaces={catalog.data.spaces || []} types={q.types} att={q.att} currency={currency} texts={texts}
+              onOpen={(space) => openRoom(space, q.date || "", "", "", Math.min(Number(q.att) || 1, space.capacity || 80), false)}
+              onQuote={(space) => openQuote(space, q.date, q.att, "search")} />
+          </div>
         </>
       )}
       {found && searched && (
