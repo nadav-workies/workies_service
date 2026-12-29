@@ -10,7 +10,7 @@ const plain = (n) => `${Number(n).toLocaleString("he-IL")} ₪`;
 
 export const packagesFor = (space) => (space?.type === "meeting_room" ? ROOM : space?.type === "daily_office" ? DAY : null);
 
-export default function MkPackages({ space, currency, onAsk }) {
+export default function MkPackages({ space, currency, contact }) {
   const plan = packagesFor(space);
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(0);
@@ -38,10 +38,13 @@ export default function MkPackages({ space, currency, onAsk }) {
         ))}
       </div>
       {!open && <button type="button" className="btn-t" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>חבילות גדולות יותר, עד {top}% הנחה ›</button>}
-      <span style={{ fontSize: "13px", color: "#6B7280" }}>המחירים לפני מע״מ. רכישה בתוך ההזמנה עוד לא פתוחה: שולחים בקשה, וצוות Workies חוזר אליך להשלמת הרכישה.</span>
-      <button type="button" className="btn btn-s num" style={{ alignSelf: "flex-start" }} onClick={() => onAsk(`אני מעוניין/ת ב${label(chosen)} (${plain(chosen.total)} לפני מע״מ, ${plain(chosen.each)} ${plan.per}).`)}>
-        בקשה ל{label(chosen)} ‹
-      </button>
+      <span style={{ fontSize: "13px", color: "#6B7280" }}>המחירים לפני מע״מ. רכישת חבילה בתוך ההזמנה עוד לא פתוחה. כדי לרכוש את {label(chosen)}, פנו לצוות Workies ונשלח לך קישור תשלום.</span>
+      {(contact?.phone || contact?.email) && (
+        <div className="num" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          {contact.phone && <a className="btn btn-s" href={`tel:${contact.phone}`} dir="ltr">{contact.phone}</a>}
+          {contact.email && <a className="btn btn-s" href={`mailto:${contact.email}?subject=${encodeURIComponent(`בקשה ל${label(chosen)}`)}&body=${encodeURIComponent(`אני מעוניין/ת ב${label(chosen)} (${plain(chosen.total)} לפני מע״מ, ${plain(chosen.each)} ${plan.per}).`)}`} dir="ltr">{contact.email}</a>}
+        </div>
+      )}
     </section>
   );
 }

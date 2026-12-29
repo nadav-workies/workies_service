@@ -456,7 +456,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   </>
                 )}
               </div>
-              <MkPackages space={space} currency={currency} onAsk={(note) => onQuote(space, sel.date, people, note)} />
+              <MkPackages space={space} currency={currency} contact={contact} />
               <div style={{ display: "flex", gap: "14px", alignItems: "flex-start", border: "1px solid #E6E6E1", borderRadius: "12px", padding: "16px", background: "#FCFCFA" }}>
                 <span aria-hidden="true" style={{ width: "40px", height: "40px", flex: "none", borderRadius: "10px", background: "#FFF4DC", display: "flex", alignItems: "center", justifyContent: "center" }}>{cardIcon}</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
