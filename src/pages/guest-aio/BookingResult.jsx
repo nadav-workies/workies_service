@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import MkShell, { MEMBER_PATH } from "@/components/guest-mk/MkShell";
-import { workies, errorOf, useContent, useBooking, useNow, openPayment, clock, money, downloadIcs, wazeUrl } from "@/lib/guestAio";
-import { dayShort, durLabel, durOf } from "@/components/guest-mk/mkUtil";
+import { workies, errorOf, useContent, useBooking, useNow, openPayment, clock, downloadIcs, wazeUrl } from "@/lib/guestAio";
+import { dayShort, durLabel, durOf, money, rng } from "@/components/guest-mk/mkUtil";
 
 // While the payment is being checked the booking is read again, for a limited time.
 const POLL = { processing: { every: 3000, until: 60_000 }, payment_opened: { every: 5000, until: 120_000 } };
@@ -93,7 +93,7 @@ export default function BookingResult() {
   const facts = [
     { k: "חדר", v: booking.spaceName },
     date && { k: "תאריך", v: `${dayShort(date)}.${date.slice(0, 4)}` },
-    start && end && { k: "שעות", v: `${start}–${end} · ${durLabel(durOf(start, end))}` },
+    start && end && { k: "שעות", v: `${rng(start, end)} · ${durLabel(durOf(start, end))}` },
     booking.participants && { k: "משתתפים", v: String(booking.participants) },
     booking.bookingNumber && { k: "מספר הזמנה", v: booking.bookingNumber },
     booking.statusLabel && { k: "מצב", v: booking.statusLabel },
