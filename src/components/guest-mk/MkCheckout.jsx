@@ -165,7 +165,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
         ))}
       </ol>
 
-      <div style={{ display: "flex", flexWrap: "wrap-reverse", gap: "24px", alignItems: "flex-start" }}>
+      <div style={{ display: "flex", flexWrap: "wrap-reverse", gap: "24px", alignItems: "flex-end" }}>
         <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: "16px" }}>
           {step === "room" && (
             <>
