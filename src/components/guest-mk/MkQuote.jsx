@@ -19,7 +19,7 @@ export default function MkQuote({ target, types = [], onBack }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     fullName: "", phone: "", email: "", businessName: "", dates: target.date ? [target.date] : [], hours: target.hours || "",
-    participants: target.people || "", eventType: "", budget: "", seating: "", catering: null, notes: target.notes || "", type: target.type || "",
+    participants: target.people || "", eventType: "", budget: "", seating: "", catering: null, notes: "", type: target.type || "",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
