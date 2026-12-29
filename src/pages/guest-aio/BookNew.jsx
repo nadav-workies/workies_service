@@ -5,6 +5,7 @@ import MkResults from "@/components/guest-mk/MkResults";
 import MkCheckout from "@/components/guest-mk/MkCheckout";
 import MkQuote from "@/components/guest-mk/MkQuote";
 import MkCatalog from "@/components/guest-mk/MkCatalog";
+import { MkPackageTeaser, MkPackageBuy } from "@/components/guest-mk/MkPackages";
 import { workies, errorOf, useContent, useSpaces, todayIL, toMin, toTime, clock } from "@/lib/guestAio";
 
 // The search starts empty: no date, no hours. The customer picks the date first, then the hours.
@@ -26,6 +27,7 @@ export default function BookNew() {
   const [booking, setBooking] = useState(null);
   const [quote, setQuote] = useState(null);
   const [nowFree, setNowFree] = useState(null);
+  const [pkgType, setPkgType] = useState(null);
   const latest = useRef(0);
 
   useEffect(() => {
@@ -102,6 +104,9 @@ export default function BookNew() {
               onOpen={(space) => openRoom(space, q.date || "", "", "", Math.min(Number(q.att) || 1, space.capacity || 80), false)}
               onQuote={(space) => openQuote(space, q.date, q.att, "search")} />
           </div>
+          <div style={{ maxWidth: "980px", margin: "32px auto 0" }}>
+            <MkPackageTeaser currency={currency} onBuy={(type) => { setPkgType(type); show("packages"); }} />
+          </div>
         </>
       )}
       {found && searched && (
@@ -118,6 +123,9 @@ export default function BookNew() {
             onBack={() => show(found ? "results" : "search")}
             onQuote={(space, date, people) => openQuote(space, date, people, "checkout")} />
         </div>
+      )}
+      {screen === "packages" && (
+        <MkPackageBuy key={pkgType} type={pkgType} currency={currency} onBack={() => show("search")} />
       )}
       {screen === "quote" && quote && (
         <MkQuote key={quote.key} target={quote.target} types={catalog.data.types || []} onBack={() => show(quote.from || "search")} />
