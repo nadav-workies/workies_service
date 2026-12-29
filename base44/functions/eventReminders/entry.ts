@@ -27,6 +27,9 @@ export default async function(req) {
     const today = body.date || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
     const db = base44.asServiceRole.entities;
     const report = [];
+    // Addresses that already failed for good (typo domain, bounce, spam, unsubscribed) are not retried.
+    const undeliverable = new Set((await pageAll(db.NotificationLog, { status: 'failed', error_message: { $regex: "can't receive email|^bounced$|^spam$|^unsubscribed$" } }))
+      .map((l) => String(l.recipient_email).trim().toLowerCase()));
 
     // A campaign with an open second date is handled once per date.
     const runs = [];
@@ -44,11 +47,13 @@ export default async function(req) {
       const key = `event_reminder_${reminder.kind}_${campaign}${s.slot ? '_2' : ''}`;
       const done = new Set((await pageAll(db.NotificationLog, { notification_key: key, status: 'sent' })).map((l) => String(l.recipient_email).toLowerCase()));
       const seen = new Set();
+      let skipped = 0;
       const pending = (await pageAll(db[s.entity], { status: { $ne: 'not_relevant' } })).filter((l) => {
         const email = String(l.email || '').trim().toLowerCase();
         if ((l.slot || 0) !== s.slot) return false;
         if (s.reminder_template && (!l.rsvp_token || l.rsvp_status === 'not_attending' || l.waitlisted)) return false;
         if (!email || done.has(email) || seen.has(email)) return false;
+        if (undeliverable.has(email)) { seen.add(email); skipped++; return false; }
         seen.add(email);
         return true;
       });
@@ -62,7 +67,7 @@ export default async function(req) {
         }));
         results.forEach((r) => { if (r.status === 'fulfilled') sent++; else { failed++; console.error('reminder failed', campaign, r.reason?.message); } });
       }
-      report.push({ campaign, slot: s.slot, reminder: reminder.kind, sent, failed });
+      report.push({ campaign, slot: s.slot, reminder: reminder.kind, sent, failed, skipped });
     }
     return Response.json({ today, report });
   } catch (error) {
