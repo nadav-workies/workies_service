@@ -83,8 +83,8 @@ export default function BookNew() {
     setBooking({ chosen: { space, date, start: start || "", end: end || "", people }, strip: fromResults ? resultsStrip : catalogStrip, key: Date.now() });
     show("checkout");
   };
-  const openQuote = (space, date, people, from, notes = "") => {
-    setQuote({ target: { space, date: date || q.date, people: people || q.att, type: q.types.length === 1 ? q.types[0] : space?.type || "", notes }, from, key: Date.now() });
+  const openQuote = (space, date, people, from) => {
+    setQuote({ target: { space, date: date || q.date, people: people || q.att, type: q.types.length === 1 ? q.types[0] : "" }, from, key: Date.now() });
     show("quote");
   };
   const home = () => { setBooking(null); setQuote(null); show("search"); };
@@ -116,7 +116,7 @@ export default function BookNew() {
         <div hidden={screen !== "checkout"}>
           <MkCheckout key={booking.key} chosen={booking.chosen} strip={booking.strip} searched={searched} texts={texts} contact={contact} currency={currency}
             onBack={() => show(found ? "results" : "search")}
-            onQuote={(space, date, people, notes) => openQuote(space, date, people, "checkout", notes)} />
+            onQuote={(space, date, people) => openQuote(space, date, people, "checkout")} />
         </div>
       )}
       {screen === "quote" && quote && (
