@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { freeEnd, minLength, toMin, toTime, todayIL } from "@/lib/guestAio";
-import { DOW, dowOf, short } from "@/components/guest-mk/mkUtil";
+import { freeEnd, minLength, toMin, toTime, todayIL, nextHalfHour } from "@/lib/guestAio";
+import { DOW, dowOf, short, rng } from "@/components/guest-mk/mkUtil";
 
 const SLOT = 30;
 const ROW = 22;
@@ -100,7 +100,7 @@ export default function MkWeekGrid({ days, space, sel, onSel }) {
               {Array.from({ length: count }, (_, i) => {
                 const style = { gridColumn: c + 2, gridRow: i + 2 };
                 if (closedCls) return <span key={i} className={closedCls} style={style} />;
-                if (!free(d, i)) return <span key={i} className={d.date < today ? "cp" : "cb"} style={style} />;
+                if (!free(d, i)) return <span key={i} className={d.date < today || (d.date === today && from + i * SLOT < nextHalfHour()) ? "cp" : "cb"} style={style} />;
                 const on = !!range && i >= range[0] && i <= range[1];
                 return (
                   <button key={i} type="button" className={on ? "cf cf-sel" : "cf"} style={style} data-mkcell="" data-date={d.date} data-idx={i}
@@ -137,15 +137,15 @@ export default function MkWeekGrid({ days, space, sel, onSel }) {
                 </span>
               )}
               {d.open && (d.busy || []).map((b) => (
-                <span key={b.from} role="img" className="ev ev-busy" style={{ gridColumn: c + 2, gridRow: rows(b.from, b.to) }} aria-label={`תפוס ${b.from}–${b.to}`}>
+                <span key={b.from} role="img" className="ev ev-busy" style={{ gridColumn: c + 2, gridRow: rows(b.from, b.to) }} aria-label={`תפוס ${rng(b.from, b.to)}`}>
                   <strong style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>תפוס</strong>
-                  <span className="num" style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.from}–{b.to}</span>
+                  <span className="num" style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{rng(b.from, b.to)}</span>
                 </span>
               ))}
               {d.open && !range && sel.date === d.date && sel.start && sel.end && (
-                <span role="img" className="ev ev-sel" style={{ gridColumn: c + 2, gridRow: rows(sel.start, sel.end) }} aria-label={`הבחירה שלך ${sel.start}–${sel.end}`}>
+                <span role="img" className="ev ev-sel" style={{ gridColumn: c + 2, gridRow: rows(sel.start, sel.end) }} aria-label={`הבחירה שלך ${rng(sel.start, sel.end)}`}>
                   <strong style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>הבחירה שלך</strong>
-                  <span className="num" style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sel.start}–{sel.end}</span>
+                  <span className="num" style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{rng(sel.start, sel.end)}</span>
                 </span>
               )}
             </Fragment>
