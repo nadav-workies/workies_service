@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
 import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
+import MkPackages from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
 const LABELS = { room: "בחירת חדר ומועד", addons: "תוספות", details: "פרטי ההזמנה", summary: "סיכום ותשלום" };
@@ -455,6 +456,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   </>
                 )}
               </div>
+              <MkPackages space={space} currency={currency} onAsk={(note) => onQuote(space, sel.date, people, note)} />
               <div style={{ display: "flex", gap: "14px", alignItems: "flex-start", border: "1px solid #E6E6E1", borderRadius: "12px", padding: "16px", background: "#FCFCFA" }}>
                 <span aria-hidden="true" style={{ width: "40px", height: "40px", flex: "none", borderRadius: "10px", background: "#FFF4DC", display: "flex", alignItems: "center", justifyContent: "center" }}>{cardIcon}</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
