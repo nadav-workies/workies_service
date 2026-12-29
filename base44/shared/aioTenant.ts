@@ -99,9 +99,15 @@ export function aioPhone(raw) {
 export const identifyStart = (contact) => aioCall('/tenant/identify/start', { method: 'POST', body: contact });
 
 // The session is kept until the expiry AIO returns (up to a week), or until AIO says it ended.
-export async function identifyVerify(sr, user, contact, code) {
+export async function requestSession(contact, code) {
   const res = await aioCall('/tenant/identify/verify', { method: 'POST', body: { ...contact, code } });
   if (!res.tenantSession || !res.expiresAt) throw aioError('TEMPORARILY_UNAVAILABLE', 503);
+  return res;
+}
+
+export const identifyVerify = async (sr, user, contact, code) => saveSession(sr, user, contact, await requestSession(contact, code));
+
+export async function saveSession(sr, user, contact, res) {
   const old = await sr.entities.AioTenantSession.filter({ user_id: user.id }, { limit: 20 });
   for (const o of old.items) await drop(sr, o.id);
   await sr.entities.AioTenantSession.create({

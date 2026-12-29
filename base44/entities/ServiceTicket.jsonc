@@ -4,39 +4,39 @@
   "properties": {
     "ticket_number": {
       "type": "string",
-      "description": "\u05de\u05e1\u05e4\u05e8 \u05e7\u05e8\u05d9\u05d0\u05d4 \u05d9\u05d9\u05d7\u05d5\u05d3\u05d9"
+      "description": "מספר קריאה ייחודי"
     },
     "ticket_type": {
       "type": "string",
-      "description": "\u05e1\u05d5\u05d2 \u05e7\u05e8\u05d9\u05d0\u05d4 \u05de\u05d4\u05d9\u05e8\u05d4"
+      "description": "סוג קריאה מהירה"
     },
     "quick_ticket_id": {
       "type": "number",
-      "description": "\u05de\u05d6\u05d4\u05d4 \u05e1\u05d5\u05d2 \u05e7\u05e8\u05d9\u05d0\u05d4 \u05de\u05d4\u05d9\u05e8\u05d4"
+      "description": "מזהה סוג קריאה מהירה"
     },
     "customer_name": {
       "type": "string",
-      "description": "\u05e9\u05dd \u05d4\u05dc\u05e7\u05d5\u05d7"
+      "description": "שם הלקוח"
     },
     "room_number": {
       "type": "string",
-      "description": "\u05de\u05e1\u05e4\u05e8 \u05d7\u05d3\u05e8"
+      "description": "מספר חדר"
     },
     "room_label": {
       "type": "string",
-      "description": "\u05e9\u05dd \u05d7\u05d3\u05e8 \u05dc\u05d4\u05e6\u05d2\u05d4"
+      "description": "שם חדר להצגה"
     },
     "room_area": {
       "type": "string",
-      "description": "\u05d0\u05d6\u05d5\u05e8 / \u05de\u05ea\u05d7\u05dd"
+      "description": "אזור / מתחם"
     },
     "public_area_key": {
       "type": "string",
-      "description": "\u05de\u05e4\u05ea\u05d7 \u05d0\u05d6\u05d5\u05e8 \u05e6\u05d9\u05d1\u05d5\u05e8\u05d9"
+      "description": "מפתח אזור ציבורי"
     },
     "public_area_label": {
       "type": "string",
-      "description": "\u05e9\u05dd \u05d0\u05d6\u05d5\u05e8 \u05e6\u05d9\u05d1\u05d5\u05e8\u05d9"
+      "description": "שם אזור ציבורי"
     },
     "location_type": {
       "type": "string",
@@ -48,325 +48,325 @@
         "public_area",
         "none"
       ],
-      "description": "\u05e1\u05d5\u05d2 \u05de\u05d9\u05e7\u05d5\u05dd \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4"
+      "description": "סוג מיקום הקריאה"
     },
     "phone": {
       "type": "string",
-      "description": "\u05d8\u05dc\u05e4\u05d5\u05df"
+      "description": "טלפון"
     },
     "email": {
       "type": "string",
-      "description": "\u05d0\u05d9\u05de\u05d9\u05d9\u05dc \u05dc\u05e7\u05d5\u05d7"
+      "description": "אימייל לקוח"
     },
     "issue_description": {
       "type": "string",
-      "description": "\u05de\u05d4\u05d5\u05ea \u05d4\u05ea\u05e7\u05dc\u05d4"
+      "description": "מהות התקלה"
     },
     "area": {
       "type": "string",
       "enum": [
-        "\u05de\u05e9\u05e8\u05d3 / \u05d7\u05d3\u05e8 \u05dc\u05e7\u05d5\u05d7",
-        "\u05d7\u05dc\u05dc \u05de\u05e9\u05d5\u05ea\u05e3",
-        "\u05d7\u05d3\u05e8 \u05d9\u05e9\u05d9\u05d1\u05d5\u05ea",
-        "\u05de\u05d8\u05d1\u05d7\u05d5\u05df",
-        "\u05e9\u05d9\u05e8\u05d5\u05ea\u05d9\u05dd",
-        "\u05de\u05d9\u05d6\u05d5\u05d2",
-        "\u05d7\u05e9\u05de\u05dc",
-        "\u05d0\u05d9\u05e0\u05d8\u05e8\u05e0\u05d8 / \u05ea\u05e7\u05e9\u05d5\u05e8\u05ea",
-        "\u05e0\u05d9\u05e7\u05d9\u05d5\u05df",
-        "\u05ea\u05d7\u05d6\u05d5\u05e7\u05d4 \u05db\u05dc\u05dc\u05d9\u05ea",
-        "\u05d0\u05d7\u05e8"
+        "משרד / חדר לקוח",
+        "חלל משותף",
+        "חדר ישיבות",
+        "מטבחון",
+        "שירותים",
+        "מיזוג",
+        "חשמל",
+        "אינטרנט / תקשורת",
+        "ניקיון",
+        "תחזוקה כללית",
+        "אחר"
       ],
-      "description": "\u05d0\u05d6\u05d5\u05e8 \u05d4\u05ea\u05e7\u05dc\u05d4"
+      "description": "אזור התקלה"
     },
     "priority": {
       "type": "string",
       "enum": [
-        "\u05e8\u05d2\u05d9\u05dc\u05d4",
-        "\u05d1\u05d9\u05e0\u05d5\u05e0\u05d9\u05ea",
-        "\u05d2\u05d1\u05d5\u05d4\u05d4",
-        "\u05e7\u05e8\u05d9\u05d8\u05d9\u05ea"
+        "רגילה",
+        "בינונית",
+        "גבוהה",
+        "קריטית"
       ],
-      "default": "\u05e8\u05d2\u05d9\u05dc\u05d4",
-      "description": "\u05d3\u05d7\u05d9\u05e4\u05d5\u05ea"
+      "default": "רגילה",
+      "description": "דחיפות"
     },
     "status": {
       "type": "string",
       "enum": [
-        "\u05e4\u05ea\u05d5\u05d7\u05d4",
-        "\u05e9\u05d5\u05d9\u05db\u05d4 \u05dc\u05d8\u05d9\u05e4\u05d5\u05dc",
-        "\u05d1\u05d8\u05d9\u05e4\u05d5\u05dc",
-        "\u05de\u05de\u05ea\u05d9\u05e0\u05d4",
-        "\u05d8\u05d5\u05e4\u05dc\u05d4",
-        "\u05e0\u05e1\u05d2\u05e8\u05d4",
-        "\u05d4\u05d5\u05e9\u05dc\u05dd",
-        "\u05d1\u05d5\u05d8\u05dc",
-        "\u05de\u05de\u05ea\u05d9\u05df \u05dc\u05d8\u05e2\u05d9\u05e0\u05ea \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4",
-        "\u05de\u05de\u05ea\u05d9\u05df \u05dc\u05d7\u05d9\u05d5\u05d1",
-        "\u05de\u05de\u05ea\u05d9\u05df \u05dc\u05ea\u05e9\u05dc\u05d5\u05dd"
+        "פתוחה",
+        "שויכה לטיפול",
+        "בטיפול",
+        "ממתינה",
+        "טופלה",
+        "נסגרה",
+        "הושלם",
+        "בוטל",
+        "ממתין לטעינת חבילת הדפסה",
+        "ממתין לחיוב",
+        "ממתין לתשלום"
       ],
-      "default": "\u05e4\u05ea\u05d5\u05d7\u05d4",
-      "description": "\u05e1\u05d8\u05d8\u05d5\u05e1"
+      "default": "פתוחה",
+      "description": "סטטוס"
     },
     "notes": {
       "type": "string",
-      "description": "\u05d4\u05e2\u05e8\u05d5\u05ea"
+      "description": "הערות"
     },
     "internal_notes": {
       "type": "string",
-      "description": "\u05d4\u05e2\u05e8\u05d5\u05ea \u05e4\u05e0\u05d9\u05de\u05d9\u05d5\u05ea"
+      "description": "הערות פנימיות"
     },
     "assigned_to": {
       "type": "string",
-      "description": "\u05d0\u05d7\u05e8\u05d0\u05d9 \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "אחראי טיפול"
     },
     "assigned_to_id": {
       "type": "string",
-      "description": "\u05de\u05d6\u05d4\u05d4 \u05d0\u05d7\u05e8\u05d0\u05d9 \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "מזהה אחראי טיפול"
     },
     "opened_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e4\u05ea\u05d9\u05d7\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d1\u05e4\u05d5\u05e2\u05dc"
+      "description": "מועד פתיחת הקריאה בפועל"
     },
     "opened_at_ms": {
       "type": "number",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e4\u05ea\u05d9\u05d7\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "מועד פתיחת הקריאה במילישניות Unix"
     },
     "sla_minutes": {
       "type": "number",
-      "description": "\u05d9\u05e2\u05d3 SLA \u05d1\u05d3\u05e7\u05d5\u05ea"
+      "description": "יעד SLA בדקות"
     },
     "sla_label": {
       "type": "string",
-      "description": "\u05ea\u05d9\u05d0\u05d5\u05e8 SLA"
+      "description": "תיאור SLA"
     },
     "sla_start_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05e1\u05e4\u05d9\u05e8\u05ea SLA (\u05dc\u05e4\u05d9 \u05e9\u05e2\u05d5\u05ea \u05e4\u05e2\u05d9\u05dc\u05d5\u05ea)"
+      "description": "מועד תחילת ספירת SLA (לפי שעות פעילות)"
     },
     "sla_start_at_ms": {
       "type": "number",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05e1\u05e4\u05d9\u05e8\u05ea SLA \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "מועד תחילת ספירת SLA במילישניות Unix"
     },
     "sla_deadline": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e4\u05e7\u05d9\u05e2\u05ea SLA"
+      "description": "מועד פקיעת SLA"
     },
     "sla_deadline_ms": {
       "type": "number",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e4\u05e7\u05d9\u05e2\u05ea SLA \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "מועד פקיעת SLA במילישניות Unix"
     },
     "sla_warning_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d6\u05db\u05d5\u05e8\u05ea SLA"
+      "description": "מועד תזכורת SLA"
     },
     "sla_warning_at_ms": {
       "type": "number",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d6\u05db\u05d5\u05e8\u05ea SLA \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "מועד תזכורת SLA במילישניות Unix"
     },
     "sla_breached": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d7\u05e8\u05d9\u05d2\u05ea SLA"
+      "description": "חריגת SLA"
     },
     "sla_breach_reason": {
       "type": "string",
       "enum": [
-        "\u05de\u05de\u05ea\u05d9\u05df \u05dc\u05e1\u05e4\u05e7",
-        "\u05d7\u05d5\u05e1\u05e8 \u05d1\u05d7\u05dc\u05e7\u05d9\u05dd",
-        "\u05dc\u05d0 \u05d0\u05d5\u05ea\u05e8 \u05d4\u05dc\u05e7\u05d5\u05d7",
-        "\u05d8\u05d9\u05e4\u05d5\u05dc \u05e0\u05d3\u05d7\u05d4",
-        "\u05ea\u05e7\u05dc\u05d4 \u05de\u05d5\u05e8\u05db\u05d1\u05ea",
-        "\u05e2\u05d5\u05de\u05e1 \u05ea\u05e4\u05e2\u05d5\u05dc\u05d9",
-        "\u05d0\u05d7\u05e8"
+        "ממתין לספק",
+        "חוסר בחלקים",
+        "לא אותר הלקוח",
+        "טיפול נדחה",
+        "תקלה מורכבת",
+        "עומס תפעולי",
+        "אחר"
       ],
-      "description": "\u05e1\u05d9\u05d1\u05ea \u05d7\u05e8\u05d9\u05d2\u05d4"
+      "description": "סיבת חריגה"
     },
     "sla_excluded": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d4\u05d5\u05d7\u05e8\u05d2\u05d4 \u05de\u05de\u05d3\u05d9\u05d3\u05ea SLA (Admin \u05d1\u05dc\u05d1\u05d3)"
+      "description": "האם הקריאה הוחרגה ממדידת SLA (Admin בלבד)"
     },
     "sla_exclusion_reason": {
       "type": "string",
-      "description": "\u05e1\u05d9\u05d1\u05ea \u05d4\u05d7\u05e8\u05d2\u05ea SLA"
+      "description": "סיבת החרגת SLA"
     },
     "sla_excluded_by": {
       "type": "string",
-      "description": "\u05de\u05d9 \u05d4\u05d7\u05e8\u05d9\u05d2 \u05d0\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 (\u05e9\u05dd / \u05de\u05d9\u05d9\u05dc)"
+      "description": "מי החריג את הקריאה (שם / מייל)"
     },
     "sla_excluded_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05d4\u05d7\u05e8\u05d2\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4"
+      "description": "מועד החרגת הקריאה"
     },
     "treatment_started_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05d8\u05d9\u05e4\u05d5\u05dc \u05d1\u05e4\u05d5\u05e2\u05dc"
+      "description": "מועד תחילת טיפול בפועל"
     },
     "treatment_started_at_ms": {
       "type": "number",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05d8\u05d9\u05e4\u05d5\u05dc \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "מועד תחילת טיפול במילישניות Unix"
     },
     "treatment_started_by": {
       "type": "string",
-      "description": "\u05e9\u05dd / \u05de\u05d9\u05d9\u05dc \u05d4\u05d2\u05d5\u05e8\u05dd \u05e9\u05d4\u05ea\u05d7\u05d9\u05dc \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "שם / מייל הגורם שהתחיל טיפול"
     },
     "treatment_deadline": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05d3\u05d3\u05dc\u05d9\u05d9\u05df \u05e1\u05d9\u05d5\u05dd \u05d8\u05d9\u05e4\u05d5\u05dc \u05e9\u05d4\u05d5\u05d6\u05df \u05e2\u05dc \u05d9\u05d3\u05d9 \u05d4\u05d2\u05d5\u05e8\u05dd \u05d4\u05de\u05d8\u05e4\u05dc"
+      "description": "דדליין סיום טיפול שהוזן על ידי הגורם המטפל"
     },
     "treatment_deadline_ms": {
       "type": "number",
-      "description": "\u05d3\u05d3\u05dc\u05d9\u05d9\u05df \u05e1\u05d9\u05d5\u05dd \u05d8\u05d9\u05e4\u05d5\u05dc \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea Unix"
+      "description": "דדליין סיום טיפול במילישניות Unix"
     },
     "treatment_deadline_locked": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d3\u05d3\u05dc\u05d9\u05d9\u05df \u05e1\u05d9\u05d5\u05dd \u05d8\u05d9\u05e4\u05d5\u05dc \u05e0\u05e0\u05e2\u05dc \u05d5\u05dc\u05d0 \u05e0\u05d9\u05ea\u05df \u05dc\u05e2\u05d3\u05db\u05d5\u05df \u05d7\u05d5\u05d6\u05e8"
+      "description": "האם דדליין סיום טיפול ננעל ולא ניתן לעדכון חוזר"
     },
     "treatment_deadline_set_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05d4\u05d6\u05e0\u05ea \u05d3\u05d3\u05dc\u05d9\u05d9\u05df \u05e1\u05d9\u05d5\u05dd \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "מועד הזנת דדליין סיום טיפול"
     },
     "treatment_deadline_set_by": {
       "type": "string",
-      "description": "\u05de\u05d9 \u05d4\u05d6\u05d9\u05df \u05d0\u05ea \u05d3\u05d3\u05dc\u05d9\u05d9\u05df \u05e1\u05d9\u05d5\u05dd \u05d4\u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "מי הזין את דדליין סיום הטיפול"
     },
     "original_sla_deadline": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05d9\u05e2\u05d3 SLA \u05de\u05e7\u05d5\u05e8\u05d9 \u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "יעד SLA מקורי עד תחילת טיפול"
     },
     "original_sla_deadline_ms": {
       "type": "number",
-      "description": "\u05d9\u05e2\u05d3 SLA \u05de\u05e7\u05d5\u05e8\u05d9 \u05e2\u05d3 \u05ea\u05d7\u05d9\u05dc\u05ea \u05d8\u05d9\u05e4\u05d5\u05dc \u05d1\u05de\u05d9\u05dc\u05d9\u05e9\u05e0\u05d9\u05d5\u05ea"
+      "description": "יעד SLA מקורי עד תחילת טיפול במילישניות"
     },
     "is_test_data": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d4\u05d9\u05d0 \u05e0\u05ea\u05d5\u05df \u05d1\u05d3\u05d9\u05e7\u05d4"
+      "description": "האם הקריאה היא נתון בדיקה"
     },
     "archived": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d4\u05d5\u05e2\u05d1\u05e8\u05d4 \u05dc\u05d0\u05e8\u05db\u05d9\u05d5\u05df"
+      "description": "האם הקריאה הועברה לארכיון"
     },
     "archived_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05d4\u05e2\u05d1\u05e8\u05d4 \u05dc\u05d0\u05e8\u05db\u05d9\u05d5\u05df"
+      "description": "מועד העברה לארכיון"
     },
     "archived_by": {
       "type": "string",
-      "description": "\u05de\u05d9 \u05d4\u05e2\u05d1\u05d9\u05e8 \u05dc\u05d0\u05e8\u05db\u05d9\u05d5\u05df"
+      "description": "מי העביר לארכיון"
     },
     "archive_reason": {
       "type": "string",
-      "description": "\u05e1\u05d9\u05d1\u05ea \u05d4\u05d0\u05e8\u05db\u05d9\u05d5\u05df"
+      "description": "סיבת הארכיון"
     },
     "exclude_from_metrics": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05dc\u05d4\u05d7\u05e8\u05d9\u05d2 \u05d0\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4 \u05de\u05db\u05dc \u05de\u05d3\u05d9\u05d3\u05d4"
+      "description": "האם להחריג את הקריאה מכל מדידה"
     },
     "no_sla": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05dc\u05e7\u05e8\u05d9\u05d0\u05d4 \u05d0\u05d9\u05df SLA"
+      "description": "האם לקריאה אין SLA"
     },
     "exclude_from_sla": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05dc\u05d4\u05d7\u05e8\u05d9\u05d2 \u05deSLA"
+      "description": "האם להחריג מSLA"
     },
     "is_printing_package_request": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d6\u05d5 \u05e7\u05e8\u05d9\u05d0\u05ea \u05e2\u05d3\u05db\u05d5\u05df \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4"
+      "description": "האם זו קריאת עדכון חבילת הדפסה"
     },
     "request_type": {
       "type": "string",
-      "description": "\u05e1\u05d5\u05d2 \u05d1\u05e7\u05e9\u05d4"
+      "description": "סוג בקשה"
     },
     "printing_package_id": {
       "type": "string",
-      "description": "\u05de\u05d6\u05d4\u05d4 \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4"
+      "description": "מזהה חבילת הדפסה"
     },
     "printing_package_name": {
       "type": "string",
-      "description": "\u05e9\u05dd \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4"
+      "description": "שם חבילת הדפסה"
     },
     "printing_package_payment_amount": {
       "type": "number",
-      "description": "\u05e2\u05dc\u05d5\u05ea \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4 \u05db\u05d5\u05dc\u05dc \u05de\u05e2\u05f4\u05de"
+      "description": "עלות חבילת הדפסה כולל מע״מ"
     },
     "printing_package_credit_value": {
       "type": "number",
-      "description": "\u05de\u05e1\u05e4\u05e8 \u05e7\u05e8\u05d3\u05d9\u05d8\u05d9\u05dd \u05d1\u05d7\u05d1\u05d9\u05dc\u05d4"
+      "description": "מספר קרדיטים בחבילה"
     },
     "printing_package_bw_pages": {
       "type": "number",
-      "description": "\u05de\u05e1\u05e4\u05e8 \u05e2\u05de\u05d5\u05d3\u05d9 \u05e9\u05d7\u05d5\u05e8\u05be\u05dc\u05d1\u05df"
+      "description": "מספר עמודי שחור־לבן"
     },
     "printing_package_color_pages": {
       "type": "number",
-      "description": "\u05de\u05e1\u05e4\u05e8 \u05e2\u05de\u05d5\u05d3\u05d9 \u05e6\u05d1\u05e2"
+      "description": "מספר עמודי צבע"
     },
     "printing_billing_method": {
       "type": "string",
-      "description": "\u05d0\u05d5\u05e4\u05df \u05d7\u05d9\u05d5\u05d1 \u05d7\u05d1\u05d9\u05dc\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4"
+      "description": "אופן חיוב חבילת הדפסה"
     },
     "printing_customer_acknowledged": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d4\u05dc\u05e7\u05d5\u05d7 \u05d0\u05d9\u05e9\u05e8 \u05d0\u05ea \u05d4\u05d1\u05e7\u05e9\u05d4"
+      "description": "האם הלקוח אישר את הבקשה"
     },
     "printing_customer_notes": {
       "type": "string",
-      "description": "\u05d4\u05e2\u05e8\u05d5\u05ea \u05dc\u05e7\u05d5\u05d7 \u05dc\u05d1\u05e7\u05e9\u05ea \u05d4\u05d3\u05e4\u05e1\u05d4"
+      "description": "הערות לקוח לבקשת הדפסה"
     },
     "printing_customer_created_email_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7 \u05de\u05d9\u05d9\u05dc \u05d0\u05d9\u05e9\u05d5\u05e8 \u05e4\u05ea\u05d9\u05d7\u05d4 \u05dc\u05dc\u05e7\u05d5\u05d7"
+      "description": "האם נשלח מייל אישור פתיחה ללקוח"
     },
     "printing_manager_created_email_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7 \u05de\u05d9\u05d9\u05dc \u05e4\u05ea\u05d9\u05d7\u05d4 \u05dc\u05de\u05e0\u05d4\u05dc\u05d9\u05dd"
+      "description": "האם נשלח מייל פתיחה למנהלים"
     },
     "printing_customer_completed_email_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7 \u05de\u05d9\u05d9\u05dc \u05e1\u05d9\u05d5\u05dd \u05dc\u05dc\u05e7\u05d5\u05d7"
+      "description": "האם נשלח מייל סיום ללקוח"
     },
     "printing_collections_email_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7 \u05de\u05d9\u05d9\u05dc \u05dc\u05d2\u05d1\u05d9\u05d9\u05d4"
+      "description": "האם נשלח מייל לגבייה"
     },
     "printing_collections_email_sent_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e9\u05dc\u05d9\u05d7\u05ea \u05de\u05d9\u05d9\u05dc \u05dc\u05d2\u05d1\u05d9\u05d9\u05d4"
+      "description": "מועד שליחת מייל לגבייה"
     },
     "printing_collections_followup_due_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05ea\u05d6\u05db\u05d5\u05e8\u05ea \u05d2\u05d1\u05d9\u05d9\u05d4"
+      "description": "מועד תזכורת גבייה"
     },
     "printing_collections_followup_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7\u05d4 \u05ea\u05d6\u05db\u05d5\u05e8\u05ea \u05d2\u05d1\u05d9\u05d9\u05d4"
+      "description": "האם נשלחה תזכורת גבייה"
     },
     "sla_warning_sent": {
       "type": "boolean",
@@ -395,80 +395,80 @@
     "customer_response_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05e0\u05e9\u05dc\u05d7 \u05de\u05e2\u05e0\u05d4 \u05dc\u05dc\u05e7\u05d5\u05d7"
+      "description": "נשלח מענה ללקוח"
     },
     "resolution_summary": {
       "type": "string",
-      "description": "\u05e1\u05d9\u05db\u05d5\u05dd \u05d8\u05d9\u05e4\u05d5\u05dc"
+      "description": "סיכום טיפול"
     },
     "closed_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05ea\u05d0\u05e8\u05d9\u05da \u05e1\u05d2\u05d9\u05e8\u05d4"
+      "description": "תאריך סגירה"
     },
     "feedback_token": {
       "type": "string",
-      "description": "\u05d8\u05d5\u05e7\u05df \u05d9\u05d9\u05d7\u05d5\u05d3\u05d9 \u05dc\u05e4\u05ea\u05d9\u05d7\u05ea \u05e1\u05e7\u05e8"
+      "description": "טוקן ייחודי לפתיחת סקר"
     },
     "feedback_link": {
       "type": "string",
-      "description": "\u05e7\u05d9\u05e9\u05d5\u05e8 \u05dc\u05e1\u05e7\u05e8"
+      "description": "קישור לסקר"
     },
     "feedback_request_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7\u05d4 \u05d1\u05e7\u05e9\u05ea \u05de\u05e9\u05d5\u05d1"
+      "description": "האם נשלחה בקשת משוב"
     },
     "feedback_request_sent_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e9\u05dc\u05d9\u05d7\u05ea \u05d1\u05e7\u05e9\u05ea \u05de\u05e9\u05d5\u05d1"
+      "description": "מועד שליחת בקשת משוב"
     },
     "feedback_submitted": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05d4\u05ea\u05e7\u05d1\u05dc \u05de\u05e9\u05d5\u05d1"
+      "description": "האם התקבל משוב"
     },
     "feedback_rating": {
       "type": "number",
-      "description": "\u05d3\u05d9\u05e8\u05d5\u05d2 \u05e9\u05d9\u05e8\u05d5\u05ea \u05de\u05e1\u05db\u05dd \u05de\u05ea\u05d5\u05da \u05d4\u05e1\u05e7\u05e8"
+      "description": "דירוג שירות מסכם מתוך הסקר"
     },
     "feedback_comment": {
       "type": "string",
-      "description": "\u05d4\u05e2\u05e8\u05ea \u05dc\u05e7\u05d5\u05d7 \u05de\u05e1\u05db\u05de\u05ea"
+      "description": "הערת לקוח מסכמת"
     },
     "feedback_submitted_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e7\u05d1\u05dc\u05ea \u05d4\u05de\u05e9\u05d5\u05d1"
+      "description": "מועד קבלת המשוב"
     },
     "requires_manager_followup": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05d3\u05e8\u05e9 \u05d8\u05d9\u05e4\u05d5\u05dc \u05de\u05e0\u05d4\u05dc \u05d1\u05e2\u05e7\u05d1\u05d5\u05ea \u05d3\u05d9\u05e8\u05d5\u05d2 \u05e0\u05de\u05d5\u05da"
+      "description": "האם נדרש טיפול מנהל בעקבות דירוג נמוך"
     },
     "google_review_request_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05e0\u05e9\u05dc\u05d7\u05d4 \u05d1\u05e7\u05e9\u05ea \u05d3\u05d9\u05e8\u05d5\u05d2 Google"
+      "description": "האם נשלחה בקשת דירוג Google"
     },
     "google_review_request_sent_at": {
       "type": "string",
       "format": "date-time",
-      "description": "\u05de\u05d5\u05e2\u05d3 \u05e9\u05dc\u05d9\u05d7\u05ea \u05d1\u05e7\u05e9\u05ea \u05d3\u05d9\u05e8\u05d5\u05d2 Google"
+      "description": "מועד שליחת בקשת דירוג Google"
     },
     "google_review_request_manually_sent": {
       "type": "boolean",
       "default": false,
-      "description": "\u05d4\u05d0\u05dd \u05de\u05e0\u05d4\u05dc \u05e9\u05dc\u05d7 \u05d1\u05e7\u05e9\u05ea \u05d3\u05d9\u05e8\u05d5\u05d2 Google \u05d9\u05d3\u05e0\u05d9\u05ea"
+      "description": "האם מנהל שלח בקשת דירוג Google ידנית"
     },
     "google_review_blocked_reason": {
       "type": "string",
-      "description": "\u05e1\u05d9\u05d1\u05d4 \u05dc\u05d7\u05e1\u05d9\u05de\u05ea \u05e9\u05dc\u05d9\u05d7\u05ea Google Review"
+      "description": "סיבה לחסימת שליחת Google Review"
     },
     "customer_attachments": {
       "type": "array",
-      "description": "\u05ea\u05de\u05d5\u05e0\u05d5\u05ea \u05d0\u05d5 \u05e7\u05d1\u05e6\u05d9\u05dd \u05e9\u05e6\u05d5\u05e8\u05e4\u05d5 \u05e2\u05dc \u05d9\u05d3\u05d9 \u05d4\u05dc\u05e7\u05d5\u05d7 \u05d1\u05e4\u05ea\u05d9\u05d7\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4",
+      "description": "תמונות או קבצים שצורפו על ידי הלקוח בפתיחת הקריאה",
       "items": {
         "type": "object",
         "properties": {
@@ -493,7 +493,7 @@
     },
     "resolution_attachments": {
       "type": "array",
-      "description": "\u05ea\u05de\u05d5\u05e0\u05d5\u05ea \u05d0\u05d5 \u05e7\u05d1\u05e6\u05d9\u05dd \u05e9\u05e6\u05d5\u05e8\u05e4\u05d5 \u05e2\u05dc \u05d9\u05d3\u05d9 \u05d4\u05d2\u05d5\u05e8\u05dd \u05d4\u05de\u05d8\u05e4\u05dc \u05d1\u05e1\u05d2\u05d9\u05e8\u05ea \u05d4\u05e7\u05e8\u05d9\u05d0\u05d4",
+      "description": "תמונות או קבצים שצורפו על ידי הגורם המטפל בסגירת הקריאה",
       "items": {
         "type": "object",
         "properties": {
@@ -518,15 +518,15 @@
     },
     "created_by": {
       "type": "string",
-      "description": "\u05de\u05d9\u05d9\u05dc \u05d4\u05de\u05e9\u05ea\u05de\u05e9 \u05e9\u05e4\u05ea\u05d7"
+      "description": "מייל המשתמש שפתח"
     },
     "created_by_id": {
       "type": "string",
-      "description": "\u05de\u05d6\u05d4\u05d4 \u05d4\u05de\u05e9\u05ea\u05de\u05e9 \u05e9\u05e4\u05ea\u05d7"
+      "description": "מזהה המשתמש שפתח"
     },
     "created_by_name": {
       "type": "string",
-      "description": "\u05e9\u05dd \u05d4\u05de\u05e9\u05ea\u05de\u05e9 \u05e9\u05e4\u05ea\u05d7"
+      "description": "שם המשתמש שפתח"
     },
     "source_system": {
       "type": "string",
@@ -538,7 +538,7 @@
     },
     "update_history": {
       "type": "array",
-      "description": "\u05d4\u05d9\u05e1\u05d8\u05d5\u05e8\u05d9\u05d9\u05ea \u05e2\u05d3\u05db\u05d5\u05e0\u05d9\u05dd",
+      "description": "היסטוריית עדכונים",
       "items": {
         "type": "object",
         "properties": {
@@ -556,6 +556,14 @@
           }
         }
       }
+    },
+    "customer_key": {
+      "type": "string",
+      "description": "מפתח הלקוח לפי AIO, לקריאות שנפתחו אחרי הזדהות בלי חשבון"
+    },
+    "contact_email": {
+      "type": "string",
+      "description": "המייל של פותח הקריאה, כשאין לו חשבון"
     }
   },
   "required": [
