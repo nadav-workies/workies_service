@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { appParams } from "@/lib/app-params";
 
 const FALLBACK = "אירעה תקלה, נסו שוב";
 
@@ -141,8 +142,27 @@ export function bookBody(finish, params, title, form, terms) {
     },
     acceptedTerms: terms.filter((t) => t.required).map(({ termId, version }) => ({ termId, version })),
     notes: text(form.notes),
-    returnUrl: `${window.location.origin}/booking`,
+    returnUrl: returnUrl(),
   };
+}
+
+// Where the payment page sends the customer back. AIO reads this only with the test key; with the real key it uses the
+// address given to Workies. In a Base44 branch preview the page must come back with the branch's functions version,
+// or it loads without the branch's server function and shows "אירעה תקלה". The last parameter is a spare, so that a
+// "?booking=" added straight after the address cannot spoil the version. No sign-in token is ever put in the address.
+export function returnUrl() {
+  const base = `${window.location.origin}/booking`;
+  const version = appParams.functionsVersion;
+  if (!version || !/preview-sandbox/.test(window.location.hostname)) return base;
+  return `${base}?functions_version=${encodeURIComponent(version)}&from=aio`;
+}
+
+// The booking id in the address the customer came back to, also when it was added after another parameter with a second "?".
+export function bookingIdFromUrl() {
+  const id = new URLSearchParams(window.location.search).get("booking");
+  if (id) return id;
+  const m = window.location.href.match(/[?&]booking=([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
 }
 
 // A quote request. Without a chosen space, the space type is sent when one was picked.
