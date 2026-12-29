@@ -38,3 +38,25 @@ export function times(from, to) {
 // A soft colour for a space that has no picture, the same for the same space every time.
 const BG = ["#E9E4D8", "#DCE6EE", "#E4E9DC", "#EEE1DC", "#E2DDEC", "#DDE9E6"];
 export const bgOf = (id = "") => BG[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % BG.length];
+
+// מדיניות הביטול לאורחים, כפי שאושרה מול AIO ב-28.12.2026 (הנוסח שהמנכ"ל בחר, דמי ביטול 10%).
+// מוצגת כאן במקום הנוסח ש-AIO מחזיר, עד ש-AIO יעדכן את עיקרי התקנון ואת מסמך מדיניות הביטול.
+export const CANCEL_POLICY = [
+  "ביטול הזמנה נעשה בפנייה לצוות Workies: בטלפון, במייל או בוואטסאפ.",
+  "ביטול 24 שעות או יותר לפני המועד: החזר בניכוי דמי ביטול של 10% מסכום ההזמנה.",
+  "ביטול פחות מ-24 שעות לפני המועד, או אי-הגעה: אין החזר.",
+  "ההחזר נעשה לכרטיס שבו שולמה ההזמנה.",
+  "שינוי מועד אפשרי עד 24 שעות לפני המועד, לפי המקום הפנוי ובלי עלות. פחות מ-24 שעות לפני המועד אין שינוי מועד.",
+  "שינוי מועד לא דוחה את מועד הביטול: ה-24 שעות נספרות מהמועד המקורי של ההזמנה.",
+  "אם Workies מבטלת את ההזמנה, כל הסכום מוחזר, בלי קשר למועד.",
+  "אין באמור כדי לגרוע מזכות ביטול לפי חוק הגנת הצרכן.",
+];
+const CANCEL_HTML = `<ul>${CANCEL_POLICY.map((l) => `<li>${l}</li>`).join("")}</ul>`;
+const isCancel = (t) => t?.type === "cancellation" || /ביטול/.test(t?.title || "");
+// Terms documents from AIO, with the cancellation policy replaced by the approved text.
+export const withPolicy = (terms = []) => terms.map((t) => (isCancel(t) ? { ...t, html: CANCEL_HTML } : t));
+// The terms points from AIO without its lines about cancelling or changing, followed by the approved policy.
+export const termsPoints = (raw) => [
+  ...String(raw || "").split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => !/ביטול|שינוי מועד|שינוי או|דחייה/.test(l)),
+  ...CANCEL_POLICY,
+];

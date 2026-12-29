@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSpaces, useSpace, safeHtml } from "@/lib/guestAio";
+import { withPolicy } from "@/components/guest-mk/mkUtil";
 import { ACCESSIBILITY_STATEMENT_URL } from "@/components/a11y/AccessibilityMenu";
 import "@/components/guest-mk/mk.css";
 
@@ -19,7 +20,7 @@ export default function MkShell({ children, onHome, texts }) {
   const [open, setOpen] = useState(null);
   const catalog = useSpaces();
   const info = useSpace(catalog.data?.spaces?.[0]?.spaceId);
-  const terms = info.data?.terms || [];
+  const terms = withPolicy(info.data?.terms || []);
   const given = texts?.accessibilityUrl || ACCESSIBILITY_STATEMENT_URL || "";
   const access = /^https:\/\//.test(given) ? given : null;
   return (

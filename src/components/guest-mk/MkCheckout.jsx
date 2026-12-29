@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
-import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
+import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy } from "@/components/guest-mk/mkUtil";
 import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty } from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
@@ -151,8 +151,9 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
   const toStaff = staffOnly || !!pkg;
   const pkgNote = pkg ? `בקשה לרכישת ${pkgLabel(plan, pkg)} (${plain(pkg.total)} לפני מע״מ) ולניצול ${qty(units, plan)} ממנה להזמנה הזו. יתרה בחבילה: ${qty(left, plan)}. סה״כ לתשלום: ${plain(shownTotal)} כולל מע״מ.` : "";
   const pickPkg = (i) => { setPkgPick(i); if (i != null) { setCoupon(""); setCouponText(""); setCouponOpen(false); } };
-  const points = String(texts?.guestTermsPoints || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const points = termsPoints(texts?.guestTermsPoints);
   const terms = info.data?.terms || [];
+  const shownTerms = withPolicy(terms);
   const bind = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
   const booker = [form.firstName, form.lastName].filter((x) => x.trim()).join(" ");
 
@@ -504,7 +505,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                 )}
                 {termsOpen && (
                   <div role="region" aria-label="התקנון המלא" tabIndex={0} style={{ maxHeight: "320px", overflowY: "auto", background: "#F7F7F5", borderRadius: "10px", padding: "14px 16px", fontSize: "13px", lineHeight: 1.65, display: "flex", flexDirection: "column", gap: "14px" }}>
-                    {terms.map((t) => (
+                    {shownTerms.map((t) => (
                       <div key={t.termId} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                         <strong style={{ fontSize: "14px", color: "#040308" }}>{t.title}</strong>
                         {t.version && <span style={{ fontSize: "12px", color: "#6B7280" }}>גרסה {t.version}</span>}
