@@ -173,7 +173,7 @@ export default function BookingResult() {
 
       {!closed && (
         <p style={{ fontSize: "13px", color: "#6B7280" }}>
-          שינוי או ביטול, עד 24 שעות לפני המועד: בטלפון לשירות או בצור קשר
+          ביטול או שינוי מועד, עד 24 שעות לפני המועד: בפנייה לצוות Workies בטלפון, במייל או בוואטסאפ
           {contact?.phone && <> · <a href={`tel:${contact.phone}`} dir="ltr">{contact.phone}</a></>}
           {contact?.email && <> · <a href={`mailto:${contact.email}`} dir="ltr">{contact.email}</a></>}
         </p>
