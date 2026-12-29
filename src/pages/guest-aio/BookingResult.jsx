@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import MkShell, { MEMBER_PATH } from "@/components/guest-mk/MkShell";
-import { workies, errorOf, useContent, useBooking, useNow, openPayment, clock, downloadIcs, wazeUrl } from "@/lib/guestAio";
+import { workies, errorOf, useContent, useBooking, useNow, openPayment, clock, downloadIcs, wazeUrl, bookingIdFromUrl } from "@/lib/guestAio";
 import { dayShort, durLabel, durOf, money, rng } from "@/components/guest-mk/mkUtil";
 
 // While the payment is being checked the booking is read again, for a limited time.
@@ -32,7 +32,8 @@ const pad = (n) => String(n).padStart(2, "0");
 
 // Screen 5 of the mockup: after the payment page. The booking is read by the id in the address.
 export default function BookingResult() {
-  const bookingId = useSearchParams()[0].get("booking");
+  const params = useSearchParams()[0];
+  const bookingId = params.get("booking") || bookingIdFromUrl();
   const navigate = useNavigate();
   const content = useContent();
   const now = useNow();
