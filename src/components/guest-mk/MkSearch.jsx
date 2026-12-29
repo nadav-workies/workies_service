@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { workies, todayIL, addDays, toMin, toTime } from "@/lib/guestAio";
 import { MEMBER_PATH } from "@/components/guest-mk/MkShell";
-import { DOW, MONTHS, dowOf, short, durLabel, durOf, unitPrice, bgOf } from "@/components/guest-mk/mkUtil";
+import { DOW, MONTHS, dowOf, short, durLabel, durOf, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
 
 const calIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1B2D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -110,7 +110,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
   const isFriday = !day.open && day.byQuote;
   const closed = !day.open && !day.byQuote;
   const disabled = closed || !value.start || !value.end || dur <= 0;
-  const summary = `${short(value.date)} · ${value.start}–${value.end} · ${durLabel(dur)} · ${value.att} משתתפים`;
+  const summary = `${short(value.date)} · ${rng(value.start, value.end)} · ${durLabel(dur)} · ${value.att} משתתפים`;
 
   return (
     <section aria-labelledby="h-search" style={{ display: "flex", flexDirection: "column", gap: "24px", maxWidth: "980px", margin: "24px auto 0" }}>
@@ -205,10 +205,10 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px" }}>
             {nowFree.rooms.map((r) => (
-              <button key={r.space.spaceId} type="button" className="card" onClick={() => onOpenNow(r)} aria-label={`${r.space.name}, פנוי ${r.start}–${r.end}`}
+              <button key={r.space.spaceId} type="button" className="card" onClick={() => onOpenNow(r)} aria-label={`${r.space.name}, פנוי ${rng(r.start, r.end)}`}
                 style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", textAlign: "right", cursor: "pointer", border: "1px solid #E6E6E1", background: "#fff", font: "inherit" }}>
                 <div style={{ height: "150px", width: "100%", background: r.space.images?.[0] ? `center / cover no-repeat url("${r.space.images[0]}")` : bgOf(r.space.spaceId), position: "relative" }}>
-                  <span className="num" style={{ position: "absolute", top: "10px", right: "10px", background: "#E3F4EA", color: "#146C3B", font: "600 12px/24px 'Rubik', sans-serif", padding: "0 10px", borderRadius: "999px" }}>{`פנוי ${r.start}–${r.end}`}</span>
+                  <span className="num" style={{ position: "absolute", top: "10px", right: "10px", background: "#E3F4EA", color: "#146C3B", font: "600 12px/24px 'Rubik', sans-serif", padding: "0 10px", borderRadius: "999px" }}>{`פנוי ${rng(r.start, r.end)}`}</span>
                 </div>
                 <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: "4px" }}>
                   <strong style={{ color: "#040308", fontSize: "16px" }}>{r.space.name}</strong>
