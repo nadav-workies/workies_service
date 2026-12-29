@@ -9,7 +9,8 @@ export const short = (d) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}`
 // 2026-12-30 -> יום ד׳ 30.12
 export const dayShort = (d) => `יום ${DOW[dowOf(d)]} ${short(d)}`;
 export const hm = (t) => t;
-export const range = (a, b) => `${a}–${b}`;
+// A time range that reads left to right inside Hebrew text: 10:00–12:00, not 12:00–10:00.
+export const rng = (a, b) => `\u2066${a}–${b}\u2069`;
 
 export function durLabel(m) {
   if (m < 60) return `${m} דק׳`;
@@ -20,7 +21,8 @@ export function durLabel(m) {
   return s;
 }
 export const durOf = (start, end) => (start && end ? toMin(end) - toMin(start) : 0);
-export const money = (n, currency = "ILS") => fmt(n, currency);
+// Amounts are isolated too, so the shekel sign stays before the number inside Hebrew text.
+export const money = (n, currency = "ILS") => `\u2066${fmt(n, currency)}\u2069`;
 // "₪320 + מע״מ"
 export const plusVat = (n, currency) => `${money(n, currency)} + מע״מ`;
 export const PER = { hour: "לשעה", day: "ליום" };
