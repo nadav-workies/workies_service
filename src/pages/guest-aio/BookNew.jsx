@@ -1,116 +1,132 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import AioShell from "@/components/guest-aio/AioShell";
-import AioHero from "@/components/guest-aio/AioHero";
-import AioSearchForm from "@/components/guest-aio/AioSearchForm";
-import AioCatalog from "@/components/guest-aio/AioCatalog";
-import AioResults from "@/components/guest-aio/AioResults";
-import AioBookingFlow from "@/components/guest-aio/AioBookingFlow";
-import AioQuoteForm from "@/components/guest-aio/AioQuoteForm";
-import { workies, errorOf, useContent, useSpaces, todayIL, nextHalfHour, toMin, toTime, clock } from "@/lib/guestAio";
+import MkShell from "@/components/guest-mk/MkShell";
+import MkSearch, { dayInfo, hoursFor } from "@/components/guest-mk/MkSearch";
+import MkResults from "@/components/guest-mk/MkResults";
+import MkCheckout from "@/components/guest-mk/MkCheckout";
+import MkQuote from "@/components/guest-mk/MkQuote";
+import { workies, errorOf, useContent, useSpaces, todayIL, addDays, toMin, toTime, clock } from "@/lib/guestAio";
 
-const FIELDS = ["date", "start", "duration", "participants", "type"];
-// The search starts empty: no date, no hours and no number of people are chosen for the customer.
-const BLANK = { date: "", start: "", end: "", people: "", type: "", day: null, go: false };
+// The first day that can still be booked, at 10:00 for two hours when the day allows it.
+function firstWhen(weekly) {
+  let date = todayIL();
+  for (let i = 0; i < 14; i++, date = addDays(date, 1)) {
+    const d = dayInfo(date, weekly);
+    const { starts, last } = hoursFor(d, date);
+    if (d.open && starts.length) {
+      const start = starts.includes(600) ? 600 : starts[0];
+      return { date, start: toTime(start), end: toTime(Math.min(start + 120, last)), att: 2, types: [] };
+    }
+  }
+  return { date: todayIL(), start: "10:00", end: "12:00", att: 2, types: [] };
+}
 
+const Card = ({ children }) => <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start", maxWidth: "760px", margin: "24px auto 0" }}>{children}</div>;
+
+// The guest booking for new customers, screen by screen as in the Workies client-portal mockup:
+// search, results, the room and checkout, and a quote request. Payment happens on AIO's own payment page.
 export default function BookNew() {
   const content = useContent();
   const catalog = useSpaces();
-  const [when, setWhen] = useState(BLANK);
+  const [q, setQ] = useState(null);
+  const [screen, setScreen] = useState("search");
   const [found, setFound] = useState(null);
-  const [busy, setBusy] = useState(null);
+  const [searched, setSearched] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [booking, setBooking] = useState(null);
   const [quote, setQuote] = useState(null);
+  const [nowFree, setNowFree] = useState(null);
   const latest = useRef(0);
 
-  const run = async (mode, shown, params) => {
-    const id = ++latest.current;
-    setBusy(mode); setError(null);
-    const res = await workies("search", params);
-    if (id !== latest.current) return;
-    setBusy(null);
-    if (!res.ok) return setError(mode === "now" ? { ...errorOf(res), field: null } : errorOf(res));
-    setFound({ ...res.data, nowOnly: mode === "now", when: shown });
-  };
-  const search = () => run("search", when, {
-    date: when.date, start: when.start, duration: toMin(when.end) - toMin(when.start), participants: Number(when.people) || 1, type: when.type || undefined,
-  });
-  // Today, from the coming half hour, for one hour. Only free spaces are shown.
-  const now = () => {
-    const date = todayIL();
-    const start = nextHalfHour();
-    run("now", { date, start: toTime(start), end: toTime(start + 60), people: when.people },
-      { date, start: toTime(start), duration: 60, participants: Number(when.people) || 1 });
-  };
-
-  // Once the customer has gone through the steps, the list narrows to what fits; a later change of date or hours searches again.
-  // Until then, or after a new search, every space is shown.
-  const complete = !!(when.go && when.date && when.start && when.end && Number(when.people) >= 1);
   useEffect(() => {
-    if (!complete) { latest.current++; setFound(null); setBusy(null); return undefined; }
-    const timer = setTimeout(search, 400);
-    return () => clearTimeout(timer);
-    // search reads the current choice; it runs again only when the choice changes.
-  }, [complete, when.date, when.start, when.end, when.people, when.type]);
+    if (!catalog.data || q) return;
+    setQ(firstWhen(catalog.data.weeklyHours || []));
+    // What is free today from the coming full hour, for an hour. Shown under the search.
+    const date = todayIL();
+    const { starts } = hoursFor(dayInfo(date, catalog.data.weeklyHours || []), date);
+    if (!dayInfo(date, catalog.data.weeklyHours || []).open || !starts.length) return;
+    workies("search", { date, start: toTime(starts[0]), duration: 60, participants: 1 }).then((res) => {
+      if (!res.ok) return;
+      const rooms = (res.data.results || []).filter((r) => r.available === true && r.space.soldBy !== "day" && r.start)
+        .slice(0, 4).map((r) => ({ ...r, start: clock(r.start), end: clock(r.end), date }));
+      setNowFree({ title: `פנוי עכשיו · היום מ-${toTime(starts[0])}`, rooms });
+    });
+  }, [catalog.data, q]);
+
+  const show = (s) => { setScreen(s); window.scrollTo({ top: 0 }); };
+  const search = async () => {
+    const id = ++latest.current;
+    setLoading(true); setError(null);
+    const res = await workies("search", {
+      date: q.date, start: q.start, duration: toMin(q.end) - toMin(q.start), participants: Number(q.att) || 1,
+      type: q.types.length === 1 ? q.types[0] : undefined,
+    });
+    if (id !== latest.current) return;
+    setLoading(false);
+    if (!res.ok) return setError(errorOf(res));
+    setFound(res.data);
+    setSearched({ ...q });
+    show("results");
+  };
 
   const failed = content.error || catalog.error;
   if (failed) {
     return (
-      <AioShell>
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <p role="alert" className="text-destructive">{failed.message}</p>
-          <Button className="mt-4 h-12 rounded-xl px-8 text-base font-semibold" onClick={() => { content.refetch(); catalog.refetch(); }}>נסו שוב</Button>
-        </div>
-      </AioShell>
+      <MkShell>
+        <Card>
+          <p role="alert" style={{ color: "#9B2C20" }}>{failed.message}</p>
+          <button type="button" className="btn btn-p" onClick={() => { content.refetch(); catalog.refetch(); }}>נסו שוב</button>
+        </Card>
+      </MkShell>
     );
   }
-  if (!content.data || !catalog.data) {
-    return <AioShell><div className="flex flex-col items-center gap-3 py-20 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p>טוענים את החדרים והמשרדים…</p></div></AioShell>;
+  if (!content.data || !catalog.data || !q) {
+    return <MkShell><Card><p role="status">טוענים את החדרים והמשרדים…</p></Card></MkShell>;
   }
 
   const { texts, contact } = content.data;
-  const top = () => window.scrollTo({ top: 0 });
-  // The quote form opens over the screen it came from, which keeps what was filled in it.
-  const openQuote = (target) => { setQuote({ ...target, key: Date.now() }); top(); };
-  // From the full list: the space page opens with whatever the customer already chose, and its calendar for the rest.
-  const open = (space) => {
-    setBooking({ space, date: when.date || "", start: when.start || "", end: when.end || "", people: Number(when.people) || "" });
-    top();
+  const currency = catalog.data.currency;
+  const resultsStrip = (found?.results || []).filter((r) => r.space.bookingMode !== "quote" && r.available !== null)
+    .map((r) => ({ ...r, space: { ...(catalog.data.spaces || []).find((s) => s.spaceId === r.space.spaceId), ...r.space } }));
+  const catalogStrip = (catalog.data.spaces || []).filter((s) => s.bookingMode === "online").map((space) => ({ space, available: undefined }));
+  const openRoom = (space, date, start, end, people, fromResults) => {
+    setBooking({ chosen: { space, date, start: start || "", end: end || "", people }, strip: fromResults ? resultsStrip : catalogStrip, key: Date.now() });
+    show("checkout");
   };
-  // From the results: "Book" opens the space page with the time and people already chosen.
-  const choose = (c) => {
-    const people = Number(found.when.people) || 1;
-    if (c.kind !== "book") return openQuote({ space: c.space, date: c.date, people });
-    setBooking({ space: c.space, date: c.date, start: clock(c.start), end: clock(c.end), people });
-    top();
+  const openQuote = (space, date, people, from) => {
+    setQuote({ target: { space, date: date || q.date, people: people || q.att, type: q.types.length === 1 ? q.types[0] : "" }, from, key: Date.now() });
+    show("quote");
   };
-  const clear = () => { setWhen(BLANK); setFound(null); setError(null); };
+  const home = () => { setBooking(null); setQuote(null); show("search"); };
+
   return (
-    <AioShell contact={contact} texts={texts}>
-      {quote && <AioQuoteForm key={quote.key} target={quote} types={catalog.data.types} onBack={() => { setQuote(null); top(); }} />}
-      {booking && (
-        <div hidden={!!quote}>
-          <AioBookingFlow key={booking.space.spaceId} chosen={booking} texts={texts} currency={catalog.data.currency}
-            onBack={() => setBooking(null)} onQuote={(date, people) => openQuote({ space: booking.space, date, people })} />
+    <MkShell onHome={home} texts={texts}>
+      {screen === "search" && (
+        <>
+          <MkSearch catalog={catalog.data} value={q} onChange={setQ} onSubmit={search} nowFree={nowFree}
+            onOpenNow={(r) => openRoom(r.space, r.date, r.start, r.end, Math.min(Number(q.att) || 1, r.space.capacity || 80), false)} />
+          {loading && <p role="status" style={{ textAlign: "center", marginTop: "16px", color: "#6B7280" }}>בודקים זמינות…</p>}
+          {error && <p role="alert" style={{ maxWidth: "980px", margin: "16px auto 0", fontSize: "14px", color: "#9B2C20", background: "#FDF1EF", padding: "10px 14px", borderRadius: "10px" }}>{error.message}</p>}
+        </>
+      )}
+      {found && searched && (
+        <div hidden={screen !== "results"}>
+          <MkResults key={JSON.stringify(searched)} found={found} catalog={catalog.data} query={searched} texts={texts}
+            onChangeSearch={() => show("search")}
+            onBook={(r, start, end) => openRoom(r.space, searched.date, start, end, Number(searched.att) || 1, true)}
+            onQuote={(space) => openQuote(space, searched.date, searched.att, "results")} />
         </div>
       )}
-      {!booking && (
-        <div hidden={!!quote}>
-          <AioHero texts={texts} />
-          <AioSearchForm value={when} onChange={setWhen} spaceId={catalog.data.spaces?.find((s) => s.bookingMode === "online")?.spaceId}
-            texts={texts} busy={busy} error={error} onNow={now} onClear={clear} onQuoteDay={(date) => openQuote({ date, people: when.people })} />
-          {error && !FIELDS.includes(error.field) && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error.message}</p>}
-          {found
-            ? <AioResults key={found.nowOnly ? "now" : "search"} found={found} texts={texts} currency={catalog.data.currency} onChoose={choose}
-                onQuoteDay={() => openQuote({ date: found.day.date, people: found.when.people, type: when.type })} />
-            : busy === "search"
-              ? <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground"><Loader2 className="h-7 w-7 animate-spin text-primary" /><p>{texts.searchLoading}</p></div>
-              : <AioCatalog spaces={catalog.data.spaces || []} types={catalog.data.types || []} type={when.type} onType={(type) => setWhen((w) => ({ ...w, type }))} people={when.people} texts={texts} currency={catalog.data.currency}
-                  onOpen={open} onQuote={(space) => openQuote({ space, date: when.date, people: Number(when.people) || 1 })} />}
+      {booking && (screen === "checkout" || (screen === "quote" && quote?.from === "checkout")) && (
+        <div hidden={screen !== "checkout"}>
+          <MkCheckout key={booking.key} chosen={booking.chosen} strip={booking.strip} searched={searched} texts={texts} contact={contact} currency={currency}
+            onBack={() => show(found ? "results" : "search")}
+            onQuote={(space, date, people) => openQuote(space, date, people, "checkout")} />
         </div>
       )}
-    </AioShell>
+      {screen === "quote" && quote && (
+        <MkQuote key={quote.key} target={quote.target} types={catalog.data.types || []} onBack={() => show(quote.from || "search")} />
+      )}
+    </MkShell>
   );
 }
