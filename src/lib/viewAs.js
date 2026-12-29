@@ -12,16 +12,9 @@ let current = read();
 
 const realMe = base44.auth.me.bind(base44.auth);
 base44.auth.me = async (...args) => {
-  let signedIn = true;
-  try { signedIn = !!localStorage.getItem("base44_access_token"); } catch { /* storage is blocked: ask the server */ }
-  // A customer identified by code has no Base44 account. Staff always stay themselves.
-  if (hasDevice()) {
-    const account = signedIn ? await realMe(...args).catch((e) => (e.status === 401 ? null : Promise.reject(e))) : null;
-    if (!account || account.role === "user") {
-      const customer = await loadCustomer();
-      if (customer) return customer;
-    }
-  }
+  // Whoever identified with a customer's code is that customer until signing out of it, a team member included.
+  const customer = hasDevice() ? await loadCustomer() : null;
+  if (customer) return customer;
   const u = await realMe(...args);
   if (!current || !["admin", "manager"].includes(u?.role)) return u;
   if (current.guest) return { ...u, role: "user", internal_role: null, account_type: "guest", default_room_number: null };

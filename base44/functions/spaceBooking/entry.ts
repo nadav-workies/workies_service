@@ -345,8 +345,8 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const signedIn = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     const body = await req.json().catch(() => ({}));
-    // A customer comes with the key of an identified device. Staff always act as themselves.
-    const device = isStaff(signedIn) ? null : await getDevice(base44.asServiceRole, body.device_token);
+    // A customer comes with the key of an identified device, and acts only as that customer.
+    const device = await getDevice(base44.asServiceRole, body.device_token);
     const user = device ? deviceUser(device) : signedIn;
     if (!user) return fail(401, 'יש להזדהות כדי להמשיך', { code: 'IDENTIFY' });
     // Occasional customers have their own bookings area and never see the building calendar.

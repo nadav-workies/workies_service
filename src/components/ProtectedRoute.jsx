@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { loadCustomer, rememberPath } from '@/lib/customerSession';
+import { hasDevice, loadCustomer, rememberPath } from '@/lib/customerSession';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
@@ -23,7 +23,7 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   // An old customer account no longer opens the app. A new employee's onboarding track still does.
   const { pathname, search } = useLocation();
   const [customer, setCustomer] = useState(undefined);
-  const account = isAuthenticated && (user?.role !== 'user' || pathname.startsWith('/my-onboarding'));
+  const account = isAuthenticated && !hasDevice() && (user?.role !== 'user' || pathname.startsWith('/my-onboarding'));
   const ready = !isLoadingAuth && authChecked;
   useEffect(() => {
     if (ready && !account) loadCustomer().then((c) => setCustomer(c || null)).catch(() => setCustomer(null));

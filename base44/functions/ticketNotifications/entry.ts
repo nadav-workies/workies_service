@@ -313,7 +313,7 @@ Deno.serve(async (req) => {
   // feedback_token), so no service-role write can be driven by forged data.
   let user = null;
   try { user = await base44.auth.me(); } catch (_e) { user = null; }
-  const isManager = !!user && (user.role === 'admin' || user.role === 'manager');
+  const isManager = !!user && !reqBody.device_token && (user.role === 'admin' || user.role === 'manager');
 
   // Scheduled actions run from workflows as staff; nobody else may trigger the alert pipeline.
   if (ACTIONS_WITHOUT_TICKET.includes(action) && !ticket) {
@@ -322,7 +322,7 @@ Deno.serve(async (req) => {
   }
 
   // A customer without an account: only the 'opened' notice of their own company's ticket.
-  const device = user ? null : await getDevice(base44.asServiceRole, reqBody.device_token);
+  const device = await getDevice(base44.asServiceRole, reqBody.device_token);
   if (device && action !== 'ticket_created') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
   if (ticket) {
