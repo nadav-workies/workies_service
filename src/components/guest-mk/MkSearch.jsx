@@ -56,14 +56,14 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
   const today = todayIL();
   const spaceId = catalog.spaces?.find((s) => s.bookingMode === "online")?.spaceId;
   const [dpOpen, setDpOpen] = useState(false);
-  const [month, setMonth] = useState(value.date.slice(0, 7));
+  const [month, setMonth] = useState((value.date || today).slice(0, 7));
   const box = useRef(null);
   const cal = useMonthCalendar(spaceId, month);
-  const valueCal = useMonthCalendar(spaceId, value.date.slice(0, 7));
-  const day = dayInfo(value.date, catalog.weeklyHours, valueCal);
-  const { starts, last } = hoursFor(day, value.date);
+  const valueCal = useMonthCalendar(spaceId, (value.date || today).slice(0, 7));
+  const day = value.date ? dayInfo(value.date, catalog.weeklyHours, valueCal) : { open: true, byQuote: false };
+  const { starts, last } = value.date ? hoursFor(day, value.date) : { starts: [], last: 0 };
   const ends = [];
-  for (let m = toMin(value.start) + 60; m <= last; m += 60) ends.push(m);
+  if (value.start) for (let m = toMin(value.start) + 60; m <= last; m += 60) ends.push(m);
   const dur = durOf(value.start, value.end);
 
   useEffect(() => {
@@ -79,15 +79,12 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
   const pickDate = (date) => {
     const d = dayInfo(date, catalog.weeklyHours, cal);
     const h = hoursFor(d, date);
-    const length = Math.max(60, dur || 120);
-    const start = h.starts.includes(toMin(value.start)) ? toMin(value.start) : h.starts[0] ?? 600;
-    set({ date, start: toTime(start), end: toTime(Math.min(start + length, h.last)) });
+    // Date first, then hours: nothing is chosen for the customer. Hours already chosen stay only if they fit the new day.
+    const keep = value.start && h.starts.includes(toMin(value.start)) && (!value.end || toMin(value.end) <= h.last);
+    set({ date, start: keep ? value.start : "", end: keep ? value.end : "" });
     setDpOpen(false);
   };
-  const setStart = (m) => {
-    const length = Math.max(60, Math.round((dur || 60) / 60) * 60);
-    set({ start: toTime(m), end: toTime(Math.max(m + 60, Math.min(last, m + length))) });
-  };
+  const setStart = (m) => set({ start: toTime(m), end: value.end && toMin(value.end) > m && toMin(value.end) <= last ? value.end : "" });
 
   const [yy, mm] = month.split("-").map(Number);
   const firstDow = dowOf(`${month}-01`);
@@ -109,8 +106,8 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
   const types = (catalog.types || []).filter((t) => (catalog.spaces || []).some((s) => s.type === t.type));
   const isFriday = !day.open && day.byQuote;
   const closed = !day.open && !day.byQuote;
-  const disabled = closed || !value.start || !value.end || dur <= 0;
-  const summary = `${short(value.date)} · ${rng(value.start, value.end)} · ${durLabel(dur)} · ${value.att} משתתפים`;
+  const disabled = !value.date || closed || !value.start || !value.end || dur <= 0;
+  const summary = !value.date ? "בחרו תאריך, ואחר כך שעות" : !value.start || !value.end ? `${short(value.date)} · בחרו שעת התחלה וסיום` : `${short(value.date)} · ${rng(value.start, value.end)} · ${durLabel(dur)} · ${value.att} משתתפים`;
 
   return (
     <section aria-labelledby="h-search" style={{ display: "flex", flexDirection: "column", gap: "24px", maxWidth: "980px", margin: "24px auto 0" }}>
@@ -122,9 +119,9 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "16px", alignItems: "end" }}>
           <div className="field" style={{ position: "relative" }} ref={box}>
             <span id="lbl-date">תאריך</span>
-            <button type="button" className="inp num" aria-labelledby="lbl-date" aria-expanded={dpOpen} onClick={() => { setMonth(value.date.slice(0, 7)); setDpOpen(!dpOpen); }}
+            <button type="button" className="inp num" aria-labelledby="lbl-date" aria-expanded={dpOpen} onClick={() => { setMonth((value.date || today).slice(0, 7)); setDpOpen(!dpOpen); }}
               style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", cursor: "pointer", textAlign: "right" }}>
-              {`יום ${DOW[dowOf(value.date)]} · ${short(value.date)}${value.date === today ? " · היום" : ""}`}{calIcon}
+              <span style={{ color: value.date ? "#040308" : "#6B7280" }}>{value.date ? `יום ${DOW[dowOf(value.date)]} · ${short(value.date)}${value.date === today ? " · היום" : ""}` : "בחרו תאריך"}</span>{calIcon}
             </button>
             {dpOpen && (
               <div role="dialog" aria-label="בחירת תאריך" style={{ position: "absolute", top: "74px", right: 0, zIndex: 30, width: "320px", maxWidth: "calc(100vw - 48px)", background: "#fff", border: "1px solid #E6E6E1", borderRadius: "14px", boxShadow: "0 12px 32px rgba(4,3,8,.16)", padding: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -153,14 +150,16 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
             )}
           </div>
           <label className="field">שעת התחלה
-            <select className="inp num" value={toMin(value.start)} onChange={(e) => setStart(Number(e.target.value))}>
-              {!starts.includes(toMin(value.start)) && <option value={toMin(value.start)}>{value.start}</option>}
+            <select className="inp num" disabled={!value.date || !starts.length} value={value.start ? toMin(value.start) : ""} onChange={(e) => setStart(Number(e.target.value))}>
+              <option value="" disabled>{value.date ? "בחרו שעה" : "קודם בוחרים תאריך"}</option>
+              {value.start && !starts.includes(toMin(value.start)) && <option value={toMin(value.start)}>{value.start}</option>}
               {starts.map((m) => <option key={m} value={m}>{toTime(m)}</option>)}
             </select>
           </label>
           <label className="field">שעת סיום
-            <select className="inp num" value={toMin(value.end)} onChange={(e) => set({ end: toTime(Number(e.target.value)) })}>
-              {!ends.includes(toMin(value.end)) && <option value={toMin(value.end)}>{value.end}</option>}
+            <select className="inp num" disabled={!value.start} value={value.end ? toMin(value.end) : ""} onChange={(e) => set({ end: toTime(Number(e.target.value)) })}>
+              <option value="" disabled>{value.start ? "בחרו שעה" : "קודם שעת התחלה"}</option>
+              {value.end && !ends.includes(toMin(value.end)) && <option value={toMin(value.end)}>{value.end}</option>}
               {ends.map((m) => <option key={m} value={m}>{`${toTime(m)} (${durLabel(m - toMin(value.start))})`}</option>)}
             </select>
           </label>
