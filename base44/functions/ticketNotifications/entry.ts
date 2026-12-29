@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { getDevice } from '../../shared/customerDevice.ts';
 
 // ─── Template renderer ────────────────────────────────────────────
