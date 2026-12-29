@@ -523,8 +523,8 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               <strong className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{total != null ? money(total, currency) : "—"}</strong>
             </div>
             {contact?.phone
-              ? <a href={`tel:${contact.phone}`} style={{ fontSize: "13px" }}>שינוי או ביטול בטלפון לשירות · לא פחות מ-24 שעות לפני</a>
-              : <span style={{ fontSize: "13px", color: "#0F1B2D" }}>שינוי או ביטול בטלפון לשירות · לא פחות מ-24 שעות לפני</span>}
+              ? <a href={`tel:${contact.phone}`} style={{ fontSize: "13px" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</a>
+              : <span style={{ fontSize: "13px", color: "#0F1B2D" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</span>}
           </aside>
         )}
       </div>
