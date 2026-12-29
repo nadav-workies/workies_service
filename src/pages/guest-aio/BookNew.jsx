@@ -19,7 +19,8 @@ export default function BookNew() {
   const content = useContent();
   const catalog = useSpaces();
   const [q, setQ] = useState(null);
-  const [screen, setScreen] = useState("search");
+  // ?view=packages opens the package purchase directly, as from an office client who ran out of credits.
+  const [screen, setScreen] = useState(() => (new URLSearchParams(window.location.search).get("view") === "packages" ? "packages" : "search"));
   const [found, setFound] = useState(null);
   const [searched, setSearched] = useState(null);
   const [loading, setLoading] = useState(false);

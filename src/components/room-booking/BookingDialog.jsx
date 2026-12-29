@@ -4,6 +4,7 @@ import { useViewAs } from "@/lib/viewAs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ShortageNotice from "@/components/room-booking/ShortageNotice";
+import AioShortageNotice from "@/components/room-booking/AioShortageNotice";
 import { AIO_STALE, AIO_RETRY, FIELD, bookingApi, timeOptions, toMin, durationLabel, creditsLabel, longDayLabel, WEEKDAYS, parseYmd, addDays, timeRange, changeDeadline } from "@/lib/roomBooking";
 import CancelPolicyNotice from "@/components/room-booking/CancelPolicyNotice";
 import RoomGallery from "@/components/room-booking/RoomGallery";
@@ -27,7 +28,8 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [short, setShort] = useState(null);
-  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); setShort(null); idem.current = crypto.randomUUID(); };
+  const [aioShort, setAioShort] = useState(null);
+  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setError(""); setShort(null); setAioShort(null); idem.current = crypto.randomUUID(); };
 
   const spaces = data.spaces.filter((s) => (staff || (s.tenant_self_booking && s.booking_mode !== "quote_only")) && (!editing?.aio || s.aio));
   const space = data.spaces.find((s) => s.id === f.space_id);
@@ -57,6 +59,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
     if (!staff && !series && !editing && sameMonth) pay += ` · זמינים ${me.account.available} ← אחרי ${Math.round((me.account.available - credits) * 100) / 100}`;
     else if (!staff) pay += " · ינוכו מההקצאה של חודש המופע";
   } else if (account) pay = "ההזמנה תירשם לחיוב בחשבונית ללקוח";
+  let aioLow = false;
   if (viaAio) {
     // The cost comes from the rate AIO charges for this room.
     const aioCredits = validTime && space.aio_rate != null ? Math.round(hours * space.aio_rate * 100) / 100 : null;
@@ -66,7 +69,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
       aioCredits != null ? creditsLabel(aioCredits) : "העלות תחושב ב-AIO בעת האישור",
       avail != null && (aioCredits != null ? `זמינים ${avail} ← צפוי אחרי ${editing ? "השינוי" : "ההזמנה"}: ${Math.round((avail + (editing?.credits || 0) - aioCredits) * 100) / 100}` : `זמינים ${avail}`),
     ].filter(Boolean).join(" · ");
-    if (avail != null && aioCredits != null && avail + (editing?.credits || 0) - aioCredits < 0) pay += " · אין מספיק קרדיטים";
+    if (avail != null && aioCredits != null && avail + (editing?.credits || 0) - aioCredits < 0) { pay += " · אין מספיק קרדיטים"; aioLow = true; }
   }
   const deadline = !staff && !isDay && validTime ? changeDeadline(rules, f.date, f.start, data.today, data.now) : null;
 
@@ -104,6 +107,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
       onDone(res);
     } catch (err) {
       if (err.code === "INSUFFICIENT_CREDITS" && err.details) setShort(err.details);
+      else if (err.code === "INSUFFICIENT_CREDITS" && viaAio && !staff) setAioShort(err.message || "אין מספיק קרדיטים להזמנה הזו.");
       else setError(err.message);
       if (err.code && !AIO_RETRY.includes(err.code)) idem.current = crypto.randomUUID();
       if (AIO_STALE.includes(err.code)) { onStale?.(); day.refetch(); }
@@ -188,6 +192,7 @@ export default function BookingDialog({ draft, data, onClose, onDone, onBuy, onS
           {!checking && !unverified && clash && <p className="text-sm text-destructive font-medium" role="alert">חלק מהשעות שבחרתם כבר תפוסות בחדר הזה. בחרו שעות אחרות או חדר אחר.</p>}
           {error && <p className="text-sm text-destructive font-medium" role="alert">{error}</p>}
           {short && <ShortageNotice s={short} onBuy={() => onBuy(short)} />}
+          {viaAio && !staff && !editing && (aioShort || aioLow) && <AioShortageNotice message={aioShort} />}
           <Button type="submit" className="w-full h-12 text-base" disabled={saving || !validTime || policyDown || (dayClosed && !staff) || checking || unverified || clash}>
             {saving ? "שומר…" : editing ? "שמירת השינויים" : series ? `צור סדרה של ${f.count} הזמנות` : `צור הזמנה ב${space.name}`}
           </Button>
