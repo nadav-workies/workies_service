@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
 import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
-import MkPackages from "@/components/guest-mk/MkPackages";
+import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty } from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
 const LABELS = { room: "בחירת חדר ומועד", addons: "תוספות", details: "פרטי ההזמנה", summary: "סיכום ותשלום" };
@@ -34,6 +34,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
   const [coupon, setCoupon] = useState("");
   const [couponText, setCouponText] = useState("");
   const [couponOpen, setCouponOpen] = useState(false);
+  const [pkgPick, setPkgPick] = useState(null);
   const [form, setForm] = useState(() => ({ ...EMPTY, ...savedDetails() }));
   const [errs, setErrs] = useState({});
   const [accepted, setAccepted] = useState(false);
@@ -89,6 +90,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
     if (sending.current) return;
     sending.current = true;
     const body = bookBody(finish, params, title, form, info.data?.terms || []);
+    if (pkgNote) body.notes = [body.notes, pkgNote].filter(Boolean).join("\n");
     const key = JSON.stringify(body);
     if (attempt.current.key !== key) attempt.current = { key, id: crypto.randomUUID() };
     setBusy(finish); setError(null); setTaken(null);
@@ -128,6 +130,27 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
     { label: "לפני מע״מ", value: money(p.beforeVat, currency) },
     { label: `מע״מ ${Math.round((p.vatRate || 0.18) * 100)}%`, value: money(p.vat, currency) },
   ] : [];
+  // With a package picked, the booking is drawn from the package: the room line goes to zero and the package price is charged.
+  // AIO does not sell packages through the guest API yet, so such an order goes to the team with the package request in its notes.
+  const plan = packagesFor(space);
+  const units = byDay ? 1 : dur / 60;
+  const pkg = plan && pkgPick != null && p ? rowsOf(plan)[pkgPick] : null;
+  const roomLine = p?.lines?.find((l) => l.kind === "space") || p?.lines?.[0];
+  const otherLines = p ? p.lines.filter((l) => l !== roomLine && l.kind !== "discount") : [];
+  const vatRate = p?.vatRate || 0.18;
+  const pkgBefore = pkg ? pkg.total + otherLines.reduce((sum, l) => sum + (l.amount || 0), 0) : null;
+  const shown = pkg ? [
+    { label: pkgLabel(plan, pkg), value: money(pkg.total, currency) },
+    { label: `${roomLine?.label || space.name}: ${qty(units, plan)} מתוך החבילה`, value: money(0, currency) },
+    ...otherLines.map((l) => ({ label: l.label, value: money(l.amount, currency) })),
+    { label: "לפני מע״מ", value: money(pkgBefore, currency) },
+    { label: `מע״מ ${Math.round(vatRate * 100)}%`, value: money(pkgBefore * vatRate, currency) },
+  ] : lines;
+  const shownTotal = pkg ? Math.round(pkgBefore * (1 + vatRate) * 100) / 100 : total;
+  const left = pkg ? pkg.n - units : 0;
+  const toStaff = staffOnly || !!pkg;
+  const pkgNote = pkg ? `בקשה לרכישת ${pkgLabel(plan, pkg)} (${plain(pkg.total)} לפני מע״מ) ולניצול ${qty(units, plan)} ממנה להזמנה הזו. יתרה בחבילה: ${qty(left, plan)}. סה״כ לתשלום: ${plain(shownTotal)} כולל מע״מ.` : "";
+  const pickPkg = (i) => { setPkgPick(i); if (i != null) { setCoupon(""); setCouponText(""); setCouponOpen(false); } };
   const points = String(texts?.guestTermsPoints || "").split("\n").map((l) => l.trim()).filter(Boolean);
   const terms = info.data?.terms || [];
   const bind = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
@@ -434,17 +457,17 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                 <p role="note" style={{ fontSize: "14px", color: "#0F1B2D", background: "#EEF1F5", padding: "10px 14px", borderRadius: "10px" }}>{quote.payOnlineReason?.message || texts.complexOrderBanner}</p>
               )}
               <dl style={{ margin: 0, display: "flex", flexDirection: "column", gap: "10px", fontSize: "15px", opacity: price.isFetching ? 0.6 : 1 }}>
-                {lines.map((ln, i) => (
+                {shown.map((ln, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}><dt style={{ color: "#33373D" }}>{ln.label}</dt><dd className="num" style={{ margin: 0, color: "#040308" }}>{ln.value}</dd></div>
                 ))}
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", borderTop: "1px solid #E6E6E1", paddingTop: "12px" }}>
                   <dt style={{ fontWeight: 600, color: "#040308" }}>סה״כ לתשלום</dt>
-                  <dd className="num" style={{ margin: 0, font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{total != null ? money(total, currency) : "—"}</dd>
+                  <dd className="num" style={{ margin: 0, font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</dd>
                 </div>
               </dl>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                {!couponOpen && <button type="button" className="btn-t" style={{ alignSelf: "flex-start" }} onClick={() => setCouponOpen(true)}>יש לי קוד הנחה</button>}
-                {couponOpen && (
+                {!pkg && !couponOpen && <button type="button" className="btn-t" style={{ alignSelf: "flex-start" }} onClick={() => setCouponOpen(true)}>יש לי קוד הנחה</button>}
+                {!pkg && couponOpen && (
                   <>
                     <form onSubmit={(e) => { e.preventDefault(); setCoupon(couponText.trim()); }} style={{ display: "flex", gap: "8px", alignItems: "flex-end", flexWrap: "wrap" }}>
                       <label className="field" style={{ flex: "1 1 200px", maxWidth: "280px" }}>קוד הנחה<input className="inp" type="text" dir="ltr" value={couponText} onChange={(e) => setCouponText(e.target.value)} aria-describedby="coupon-msg" style={{ textAlign: "right" }} /></label>
@@ -456,12 +479,17 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   </>
                 )}
               </div>
-              <MkPackages space={space} currency={currency} contact={contact} />
+              <MkPackages plan={plan} currency={currency} pick={pkgPick} onPick={pickPkg} need={units} />
+              {pkg && (
+                <p role="note" className="num" style={{ fontSize: "14px", color: "#0F1B2D", background: "#EEF1F5", padding: "10px 14px", borderRadius: "10px" }}>
+                  {`נשארים לך בחבילה ${qty(left, plan)}, בתוקף לשנה. התשלום על חבילה עוד לא פתוח באתר: ההזמנה והבקשה לחבילה עוברות לצוות Workies, והצוות חוזר אליך עם קישור תשלום על הסכום הזה ופותח לך גישה לאזור האישי.`}
+                </p>
+              )}
               <div style={{ display: "flex", gap: "14px", alignItems: "flex-start", border: "1px solid #E6E6E1", borderRadius: "12px", padding: "16px", background: "#FCFCFA" }}>
                 <span aria-hidden="true" style={{ width: "40px", height: "40px", flex: "none", borderRadius: "10px", background: "#FFF4DC", display: "flex", alignItems: "center", justifyContent: "center" }}>{cardIcon}</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <strong style={{ color: "#040308" }}>{staffOnly ? "השלמה מול צוות Workies" : "תשלום בכרטיס אשראי"}</strong>
-                  <span className="num" style={{ fontSize: "14px" }}>{staffOnly ? "ההזמנה נשלחת לצוות, והם חוזרים אליך להשלמה ולתשלום." : "התשלום נעשה בדף התשלום המאובטח של Workies, שנפתח בלחיצה על הכפתור. החשבונית נשלחת למייל אחרי התשלום."}</span>
+                  <strong style={{ color: "#040308" }}>{toStaff ? "השלמה מול צוות Workies" : "תשלום בכרטיס אשראי"}</strong>
+                  <span className="num" style={{ fontSize: "14px" }}>{toStaff ? "ההזמנה נשלחת לצוות, והם חוזרים אליך להשלמה ולתשלום." : "התשלום נעשה בדף התשלום המאובטח של Workies, שנפתח בלחיצה על הכפתור. החשבונית נשלחת למייל אחרי התשלום."}</span>
                 </div>
               </div>
               <div id="terms" style={{ border: "1px solid #E6E6E1", borderRadius: "12px", padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -493,8 +521,8 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               {blocked && !taken && <p role="alert" style={{ fontSize: "14px", color: "#9B2C20", background: "#FDF1EF", padding: "10px 14px", borderRadius: "10px" }}>{quote.reason || "המועד הזה כבר לא פנוי."}</p>}
               <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
                 <button type="button" className="btn-back" onClick={prev}>{backLabel}</button>
-                <button type="button" className="btn btn-p num" style={{ minWidth: "240px" }} disabled={!accepted || !quote?.available || price.isFetching || !!busy} onClick={() => send(staffOnly ? "staff" : "pay")}>
-                  {busy === "pay" ? "פותחים את דף התשלום…" : busy === "staff" ? "שולחים לצוות…" : staffOnly ? "שליחה לצוות Workies ‹" : `לתשלום ${total != null ? money(total, currency) : ""} ‹`}
+                <button type="button" className="btn btn-p num" style={{ minWidth: "240px" }} disabled={!accepted || !quote?.available || price.isFetching || !!busy} onClick={() => send(toStaff ? "staff" : "pay")}>
+                  {busy === "pay" ? "פותחים את דף התשלום…" : busy === "staff" ? "שולחים לצוות…" : toStaff ? "שליחה לצוות Workies ‹" : `לתשלום ${shownTotal != null ? money(shownTotal, currency) : ""} ‹`}
                 </button>
               </div>
             </div>
@@ -515,14 +543,14 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               {title.trim() && <span>״{title.trim()}״</span>}
               {booker && <span style={{ color: "#6B7280" }}>מזמין/ה: {booker}</span>}
             </div>
-            {lines.length > 0 && (
+            {shown.length > 0 && (
               <div style={{ borderTop: "1px solid #E6E6E1", paddingTop: "12px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px" }}>
-                {lines.map((ln, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}><span>{ln.label}</span><span className="num" style={{ color: "#040308" }}>{ln.value}</span></div>)}
+                {shown.map((ln, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}><span>{ln.label}</span><span className="num" style={{ color: "#040308" }}>{ln.value}</span></div>)}
               </div>
             )}
             <div style={{ borderTop: "1px solid #E6E6E1", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span style={{ fontWeight: 600, color: "#040308" }}>סה״כ</span>
-              <strong className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{total != null ? money(total, currency) : "—"}</strong>
+              <strong className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</strong>
             </div>
             {contact?.phone
               ? <a href={`tel:${contact.phone}`} style={{ fontSize: "13px" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</a>
