@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
-import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf } from "@/components/guest-mk/mkUtil";
+import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng } from "@/components/guest-mk/mkUtil";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
 const LABELS = { room: "בחירת חדר ומועד", addons: "תוספות", details: "פרטי ההזמנה", summary: "סיכום ותשלום" };
@@ -68,7 +68,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
   const dur = byDay ? 0 : durOf(sel.start, sel.end);
   const hasSel = !!sel.date && (byDay || (sel.start && sel.end));
   const big = !hasSel ? "—" : byDay ? "יום שלם" : durLabel(dur);
-  const whenLine = hasSel ? `יום ${DOW[dowOf(sel.date)]} · ${short(sel.date)} · ${byDay ? `${space.dayHours?.from || "08:00"}–${space.dayHours?.to || "20:00"}` : `${sel.start}–${sel.end}`}` : "בחרו מועד ביומן";
+  const whenLine = hasSel ? `יום ${DOW[dowOf(sel.date)]} · ${short(sel.date)} · ${byDay ? `${rng(space.dayHours?.from || "08:00", space.dayHours?.to || "20:00")}` : `${rng(sel.start, sel.end)}`}` : "בחרו מועד ביומן";
   const priceLine = p ? plusVat(p.beforeVat, currency) : quote && !quote.available ? "" : price.isFetching ? "מחשבים…" : "";
   const blocked = !!quote && !quote.available;
   const total = p?.total;
@@ -247,7 +247,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   <h2 style={{ font: "600 16px 'Rubik', sans-serif", color: "#040308" }}>זמינות {space.name}</h2>
                   <div style={{ display: "flex", gap: "8px", marginInlineStart: "auto", alignItems: "center" }}>
                     <button type="button" className="btn btn-s" style={{ height: "36px", padding: "0 12px", fontSize: "14px" }} disabled={week <= weekStart(todayIL())} onClick={() => setWeek(addDays(week, -7))}>› שבוע קודם</button>
-                    <strong className="num" style={{ fontSize: "14px", color: "#040308" }}>{`${short(week)}–${short(addDays(week, 6))}.${addDays(week, 6).slice(0, 4)}`}</strong>
+                    <strong className="num" style={{ fontSize: "14px", color: "#040308" }}>{`${rng(short(week), short(addDays(week, 6)))}.${addDays(week, 6).slice(0, 4)}`}</strong>
                     <button type="button" className="btn btn-s" style={{ height: "36px", padding: "0 12px", fontSize: "14px" }} onClick={() => setWeek(addDays(week, 7))}>שבוע הבא ‹</button>
                   </div>
                 </div>
@@ -424,7 +424,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   <strong style={{ color: "#9B2C20" }}>המועד נתפס ברגעים האחרונים</strong>
                   <span style={{ fontSize: "14px", color: "#33373D" }}>{taken.loading ? "בודקים מועדים פנויים…" : taken.options.length ? "הפרטים שמילאת נשמרו. בחרו אחד מהמועדים הפנויים הקרובים ונמשיך מכאן:" : "הפרטים שמילאת נשמרו. בחרו מועד אחר ביומן."}</span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                    {taken.options.map((a) => <button key={a.start} type="button" className="chip num" onClick={() => pickSlot({ ...sel, start: clock(a.start), end: clock(a.end) })}>{clock(a.start)}–{clock(a.end)}</button>)}
+                    {taken.options.map((a) => <button key={a.start} type="button" className="chip num" onClick={() => pickSlot({ ...sel, start: clock(a.start), end: clock(a.end) })}>{rng(clock(a.start), clock(a.end))}</button>)}
                     {!taken.loading && <button type="button" className="chip" onClick={() => go("room")}>בחירה ביומן</button>}
                   </div>
                 </div>
@@ -508,7 +508,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
             <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px" }}>
               <strong style={{ fontSize: "16px", color: "#040308" }}>{space.name}</strong>
               {sel.date && <span className="num">{`${dayShort(sel.date)}.${sel.date.slice(0, 4)}`}</span>}
-              <span className="num">{byDay ? `יום שלם · ${space.dayHours?.from || "08:00"}–${space.dayHours?.to || "20:00"}` : `${sel.start}–${sel.end} · ${durLabel(dur)}`}</span>
+              <span className="num">{byDay ? `יום שלם · ${rng(space.dayHours?.from || "08:00", space.dayHours?.to || "20:00")}` : `${rng(sel.start, sel.end)} · ${durLabel(dur)}`}</span>
               <span className="num">{people} משתתפים</span>
               {title.trim() && <span>״{title.trim()}״</span>}
               {booker && <span style={{ color: "#6B7280" }}>מזמין/ה: {booker}</span>}
