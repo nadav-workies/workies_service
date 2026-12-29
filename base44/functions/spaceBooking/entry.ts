@@ -10,6 +10,7 @@ import {
   aioError, aioPhone, identifyStart, identifyVerify, endSession, getSession, withTenant,
   tenantState, tenantBookings, changeable, tenantCreate, tenantUpdate, tenantCancel,
 } from '../../shared/aioTenant.ts';
+import { getDevice, deviceUser } from '../../shared/customerDevice.ts';
 import { startLink, verifyLink, parseContact } from '../../shared/linkVerify.ts';
 
 // Room booking, managed locally until the AIO API is connected.
@@ -96,6 +97,12 @@ async function resolveMe(sr, user, rules) {
 }
 
 async function resolveMember(sr, user, rules) {
+  // An identified device belongs to the card AIO confirmed, so it needs no link request.
+  if (user.device) {
+    const tenant = user.device.tenant_id ? await sr.entities.RoomTenant.get(user.device.tenant_id).catch(notFound) : null;
+    const account = tenant ? await accountForTenant(sr, tenant, rules) : null;
+    return account && account.is_active !== false ? { kind: 'member', account } : { kind: 'none' };
+  }
   let member = (await sr.entities.BookingMember.filter({ user_id: user.id }, { limit: 1, sort: '-created_date' })).items[0];
   if (!member) {
     const tenant = await findTenant(sr, user.email);
@@ -336,12 +343,15 @@ async function alertStaff(base44, b) {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return fail(401, 'Unauthorized');
+    const signedIn = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    const body = await req.json().catch(() => ({}));
+    // A customer comes with the key of an identified device, and acts only as that customer.
+    const device = await getDevice(base44.asServiceRole, body.device_token);
+    const user = device ? deviceUser(device) : signedIn;
+    if (!user) return fail(401, 'יש להזדהות כדי להמשיך', { code: 'IDENTIFY' });
     // Occasional customers have their own bookings area and never see the building calendar.
     if (user.account_type === 'guest') return fail(403, 'היומן פתוח ללקוחות המשרדים בלבד');
     const sr = base44.asServiceRole;
-    const body = await req.json().catch(() => ({}));
     const action = body.action;
     const now = nowIL();
     const rules = await getRules(sr);
@@ -481,6 +491,9 @@ export default async function (req) {
     }
 
     // A link request is sent only after the customer is found in AIO and the emailed code is confirmed.
+    // A device identifies through the customer entrance, so the device and its AIO session always belong to the same customer.
+    if (user.device && ['aio_start', 'aio_verify', 'aio_end', 'link_start', 'link_verify'].includes(action)) return fail(403, 'ההזדהות נעשית במסך הכניסה');
+
     if (action === 'link_start' || action === 'link_verify') {
       if (preview) return fail(403, 'שיוך אינו זמין בתצוגת לקוח');
       if (staff || me.kind === 'member') return fail(400, 'החשבון כבר משויך');

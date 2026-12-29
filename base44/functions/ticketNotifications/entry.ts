@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { getDevice } from '../../shared/customerDevice.ts';
 
 // ─── Template renderer ────────────────────────────────────────────
 const escapeHtml = (s: any) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -29,6 +30,7 @@ function buildHtml(body) {
 // ─── Notification log ─────────────────────────────────────────────
 // The ticket creator's email, looked up server-side by id (never returned to the client).
 async function creatorEmail(base44, t) {
+  if (t?.contact_email) return t.contact_email;
   if (!t?.created_by_id) return '';
   const users = await base44.asServiceRole.entities.User.filter({ id: t.created_by_id }).catch(() => []);
   return users[0]?.email || '';
@@ -311,7 +313,7 @@ Deno.serve(async (req) => {
   // feedback_token), so no service-role write can be driven by forged data.
   let user = null;
   try { user = await base44.auth.me(); } catch (_e) { user = null; }
-  const isManager = !!user && (user.role === 'admin' || user.role === 'manager');
+  const isManager = !!user && !reqBody.device_token && (user.role === 'admin' || user.role === 'manager');
 
   // Scheduled actions run from workflows as staff; nobody else may trigger the alert pipeline.
   if (ACTIONS_WITHOUT_TICKET.includes(action) && !ticket) {
@@ -319,8 +321,12 @@ Deno.serve(async (req) => {
     if (!isManager) return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  // A customer without an account: only the 'opened' notice of their own company's ticket.
+  const device = await getDevice(base44.asServiceRole, reqBody.device_token);
+  if (device && action !== 'ticket_created') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
   if (ticket) {
-    if (!user) {
+    if (!user && !device) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
     if (!ticket.id) {
@@ -336,8 +342,13 @@ Deno.serve(async (req) => {
     if (!serverTicket) {
       return Response.json({ error: 'ticket not found' }, { status: 404 });
     }
-    if (!isManager && serverTicket.created_by_id !== user.id) {
+    const own = device ? serverTicket.customer_key === device.customer_key : serverTicket.created_by_id === user?.id;
+    if (!isManager && !own) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    // Sent once per ticket, so repeating the request never sends the emails again.
+    if (device && (await base44.asServiceRole.entities.NotificationLog.filter({ ticket_id: serverTicket.id })).length) {
+      return Response.json({ ok: true, action, already: true });
     }
     ticket = { ...ticket, ...serverTicket, creator_email: await creatorEmail(base44, serverTicket) };
   }
@@ -701,7 +712,7 @@ Deno.serve(async (req) => {
     const THREE_DAYS = 3 * 24 * 60 * 60 * 1000;
     let googleSent = 0;
     for (const t of allClosedTickets) {
-      if (!t.closed_at || t.google_review_request_sent || !t.created_by_id) continue;
+      if (!t.closed_at || t.google_review_request_sent || (!t.created_by_id && !t.contact_email)) continue;
       if (t.requires_manager_followup || t.google_review_blocked_reason) continue;
       const closedMs = new Date(t.closed_at).getTime();
       if (nowMs - closedMs < THREE_DAYS) continue;

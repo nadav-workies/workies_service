@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { myTickets } from "@/lib/customerTickets";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Ticket, AlertTriangle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ function UserDashboard({ user, onUserUpdated }) {
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['my-tickets', user?.id],
-    queryFn: () => base44.entities.ServiceTicket.filter({ created_by_id: user.id }, '-created_date', 50),
+    queryFn: () => myTickets(user, 50),
     enabled: !!user?.id,
   });
 

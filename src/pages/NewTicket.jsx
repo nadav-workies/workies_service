@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { openTicket } from "@/lib/customerTickets";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -120,7 +121,7 @@ export default function NewTicket() {
       const baseDesc = data.issue_description || data.ticket_type;
       const issueDesc = publicFaultType ? `${publicFaultType} - ${data.issue_description || ""}`.trim() : baseDesc;
 
-      const ticket = await base44.entities.ServiceTicket.create({
+      const ticket = await openTicket(user, {
         ...data,
         issue_description: issueDesc,
         public_area_label: publicAreaLabel,

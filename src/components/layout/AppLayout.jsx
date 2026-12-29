@@ -11,6 +11,7 @@ import GoogleReviewLink from "@/components/layout/GoogleReviewLink";
 import ViewAsPicker from "@/components/room-booking/ViewAsPicker";
 import PreviewBanner from "@/components/room-booking/PreviewBanner";
 import { useViewAs } from "@/lib/viewAs";
+import { logoutCustomer } from "@/lib/customerSession";
 import useBrandTheme from "@/lib/useBrandTheme";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,7 @@ export default function AppLayout() {
   // Occasional customers have their own area: only their room bookings, not the building's screens.
   if (user?.account_type === "guest") return <Navigate to="/my-bookings" replace />;
 
-  const handleLogout = () => base44.auth.logout("/login");
+  const handleLogout = () => (user?.device ? logoutCustomer() : base44.auth.logout("/login?staff=1"));
   const closeMobile = () => setMobileOpen(false);
 
   return (
@@ -119,9 +120,9 @@ export default function AppLayout() {
           <span>{editing ? "סידור התפריט" : "תפריט"}</span>
           <div className="flex items-center gap-1">
             {editing && <button onClick={reset} title="סדר ברירת מחדל" className="p-1 rounded hover:bg-sidebar-accent"><RotateCcw className="w-3.5 h-3.5" /></button>}
-            <button onClick={() => setEditing(!editing)} title="סידור התפריט" className={cn("flex items-center gap-1 px-1.5 py-1 rounded hover:bg-sidebar-accent", editing && "text-primary")}>
+            {!user?.device && <button onClick={() => setEditing(!editing)} title="סידור התפריט" className={cn("flex items-center gap-1 px-1.5 py-1 rounded hover:bg-sidebar-accent", editing && "text-primary")}>
               <ArrowUpDown className="w-3.5 h-3.5" />{editing ? "סיום" : "סידור"}
-            </button>
+            </button>}
           </div>
         </div>
         <nav className="flex-1 px-2 space-y-0.5 overflow-y-auto">
@@ -150,9 +151,9 @@ export default function AppLayout() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium truncate">{user.full_name}</p>
-                <p className="text-[10px] text-sidebar-foreground/50 truncate">{user.role}</p>
+                <p className="text-[10px] text-sidebar-foreground/50 truncate">{user.device ? [user.company, user.office && `משרד ${user.office}`].filter(Boolean).join(" · ") : user.role}</p>
               </div>
-              <button onClick={handleLogout} className="p-1.5 rounded hover:bg-sidebar-accent">
+              <button onClick={handleLogout} aria-label="יציאה" title="יציאה" className="p-1.5 rounded hover:bg-sidebar-accent">
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>

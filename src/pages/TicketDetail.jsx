@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { getTicket } from "@/lib/customerTickets";
+import { portal } from "@/lib/customerSession";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,12 +53,13 @@ export default function TicketDetail() {
 
   const { data: ticket, isLoading } = useQuery({
     queryKey: ['ticket', id],
-    queryFn: () => base44.entities.ServiceTicket.filter({ id }),
+    queryFn: () => getTicket(user, id),
+    enabled: !!user,
     select: d => d[0],
   });
 
   const isMgr = isManagerOrAdmin(user);
-  const isOwner = user && ticket && ticket.created_by_id === user.id;
+  const isOwner = user && ticket && (user.device || ticket.created_by_id === user.id);
   const canView = isMgr || isOwner;
 
   // Fetch current tenant data for the ticket's room
@@ -70,6 +73,8 @@ export default function TicketDetail() {
 
   const updateMutation = useMutation({
     mutationFn: ({ updates, historyEntry }) => {
+      // A customer identified by code can only add a note, and the server writes it.
+      if (user?.device) return portal('note', { id, text: historyEntry.note });
       const newHistory = [...(ticket.update_history || []), historyEntry].filter(Boolean);
       return base44.entities.ServiceTicket.update(id, { ...updates, update_history: newHistory });
     },
@@ -565,7 +570,7 @@ export default function TicketDetail() {
                 )}
 
                 {/* Google review — manager only */}
-                {isMgr && ticket.created_by_id && (
+                {isMgr && (ticket.created_by_id || ticket.contact_email) && (
                   <div className="pt-1 border-t">
                     {ticket.google_review_request_sent ? (
                       <p className="text-xs text-muted-foreground flex items-center gap-1">

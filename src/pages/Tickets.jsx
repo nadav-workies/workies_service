@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { myTickets } from "@/lib/customerTickets";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, Ticket } from "lucide-react";
@@ -54,7 +55,7 @@ export default function Tickets() {
       if (isManagerOrAdmin(user)) {
         return base44.entities.ServiceTicket.list('-created_date', 500);
       }
-      return base44.entities.ServiceTicket.filter({ created_by_id: user.id }, '-created_date', 200);
+      return myTickets(user, 200);
     },
     enabled: userLoaded && !!user,
   });

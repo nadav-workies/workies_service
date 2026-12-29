@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BadgeCheck, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { bookingApi } from "@/lib/roomBooking";
+import { hasDevice, logoutCustomer } from "@/lib/customerSession";
 import { cn } from "@/lib/utils";
 import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
@@ -14,6 +15,7 @@ export default function AioTenantCard({ tenant: t, onEnd }) {
   const c = t.credits;
   const end = async () => {
     setBusy(true);
+    if (hasDevice()) return logoutCustomer();
     try { await bookingApi("aio_end"); await onEnd(); } finally { setBusy(false); }
   };
 
