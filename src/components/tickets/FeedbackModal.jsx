@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
+import { portal } from '@/lib/customerSession';
 import { Loader2, Star } from 'lucide-react';
 
 export default function FeedbackModal({ ticket, user, open, onClose, onSubmitted }) {
@@ -15,6 +16,8 @@ export default function FeedbackModal({ ticket, user, open, onClose, onSubmitted
     if (!rating) return;
     setSaving(true);
     const now = new Date().toISOString();
+    if (user?.device) await portal('rate', { id: ticket.id, rating, comment });
+    else {
     await base44.entities.ServiceFeedback.create({
       ticket_id: ticket.id,
       ticket_number: ticket.ticket_number,
@@ -29,6 +32,7 @@ export default function FeedbackModal({ ticket, user, open, onClose, onSubmitted
       feedback_comment: comment,
       feedback_submitted_at: now,
     });
+    }
     setSaving(false);
     setDone(true);
     setTimeout(() => { onSubmitted?.(); onClose(); }, 1800);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { openTicket } from "@/lib/customerTickets";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export default function PrintingPackageForm({ user, onBack }) {
       { room_number: String(autoRoomNumber), matched_room: true },
       '-created_date', 10
     ),
-    enabled: !!autoRoomNumber,
+    enabled: !!autoRoomNumber && !user?.device,
     staleTime: 60000,
   });
 
@@ -60,11 +61,11 @@ export default function PrintingPackageForm({ user, onBack }) {
       const pkg = PRINTING_PACKAGES.find(p => p.id === selectedPackage);
       const openedAtDate = new Date();
       const ticketNumber = generateTicketNumber();
-      const customerName = tenant?.customer_name || user?.full_name || "";
+      const customerName = tenant?.customer_name || user?.company || user?.full_name || "";
       const roomNumber = resolvedRoomNumber;
       const roomCode = user?.room_code || tenant?.room_code || "";
       const roomLabel = resolvedRoomLabel || roomCode || roomNumber || "";
-      const phone = tenant?.phone || "";
+      const phone = tenant?.phone || user?.phone || "";
       const email = tenant?.email || user?.email || "";
 
       const initialStatus = "ממתין לטעינת חבילת הדפסה";
@@ -92,7 +93,7 @@ export default function PrintingPackageForm({ user, onBack }) {
 אופן חיוב: ${billingLabel}
 הערות לקוח: ${notes || "אין"}`;
 
-      const ticket = await base44.entities.ServiceTicket.create({
+      const ticket = await openTicket(user, {
         ticket_number: ticketNumber,
         ticket_type: "עדכון חבילת הדפסה",
         request_type: "printing_package_update",

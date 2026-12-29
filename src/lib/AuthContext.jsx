@@ -105,7 +105,10 @@ export const AuthProvider = ({ children }) => {
       setAuthChecked(true);
       
       // If user auth fails, it might be an expired token
-      if (error.status === 401 || error.status === 403) {
+      // An expired sign-in is dropped, and the page itself offers the right way in.
+      if (error.status === 401) {
+        try { localStorage.removeItem('base44_access_token'); localStorage.removeItem('token'); } catch { /* nothing stored */ }
+      } else if (error.status === 403) {
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'

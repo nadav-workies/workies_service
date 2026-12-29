@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { loadCustomer, rememberPath } from '@/lib/customerSession';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
@@ -10,13 +11,32 @@ const DefaultFallback = () => (
 );
 
 export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthenticatedElement }) {
-  const { isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth } = useAuth();
+  const { user, isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth } = useAuth();
 
   useEffect(() => {
     if (!authChecked && !isLoadingAuth) {
       checkUserAuth();
     }
   }, [authChecked, isLoadingAuth, checkUserAuth]);
+
+  // Two ways in: the team with a Base44 account, and customers identified by an AIO code.
+  // An old customer account no longer opens the app. A new employee's onboarding track still does.
+  const { pathname, search } = useLocation();
+  const [customer, setCustomer] = useState(undefined);
+  const account = isAuthenticated && (user?.role !== 'user' || pathname.startsWith('/my-onboarding'));
+  const ready = !isLoadingAuth && authChecked;
+  useEffect(() => {
+    if (ready && !account) loadCustomer().then((c) => setCustomer(c || null)).catch(() => setCustomer(null));
+  }, [ready, account]);
+  useEffect(() => {
+    if (ready && !account && customer === null && pathname !== '/') rememberPath(pathname === '/room-booking' ? '/' : pathname + search);
+  }, [ready, account, customer, pathname, search]);
+
+  if (ready && !account) {
+    if (customer) return <Outlet />;
+    if (customer === undefined) return fallback;
+    if (authError?.type !== 'user_not_registered') return unauthenticatedElement;
+  }
 
   if (isLoadingAuth || !authChecked) {
     return fallback;

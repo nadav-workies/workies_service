@@ -2,12 +2,13 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FIELD, bookingApi } from "@/lib/roomBooking";
+import { hasDevice, lastContact, portal, verifyCustomer } from "@/lib/customerSession";
 import BookingEmailsToggle from "@/components/room-booking/BookingEmailsToggle";
 
 // Identification against AIO by phone or email, then the code AIO emails. The start message is shown as AIO returns it.
 export default function AioIdentifyCard({ expired, onDone }) {
   const [step, setStep] = useState("contact");
-  const [contact, setContact] = useState("");
+  const [contact, setContact] = useState(hasDevice() ? lastContact() : "");
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -18,8 +19,13 @@ export default function AioIdentifyCard({ expired, onDone }) {
     setError("");
     try { await fn(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
-  const send = () => run(async () => { const res = await bookingApi("aio_start", { contact }); setMessage(res.message); setCode(""); setStep("code"); });
-  const verify = () => run(async () => { await bookingApi("aio_verify", { contact, code }); await onDone(); });
+  const send = () => run(async () => { const res = hasDevice() ? await portal("start", { contact }) : await bookingApi("aio_start", { contact }); setMessage(res.message); setCode(""); setStep("code"); });
+  const verify = () => run(async () => { 
+    // The customer may have changed with the new code, so the page starts fresh with the right one.
+    if (hasDevice()) { await verifyCustomer(contact.trim(), code); window.location.reload(); return; }
+    await bookingApi("aio_verify", { contact, code });
+    await onDone();
+   });
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 md:p-5 space-y-4" aria-label="הזדהות להזמנת חדרי ישיבות">

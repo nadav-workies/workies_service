@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { base44 } from "@/api/base44Client";
+import { hasDevice, loadCustomer } from "@/lib/customerSession";
 
 // Staff "view as customer" mode for the whole app. Kept for the browser tab only.
 // While it is on, every screen gets a regular customer's profile, so menus and pages show what that customer sees.
@@ -11,6 +12,16 @@ let current = read();
 
 const realMe = base44.auth.me.bind(base44.auth);
 base44.auth.me = async (...args) => {
+  let signedIn = true;
+  try { signedIn = !!localStorage.getItem("base44_access_token"); } catch { /* storage is blocked: ask the server */ }
+  // A customer identified by code has no Base44 account. Staff always stay themselves.
+  if (hasDevice()) {
+    const account = signedIn ? await realMe(...args).catch((e) => (e.status === 401 ? null : Promise.reject(e))) : null;
+    if (!account || account.role === "user") {
+      const customer = await loadCustomer();
+      if (customer) return customer;
+    }
+  }
   const u = await realMe(...args);
   if (!current || !["admin", "manager"].includes(u?.role)) return u;
   if (current.guest) return { ...u, role: "user", internal_role: null, account_type: "guest", default_room_number: null };
