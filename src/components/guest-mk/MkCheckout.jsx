@@ -399,7 +399,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               <h2 style={{ font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>פרטי ההזמנה</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", background: "#F3F6FA", borderRadius: "12px", padding: "12px 14px", fontSize: "14px", color: "#0F1B2D" }}>
                 <span>אין צורך בחשבון, בכניסה או בקוד. ממלאים את הפרטים, מאשרים ומשלמים. הפרטים משמשים לאישור ההזמנה ולחשבונית. אם כבר יש לך כרטיס לקוח אצלנו, נחבר אליו את ההזמנה בצד שלנו.</span>
-                <span style={{ color: "#33373D" }}>יש לך קרדיטים מחבילת שעות? אפשר להיכנס לאזור האישי מהכפתור למעלה, ולהזמין משם.</span>
+                <span style={{ color: "#33373D" }}>לקוחות Workies עם משרד אצלנו מזמינים מהאזור האישי, מהכפתור למעלה.</span>
                 <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }}>
                   <input type="checkbox" checked={form.remember} onChange={(e) => setForm({ ...form, remember: e.target.checked })} style={{ width: "18px", height: "18px", accentColor: "#0F1B2D" }} /> לזכור את הפרטים במכשיר הזה, כדי שבפעם הבאה הם יתמלאו לבד
                 </label>
