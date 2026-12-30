@@ -5,7 +5,7 @@ import MkResults from "@/components/guest-mk/MkResults";
 import MkCheckout from "@/components/guest-mk/MkCheckout";
 import MkQuote from "@/components/guest-mk/MkQuote";
 import MkCatalog from "@/components/guest-mk/MkCatalog";
-import { MkPackageTeaser, MkPackageBuy } from "@/components/guest-mk/MkPackages";
+import { MkPackageTeaser, MkPackageBuy, PACKAGES_ENABLED } from "@/components/guest-mk/MkPackages";
 import { workies, errorOf, useContent, useSpaces, todayIL, toMin, toTime, clock } from "@/lib/guestAio";
 
 // The search starts empty: no date, no hours. The customer picks the date first, then the hours.
@@ -20,7 +20,7 @@ export default function BookNew() {
   const catalog = useSpaces();
   const [q, setQ] = useState(null);
   // ?view=packages opens the package purchase directly, as from an office client who ran out of credits.
-  const [screen, setScreen] = useState(() => (new URLSearchParams(window.location.search).get("view") === "packages" ? "packages" : "search"));
+  const [screen, setScreen] = useState(() => (new URLSearchParams(window.location.search).get("view") === "packages" && PACKAGES_ENABLED ? "packages" : "search"));
   const [found, setFound] = useState(null);
   const [searched, setSearched] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -105,9 +105,9 @@ export default function BookNew() {
               onOpen={(space) => openRoom(space, q.date || "", "", "", Math.min(Number(q.att) || 1, space.capacity || 80), false)}
               onQuote={(space) => openQuote(space, q.date, q.att, "search")} />
           </div>
-          <div style={{ maxWidth: "980px", margin: "32px auto 0" }}>
+          {PACKAGES_ENABLED && <div style={{ maxWidth: "980px", margin: "32px auto 0" }}>
             <MkPackageTeaser currency={currency} onBuy={(type) => { setPkgType(type); show("packages"); }} />
-          </div>
+          </div>}
         </>
       )}
       {found && searched && (
@@ -125,7 +125,7 @@ export default function BookNew() {
             onQuote={(space, date, people) => openQuote(space, date, people, "checkout")} />
         </div>
       )}
-      {screen === "packages" && (
+      {screen === "packages" && PACKAGES_ENABLED && (
         <MkPackageBuy key={pkgType} type={pkgType} currency={currency} onBack={() => show("search")} />
       )}
       {screen === "quote" && quote && (
