@@ -60,3 +60,6 @@ export const termsPoints = (raw) => [
   ...String(raw || "").split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => !/ביטול|שינוי מועד|שינוי או|דחייה/.test(l)),
   ...CANCEL_POLICY,
 ];
+
+// The Workies logo, the same file the existing booking pages and emails use (white on black).
+export const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";

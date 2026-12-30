@@ -132,7 +132,7 @@ export default function MkWeekGrid({ days, space, sel, onSel }) {
                 );
               })}
               {!d.open && (
-                <span style={{ gridColumn: c + 2, gridRow: `2 / ${count + 2}`, display: "flex", alignItems: "center", justifyContent: "center", font: "600 12px 'Rubik', sans-serif", color: d.byQuote ? "#7A5300" : "#6B7280", zIndex: 2, pointerEvents: "none", textAlign: "center", padding: "0 4px" }}>
+                <span style={{ gridColumn: c + 2, gridRow: `2 / ${count + 2}`, display: "flex", alignItems: "center", justifyContent: "center", font: "600 12px 'Heebo', sans-serif", color: d.byQuote ? "#7A5300" : "#6B7280", zIndex: 2, pointerEvents: "none", textAlign: "center", padding: "0 4px" }}>
                   {d.byQuote ? "הצעת מחיר" : d.note || "סגור"}
                 </span>
               )}

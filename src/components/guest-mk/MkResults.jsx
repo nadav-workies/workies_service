@@ -12,7 +12,7 @@ const RANK = { avail: 0, quote: 1, busy: 2, cap: 3 };
 const CAPS = [["all", "הכול"], ["s", "עד 5"], ["m", "6–15"], ["l", "16 ומעלה"]];
 const capOk = (c, k) => k === "all" || !c || (k === "s" && c <= 5) || (k === "m" && c >= 6 && c <= 15) || (k === "l" && c >= 16);
 const box = { border: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "10px" };
-const legend = { font: "600 14px 'Rubik', sans-serif", color: "#040308", marginBottom: "8px" };
+const legend = { font: "600 14px 'Heebo', sans-serif", color: "#040308", marginBottom: "8px" };
 const opt = { display: "flex", alignItems: "center", gap: "10px", fontSize: "14px", cursor: "pointer", minHeight: "28px" };
 const tick = { width: "18px", height: "18px", accentColor: "#0F1B2D" };
 
@@ -42,7 +42,7 @@ export default function MkResults({ found, catalog, query, texts, onChangeSearch
   return (
     <section aria-labelledby="h-results" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       <div className="card" style={{ padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 20px" }}>
-        <h1 id="h-results" className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{title}</h1>
+        <h1 id="h-results" className="num" style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>{title}</h1>
         <button type="button" className="btn btn-s" onClick={onChangeSearch} style={{ marginInlineStart: "auto", height: "40px" }}>שינוי חיפוש</button>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
@@ -74,7 +74,7 @@ export default function MkResults({ found, catalog, query, texts, onChangeSearch
           </div>
           {!list.length && (
             <div className="card" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
-              <h2 style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>אין חדר פנוי במועד הזה</h2>
+              <h2 style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>אין חדר פנוי במועד הזה</h2>
               <p style={{ fontSize: "15px" }}>נסו מועד קרוב, הסירו סינון, או שלחו בקשת הצעת מחיר ונחזור אליכם.</p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <button type="button" className="btn btn-s" onClick={() => { setTypeF([]); setCapF("all"); setOnlyAvail(false); }}>ניקוי סינון</button>
@@ -103,13 +103,13 @@ function Card({ r, texts, currency, onBook, onQuote }) {
   return (
     <article className="card" aria-label={space.name} style={{ overflow: "hidden", display: "flex", flexDirection: "column", opacity: st === "cap" ? 0.75 : 1 }}>
       <div style={{ position: "relative", aspectRatio: "4 / 3", background: space.images?.[0] ? `center / cover no-repeat url("${space.images[0]}")` : bgOf(space.spaceId), display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {!space.images?.[0] && <span aria-hidden="true" style={{ font: "600 13px 'Rubik', sans-serif", color: "rgba(4,3,8,.45)", letterSpacing: "1px" }}>{space.name}</span>}
-        <span style={{ position: "absolute", top: "12px", right: "12px", height: "26px", padding: "0 10px", borderRadius: "999px", font: "600 12px/26px 'Rubik', sans-serif", background: b[1], color: b[2] }}>{b[0]}</span>
-        <span className="num" style={{ position: "absolute", bottom: "12px", left: "12px", height: "28px", padding: "0 10px", borderRadius: "8px", font: "600 13px/28px 'Rubik', sans-serif", background: "#0F1B2D", color: "#fff" }}>{unitPrice(space, currency)}</span>
+        {!space.images?.[0] && <span aria-hidden="true" style={{ font: "600 13px 'Heebo', sans-serif", color: "rgba(4,3,8,.45)", letterSpacing: "1px" }}>{space.name}</span>}
+        <span style={{ position: "absolute", top: "12px", right: "12px", height: "26px", padding: "0 10px", borderRadius: "999px", font: "600 12px/26px 'Heebo', sans-serif", background: b[1], color: b[2] }}>{b[0]}</span>
+        <span className="num" style={{ position: "absolute", bottom: "12px", left: "12px", height: "28px", padding: "0 10px", borderRadius: "8px", font: "600 13px/28px 'Heebo', sans-serif", background: "#0F1B2D", color: "#fff" }}>{unitPrice(space, currency)}</span>
       </div>
       <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: "10px", flex: 1 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <h2 style={{ font: "600 17px 'Rubik', sans-serif", color: "#040308" }}>{space.name}</h2>
+          <h2 style={{ font: "600 17px 'Heebo', sans-serif", color: "#040308" }}>{space.name}</h2>
           {(space.subtitle || space.typeLabel) && <p style={{ fontSize: "13px", color: "#6B7280" }}>{space.subtitle || space.typeLabel}</p>}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
@@ -133,7 +133,7 @@ function Card({ r, texts, currency, onBook, onQuote }) {
         {st === "quote" && <p style={{ fontSize: "13px", color: "#7A5300", background: "#FFF4DC", borderRadius: "10px", padding: "10px 12px" }}>{texts?.quoteOnlyPricing || "אירועים מתואמים מול הצוות. נחזור עם זמינות ומחיר."}</p>}
         {st === "avail" && r.price && (
           <div style={{ display: "flex", alignItems: "baseline", gap: "6px", flexWrap: "wrap" }}>
-            <strong className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{plusVat(r.price.beforeVat ?? r.price.total, currency)}</strong>
+            <strong className="num" style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>{plusVat(r.price.beforeVat ?? r.price.total, currency)}</strong>
             <span className="num" style={{ fontSize: "13px", color: "#6B7280" }}>{sub}</span>
           </div>
         )}

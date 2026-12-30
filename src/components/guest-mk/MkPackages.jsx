@@ -64,7 +64,7 @@ export default function MkPackages({ plan, currency, pick, onPick, need }) {
 export function MkPackageTeaser({ currency, onBuy }) {
   return (
     <section aria-labelledby="pkgs-h" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <h2 id="pkgs-h" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>חבילות</h2>
+      <h2 id="pkgs-h" style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>חבילות</h2>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "16px" }}>
         {Object.values(PLANS).map((plan) => {
           const rows = rowsOf(plan);
@@ -118,7 +118,7 @@ export function MkPackageBuy({ type, currency, onBack }) {
     return (
       <section style={{ maxWidth: "760px", margin: "0 auto" }}>
         <div className="card" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
-          <h1 style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>קיבלנו את הבקשה לחבילה</h1>
+          <h1 style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>קיבלנו את הבקשה לחבילה</h1>
           <p className="num" style={{ fontSize: "15px" }}>{pkgLabel(plan, r)} · {money(r.total, currency)} + מע״מ</p>
           {done.message && <p role="status" style={{ fontSize: "15px", whiteSpace: "pre-line" }}>{done.message}</p>}
           <button type="button" className="btn btn-s" onClick={onBack}>חזרה לחיפוש</button>
@@ -130,7 +130,7 @@ export function MkPackageBuy({ type, currency, onBack }) {
   return (
     <section aria-labelledby="h-pkg" style={{ maxWidth: "760px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "20px" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <h1 id="h-pkg" style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>רכישת חבילה</h1>
+        <h1 id="h-pkg" style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>רכישת חבילה</h1>
         <p style={{ fontSize: "15px", color: "#6B7280" }}>בוחרים חבילה ומשאירים פרטים. צוות Workies חוזר אליך להשלמת התשלום ופותח לך גישה לאזור האישי עם יתרת החבילה.</p>
       </div>
       <form className="card" onSubmit={(e) => { e.preventDefault(); send(); }} style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "18px" }}>

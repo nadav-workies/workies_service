@@ -56,7 +56,7 @@ export default function MkQuote({ target, types = [], onBack }) {
       <section style={{ maxWidth: "760px", margin: "0 auto" }}>
         <div className="card" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
           <span aria-hidden="true" style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#E3F4EA", display: "flex", alignItems: "center", justifyContent: "center" }}>{okIcon}</span>
-          <h1 style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>קיבלנו את הבקשה</h1>
+          <h1 style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>קיבלנו את הבקשה</h1>
           {done.message && <p role="status" style={{ fontSize: "15px", whiteSpace: "pre-line" }}>{done.message}</p>}
           <p style={{ fontSize: "13px", color: "#6B7280" }}>המועד לא משוריין עד שנאשר אותו איתך.</p>
           <button type="button" className="btn btn-s" onClick={onBack}>חזרה לחיפוש</button>
@@ -68,7 +68,7 @@ export default function MkQuote({ target, types = [], onBack }) {
   return (
     <section aria-labelledby="h-quote" style={{ maxWidth: "760px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "20px" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <h1 id="h-quote" style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>בקשת הצעת מחיר{space ? ` · ${space.name}` : ""}</h1>
+        <h1 id="h-quote" style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>בקשת הצעת מחיר{space ? ` · ${space.name}` : ""}</h1>
         <p style={{ fontSize: "15px", color: "#6B7280" }}>{`שלב ${step} מתוך 3 · ${LABELS[step - 1]} · בלי מחיר ובלי תשלום. הצוות חוזר אליך עם זמינות והצעה.`}</p>
       </div>
       <form className="card" onSubmit={(e) => { e.preventDefault(); next(); }} style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "18px" }}>

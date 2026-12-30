@@ -112,7 +112,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
   return (
     <section aria-labelledby="h-search" style={{ display: "flex", flexDirection: "column", gap: "24px", maxWidth: "980px", margin: "24px auto 0" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <h1 id="h-search" style={{ font: "600 32px/1.25 'Rubik', sans-serif", color: "#040308" }}>מה פנוי בוורקיז?</h1>
+        <h1 id="h-search" style={{ font: "600 32px/1.25 'Heebo', sans-serif", color: "#040308" }}>מה פנוי בוורקיז?</h1>
         <p style={{ fontSize: "15px", color: "#6B7280" }}>בוחרים מועד ומספר משתתפים, ורואים מיד אילו חדרים פנויים ובכמה.</p>
       </div>
       <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -127,7 +127,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
               <div role="dialog" aria-label="בחירת תאריך" style={{ position: "absolute", top: "74px", right: 0, zIndex: 30, width: "320px", maxWidth: "calc(100vw - 48px)", background: "#fff", border: "1px solid #E6E6E1", borderRadius: "14px", boxShadow: "0 12px 32px rgba(4,3,8,.16)", padding: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <button type="button" className="dp-nav" aria-label="החודש הקודם" disabled={month <= today.slice(0, 7)} onClick={() => shift(-1)}>›</button>
-                  <strong className="num" style={{ font: "600 16px 'Rubik', sans-serif", color: "#040308" }}>{MONTHS[mm - 1]} {yy}</strong>
+                  <strong className="num" style={{ font: "600 16px 'Heebo', sans-serif", color: "#040308" }}>{MONTHS[mm - 1]} {yy}</strong>
                   <button type="button" className="dp-nav" aria-label="החודש הבא" disabled={month >= maxDate.slice(0, 7)} onClick={() => shift(1)}>‹</button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px", textAlign: "center", fontSize: "12px", color: "#6B7280" }} aria-hidden="true">
@@ -166,7 +166,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
           <div className="field"><span id="lbl-att">משתתפים</span>
             <div role="group" aria-labelledby="lbl-att" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <button type="button" className="stp" aria-label="הפחתת משתתף" onClick={() => set({ att: Math.max(1, value.att - 1) })}>−</button>
-              <span className="num" aria-live="polite" style={{ minWidth: "36px", textAlign: "center", font: "600 18px 'Rubik', sans-serif", color: "#040308" }}>{value.att}</span>
+              <span className="num" aria-live="polite" style={{ minWidth: "36px", textAlign: "center", font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>{value.att}</span>
               <button type="button" className="stp" aria-label="הוספת משתתף" onClick={() => set({ att: Math.min(80, value.att + 1) })}>+</button>
             </div>
           </div>
@@ -199,7 +199,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
       {nowFree?.rooms?.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginTop: "8px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "6px 16px" }}>
-            <h2 className="num" style={{ font: "600 22px 'Rubik', sans-serif", color: "#040308" }}>{nowFree.title}</h2>
+            <h2 className="num" style={{ font: "600 22px 'Heebo', sans-serif", color: "#040308" }}>{nowFree.title}</h2>
             <span style={{ fontSize: "14px", color: "#6B7280" }}>לחיצה פותחת את החדר עם השעה כבר מסומנת</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px" }}>
@@ -207,7 +207,7 @@ export default function MkSearch({ catalog, value, onChange, onSubmit, nowFree, 
               <button key={r.space.spaceId} type="button" className="card" onClick={() => onOpenNow(r)} aria-label={`${r.space.name}, פנוי ${rng(r.start, r.end)}`}
                 style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", textAlign: "right", cursor: "pointer", border: "1px solid #E6E6E1", background: "#fff", font: "inherit" }}>
                 <div style={{ height: "150px", width: "100%", background: r.space.images?.[0] ? `center / cover no-repeat url("${r.space.images[0]}")` : bgOf(r.space.spaceId), position: "relative" }}>
-                  <span className="num" style={{ position: "absolute", top: "10px", right: "10px", background: "#E3F4EA", color: "#146C3B", font: "600 12px/24px 'Rubik', sans-serif", padding: "0 10px", borderRadius: "999px" }}>{`פנוי ${rng(r.start, r.end)}`}</span>
+                  <span className="num" style={{ position: "absolute", top: "10px", right: "10px", background: "#E3F4EA", color: "#146C3B", font: "600 12px/24px 'Heebo', sans-serif", padding: "0 10px", borderRadius: "999px" }}>{`פנוי ${rng(r.start, r.end)}`}</span>
                 </div>
                 <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: "4px" }}>
                   <strong style={{ color: "#040308", fontSize: "16px" }}>{r.space.name}</strong>

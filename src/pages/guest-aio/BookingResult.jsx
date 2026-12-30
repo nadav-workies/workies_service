@@ -73,7 +73,7 @@ export default function BookingResult() {
   if (!bookingId || query.error?.code === "NOT_FOUND") {
     return box(
       <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
-        <h1 style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>לא מצאנו את ההזמנה</h1>
+        <h1 style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>לא מצאנו את ההזמנה</h1>
         <Link to="/book-new" className="btn btn-p">הזמנה נוספת ‹</Link>
       </div>,
     );
@@ -111,7 +111,7 @@ export default function BookingResult() {
         <span aria-hidden="true" style={{ width: "48px", height: "48px", borderRadius: "50%", background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">{glyph}</svg>
         </span>
-        <h1 style={{ font: "600 32px 'Rubik', sans-serif", color: "#040308" }}>{v.title}</h1>
+        <h1 style={{ font: "600 32px 'Heebo', sans-serif", color: "#040308" }}>{v.title}</h1>
         <p className="num" style={{ fontSize: "15px" }}>{[booking.bookingNumber && `מספר הזמנה ${booking.bookingNumber}`, v.text].filter(Boolean).join(" · ")}</p>
         {booking.test && <span className="pill">הזמנת ניסיון</span>}
       </div>
@@ -133,7 +133,7 @@ export default function BookingResult() {
           <ol aria-label="מצב ההזמנה" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
             {track.map((t, i) => (
               <li key={t.label} style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "flex-start" }}>
-                <span aria-hidden="true" style={{ width: "28px", height: "28px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 13px 'Rubik', sans-serif", background: t.done ? "#146C3B" : t.current ? "#FFC55A" : "#ECECEA", color: t.done ? "#fff" : "#040308" }}>{t.done ? "✓" : i + 1}</span>
+                <span aria-hidden="true" style={{ width: "28px", height: "28px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 13px 'Heebo', sans-serif", background: t.done ? "#146C3B" : t.current ? "#FFC55A" : "#ECECEA", color: t.done ? "#fff" : "#040308" }}>{t.done ? "✓" : i + 1}</span>
                 <span style={{ fontSize: "13px", fontWeight: 600, color: "#040308" }}>{t.label}</span>
                 <span className="num" style={{ fontSize: "12px", color: "#6B7280" }}>{t.done ? "בוצע" : t.current ? "בבדיקה" : "ממתין"}</span>
               </li>

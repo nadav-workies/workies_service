@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
-import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy } from "@/components/guest-mk/mkUtil";
+import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy, LOGO } from "@/components/guest-mk/mkUtil";
 import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty } from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
@@ -170,7 +170,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
     <section aria-labelledby="h-checkout" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
         <button type="button" className="btn-t" onClick={onBack}>› חזרה לתוצאות</button>
-        <h1 id="h-checkout" style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308", marginInlineStart: "8px" }}>הזמנת {space.name}</h1>
+        <h1 id="h-checkout" style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308", marginInlineStart: "8px" }}>הזמנת {space.name}</h1>
       </div>
       <ol aria-label="שלבי ההזמנה" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, gap: "8px" }}>
         {steps.map((s, i) => (
@@ -197,7 +197,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               {list.length > 1 && (
                 <div className="card" style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
-                    <h2 className="num" style={{ font: "600 16px 'Rubik', sans-serif", color: "#040308" }}>{`חדרים שמתאימים ל-${people} משתתפים · ${idx + 1} מתוך ${list.length}`}</h2>
+                    <h2 className="num" style={{ font: "600 16px 'Heebo', sans-serif", color: "#040308" }}>{`חדרים שמתאימים ל-${people} משתתפים · ${idx + 1} מתוך ${list.length}`}</h2>
                     <div style={{ display: "flex", gap: "6px" }}>
                       <button type="button" className="btn btn-s" style={{ height: "36px", width: "36px", padding: 0 }} aria-label="החדר הקודם" onClick={() => switchRoom(list[(idx - 1 + list.length) % list.length].space.spaceId)}>›</button>
                       <button type="button" className="btn btn-s" style={{ height: "36px", width: "36px", padding: 0 }} aria-label="החדר הבא" onClick={() => switchRoom(list[(idx + 1) % list.length].space.spaceId)}>‹</button>
@@ -225,7 +225,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               <div className="card" style={{ overflow: "hidden", display: "flex", flexWrap: "wrap" }}>
                 <div style={{ flex: "3 1 420px", minWidth: 0, display: "flex", flexDirection: "column" }}>
                   <div style={{ position: "relative", height: "280px", background: images[img] ? `center / cover no-repeat url("${images[img]}")` : bgOf(spaceId), display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {!images.length && <span aria-hidden="true" className="num" style={{ font: "600 14px 'Rubik', sans-serif", color: "rgba(4,3,8,.45)" }}>{space.name}</span>}
+                    {!images.length && <span aria-hidden="true" className="num" style={{ font: "600 14px 'Heebo', sans-serif", color: "rgba(4,3,8,.45)" }}>{space.name}</span>}
                     {images.length > 1 && (
                       <>
                         <button type="button" aria-label="התמונה הקודמת" onClick={() => setImg((img - 1 + images.length) % images.length)} style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", width: "40px", height: "40px", borderRadius: "50%", border: "none", background: "rgba(255,255,255,.92)", cursor: "pointer", fontSize: "18px", color: "#040308" }}>›</button>
@@ -250,7 +250,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   </div>
                   <div className="num" aria-live="polite" style={{ border: "2px solid #FFC55A", background: "#FFF8E8", borderRadius: "12px", padding: "12px 14px", display: "flex", flexDirection: "column", gap: "2px" }}>
                     <span style={{ fontSize: "12px", color: "#7A5300" }}>נבחרו</span>
-                    <strong style={{ font: "600 24px 'Rubik', sans-serif", color: "#040308" }}>{big}</strong>
+                    <strong style={{ font: "600 24px 'Heebo', sans-serif", color: "#040308" }}>{big}</strong>
                     <span style={{ fontSize: "13px", color: "#33373D" }}>{whenLine}</span>
                     {priceLine && <span style={{ fontSize: "14px", fontWeight: 600, color: "#040308" }}>{priceLine}</span>}
                   </div>
@@ -269,7 +269,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
 
               <div className="card" style={{ overflow: "hidden" }}>
                 <div style={{ padding: "14px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px", borderBottom: "1px solid #F0F0EC" }}>
-                  <h2 style={{ font: "600 16px 'Rubik', sans-serif", color: "#040308" }}>זמינות {space.name}</h2>
+                  <h2 style={{ font: "600 16px 'Heebo', sans-serif", color: "#040308" }}>זמינות {space.name}</h2>
                   <div style={{ display: "flex", gap: "8px", marginInlineStart: "auto", alignItems: "center" }}>
                     <button type="button" className="btn btn-s" style={{ height: "36px", padding: "0 12px", fontSize: "14px" }} disabled={week <= weekStart(todayIL())} onClick={() => setWeek(addDays(week, -7))}>› שבוע קודם</button>
                     <strong className="num" style={{ fontSize: "14px", color: "#040308" }}>{`${rng(short(week), short(addDays(week, 6)))}.${addDays(week, 6).slice(0, 4)}`}</strong>
@@ -329,7 +329,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                   <div className="field"><span id="lbl-att2">משתתפים</span>
                     <div role="group" aria-labelledby="lbl-att2" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <button type="button" className="stp" aria-label="הפחתת משתתף" onClick={() => setPeople(Math.max(1, Number(people) - 1))}>−</button>
-                      <span className="num" aria-live="polite" style={{ minWidth: "36px", textAlign: "center", font: "600 18px 'Rubik', sans-serif", color: "#040308" }}>{people}</span>
+                      <span className="num" aria-live="polite" style={{ minWidth: "36px", textAlign: "center", font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>{people}</span>
                       <button type="button" className="stp" aria-label="הוספת משתתף" onClick={() => setPeople(Math.min(space.capacity || 80, Number(people) + 1))}>+</button>
                       {space.capacity ? <span className="num" style={{ fontSize: "13px", color: "#6B7280" }}>עד {space.capacity}</span> : null}
                     </div>
@@ -344,7 +344,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               <div role="region" aria-label="הבחירה שלך" style={{ position: "sticky", bottom: "12px", zIndex: 6, background: "#0F1B2D", color: "#fff", borderRadius: "16px", padding: "14px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 24px", boxShadow: "0 10px 30px rgba(4,3,8,.25)" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                   <span style={{ fontSize: "12px", color: "#C9D0DB" }}>ההזמנה שלך</span>
-                  <strong className="num" aria-live="polite" style={{ font: "600 22px 'Rubik', sans-serif", color: "#FFC55A" }}>{big}</strong>
+                  <strong className="num" aria-live="polite" style={{ font: "600 22px 'Heebo', sans-serif", color: "#FFC55A" }}>{big}</strong>
                 </div>
                 <div className="num" style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "14px" }}>
                   <span>{space.name} · {people} משתתפים</span>
@@ -360,7 +360,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
           {step === "addons" && (
             <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "20px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <h2 style={{ font: "600 18px 'Rubik', sans-serif", color: "#040308" }}>תוספות</h2>
+                <h2 style={{ font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>תוספות</h2>
                 <p style={{ fontSize: "14px", color: "#6B7280" }}>אפשר להוסיף עכשיו או לדלג. המחירים לפני מע״מ.</p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -396,7 +396,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
 
           {step === "details" && (
             <form className="card" onSubmit={(e) => { e.preventDefault(); if (validate()) { keepDetails(form); go("summary"); } }} noValidate style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "20px" }}>
-              <h2 style={{ font: "600 18px 'Rubik', sans-serif", color: "#040308" }}>פרטי ההזמנה</h2>
+              <h2 style={{ font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>פרטי ההזמנה</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", background: "#F3F6FA", borderRadius: "12px", padding: "12px 14px", fontSize: "14px", color: "#0F1B2D" }}>
                 <span>אין צורך בחשבון, בכניסה או בקוד. ממלאים את הפרטים, מאשרים ומשלמים. הפרטים משמשים לאישור ההזמנה ולחשבונית. אם כבר יש לך כרטיס לקוח אצלנו, נחבר אליו את ההזמנה בצד שלנו.</span>
                 <span style={{ color: "#33373D" }}>יש לך קרדיטים מחבילת שעות? אפשר להיכנס לאזור האישי מהכפתור למעלה, ולהזמין משם.</span>
@@ -443,7 +443,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
 
           {step === "summary" && (
             <div className="card" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "20px" }}>
-              <h2 style={{ font: "600 18px 'Rubik', sans-serif", color: "#040308" }}>סיכום ותשלום</h2>
+              <h2 style={{ font: "600 18px 'Heebo', sans-serif", color: "#040308" }}>סיכום ותשלום</h2>
               {taken && (
                 <div role="alert" style={{ ...alertBox, gap: "10px", padding: "14px 16px" }}>
                   <strong style={{ color: "#9B2C20" }}>המועד נתפס ברגעים האחרונים</strong>
@@ -463,7 +463,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
                 ))}
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", borderTop: "1px solid #E6E6E1", paddingTop: "12px" }}>
                   <dt style={{ fontWeight: 600, color: "#040308" }}>סה״כ לתשלום</dt>
-                  <dd className="num" style={{ margin: 0, font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</dd>
+                  <dd className="num" style={{ margin: 0, font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</dd>
                 </div>
               </dl>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -533,7 +533,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
         {step !== "room" && (
           <aside aria-label="סיכום ההזמנה" className="card" style={{ flex: "1 1 300px", maxWidth: "380px", padding: "20px", display: "flex", flexDirection: "column", gap: "14px", position: "sticky", top: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span aria-hidden="true" style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#0F1B2D", color: "#FFC55A", font: "700 16px 'Rubik', sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }}>W</span>
+              <img src={LOGO} alt="" aria-hidden="true" width="36" height="36" style={{ width: "36px", height: "36px", borderRadius: "8px", objectFit: "cover" }} />
               <strong style={{ fontSize: "15px", color: "#040308" }}>סיכום ההזמנה</strong>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px" }}>
@@ -551,7 +551,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
             )}
             <div style={{ borderTop: "1px solid #E6E6E1", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span style={{ fontWeight: 600, color: "#040308" }}>סה״כ</span>
-              <strong className="num" style={{ font: "600 20px 'Rubik', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</strong>
+              <strong className="num" style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</strong>
             </div>
             {contact?.phone
               ? <a href={`tel:${contact.phone}`} style={{ fontSize: "13px" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</a>

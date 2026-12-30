@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSpaces, useSpace, safeHtml } from "@/lib/guestAio";
-import { withPolicy } from "@/components/guest-mk/mkUtil";
+import { withPolicy, LOGO } from "@/components/guest-mk/mkUtil";
 import { ACCESSIBILITY_STATEMENT_URL } from "@/components/a11y/AccessibilityMenu";
 import "@/components/guest-mk/mk.css";
 
@@ -15,7 +15,7 @@ const userIcon = (
   </svg>
 );
 
-// The frame of the guest booking screens, as in the mockup: a dark header, the page, and a light footer.
+// The frame of the guest booking screens: a black header with the Workies logo, as on the Workies site and the service app, the page, and a light footer.
 export default function MkShell({ children, onHome, texts }) {
   const [open, setOpen] = useState(null);
   const catalog = useSpaces();
@@ -26,11 +26,10 @@ export default function MkShell({ children, onHome, texts }) {
   return (
     <div dir="rtl" className="mk">
       <a href="#main" className="mk-skip">דלגו לתוכן</a>
-      <header style={{ background: "#0F1B2D", color: "#fff" }}>
+      <header style={{ background: "#000", color: "#fff" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px", minHeight: "64px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px" }}>
           <button type="button" onClick={onHome} aria-label="Workies · דף הבית של ההזמנות" style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", padding: 0 }}>
-            <span style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#FFC55A", color: "#040308", font: "700 17px 'Rubik', sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }}>W</span>
-            <span style={{ font: "700 20px 'Rubik', sans-serif", color: "#fff", letterSpacing: "0.2px" }}>Workies</span>
+            <img src={LOGO} alt="Workies באר שבע" width="56" height="56" style={{ width: "56px", height: "56px", objectFit: "cover", display: "block" }} />
           </button>
           <nav aria-label="ניווט ראשי" style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
             <button type="button" className="nav nav-on" onClick={onHome} aria-current="page">הזמנת חדר</button>
@@ -50,7 +49,7 @@ export default function MkShell({ children, onHome, texts }) {
             <button key={t.termId} type="button" onClick={() => setOpen(t)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "#0F1B2D", textDecoration: "underline", fontSize: "13px" }}>{t.title}</button>
           ))}
           {access && <a href={access} target="_blank" rel="noreferrer">הצהרת נגישות</a>}
-          <span style={{ marginInlineStart: "auto" }}>Workies AIO</span>
+          <span style={{ marginInlineStart: "auto" }}>Workies באר שבע</span>
         </div>
       </footer>
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
