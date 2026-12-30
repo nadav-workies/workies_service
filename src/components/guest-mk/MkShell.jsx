@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSpaces, useSpace, safeHtml } from "@/lib/guestAio";
-import { withPolicy, LOGO } from "@/components/guest-mk/mkUtil";
+import { withPolicy, LOGO, servicePhone } from "@/components/guest-mk/mkUtil";
 import { ACCESSIBILITY_STATEMENT_URL } from "@/components/a11y/AccessibilityMenu";
 import "@/components/guest-mk/mk.css";
 
@@ -16,7 +16,7 @@ const userIcon = (
 );
 
 // The frame of the guest booking screens: a black header with the Workies logo, as on the Workies site and the service app, the page, and a light footer.
-export default function MkShell({ children, onHome, texts }) {
+export default function MkShell({ children, onHome, texts, contact }) {
   const [open, setOpen] = useState(null);
   const catalog = useSpaces();
   const info = useSpace(catalog.data?.spaces?.[0]?.spaceId);
@@ -52,7 +52,11 @@ export default function MkShell({ children, onHome, texts }) {
             <button key={t.termId} type="button" onClick={() => setOpen(t)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "#0F1B2D", textDecoration: "underline", fontSize: "13px" }}>{t.title}</button>
           ))}
           {access && <a href={access} target="_blank" rel="noreferrer">הצהרת נגישות</a>}
-          <span style={{ marginInlineStart: "auto" }}>Workies באר שבע</span>
+          <span style={{ marginInlineStart: "auto", display: "flex", flexWrap: "wrap", gap: "4px 14px", alignItems: "center" }}>
+            {servicePhone(contact) && <span>שירות לקוחות: <a href={`tel:${servicePhone(contact)}`} dir="ltr" style={{ color: "#0F1B2D" }}>{servicePhone(contact)}</a></span>}
+            {contact?.email && <a href={`mailto:${contact.email}`} dir="ltr" style={{ color: "#0F1B2D" }}>{contact.email}</a>}
+            <span>Workies באר שבע</span>
+          </span>
         </div>
       </footer>
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
