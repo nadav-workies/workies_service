@@ -1,0 +1,28 @@
+/* Additions of meeting 3 on top of ClaudeMarketing.css */
+.cmk.m3 .num{color:#7FE3EC}
+.cmk.m3 .tp{margin-top:36px;border-top:2px solid var(--teal)}
+.cmk.m3 .tp li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding-block:26px;border-bottom:1px solid var(--line)}
+.cmk.m3 .no{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--turq);font-size:calc(30px/var(--z));font-weight:800;line-height:1}
+.cmk.m3 .tp li>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:center}
+.cmk.m3 .tp h3{font-size:clamp(23px,2.6vw,31px)}
+.cmk.m3 .tp p{font-size:19px;line-height:1.5}
+.cmk.m3 .fl{background:linear-gradient(var(--teal),var(--teal2));color:#fff}
+.cmk.m3 .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:38px;margin-top:40px}
+.cmk.m3 .flow li{position:relative;background:var(--teal2);border:2px solid #2B6976;border-radius:22px;padding:22px 20px;min-height:132px;animation:cmk-m3 8s calc(var(--i)*1.6s) infinite}
+.cmk.m3 .flow .me{background:#fff;color:var(--teal);border-color:#fff}
+.cmk.m3 .flow small{display:block;font-size:16px;font-weight:700;color:#7FE3EC;margin-bottom:6px}
+.cmk.m3 .flow .me small{color:var(--deep)}
+.cmk.m3 .flow b{font-size:21px;line-height:1.3;font-weight:800}
+.cmk.m3 .flow li:not(:last-child)::after{content:"";position:absolute;top:50%;left:-26px;width:11px;height:11px;border:solid #7FE3EC;border-width:0 0 3px 3px;transform:translateY(-50%) rotate(45deg)}
+@keyframes cmk-m3{0%,24%,100%{box-shadow:0 0 0 0 rgba(127,227,236,0)}6%,16%{box-shadow:0 0 0 5px rgba(127,227,236,.75)}}
+.cmk.m3 .cta p{margin-top:10px;font-size:19px}
+@media(max-width:800px){
+.cmk.m3 .tp{margin-top:24px}
+.cmk.m3 .tp li{gap:16px;align-items:start;padding-block:22px}
+.cmk.m3 .no{width:46px;height:46px;font-size:calc(22px/var(--z))}
+.cmk.m3 .tp li>div{grid-template-columns:minmax(0,1fr);gap:6px}
+.cmk.m3 .tp p{font-size:17px}
+.cmk.m3 .flow{grid-template-columns:minmax(0,1fr);gap:30px;margin-top:28px}
+.cmk.m3 .flow li{min-height:0;padding:16px 20px}
+.cmk.m3 .flow li:not(:last-child)::after{top:auto;bottom:-20px;left:50%;transform:translateX(-50%) rotate(-45deg)}
+}

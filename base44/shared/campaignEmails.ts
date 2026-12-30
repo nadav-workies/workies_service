@@ -12,6 +12,8 @@ export const EMAIL_CAMPAIGNS = {
   claude_marketing: { entity: 'ClaudeMarketingLead', page_type: 'event', title: 'שיווק עם Claude', path: '/claude-marketing', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25, hourly_cap: 100,
     // The same workshop again. Opens only when Nadav presses the button in Hunter (shared/waitlist.ts), and only with min_waiting people for it.
     second: { event_date: '2026-12-28', event_time: '17:00–18:30', last_day: '2026-12-27', min_waiting: 10, template: 'ClaudeSecondDate' } },
+  // Meeting 3 (6.1.2027): one date, its own registrants, the same emails.
+  claude_marketing_3: { entity: 'ClaudeMeeting3Lead', page_type: 'event', title: 'שיווק עם Claude #3', path: '/claude-marketing-3', confirmation_template: 'ClaudeConfirmation', reminder_template: 'ClaudeReminder', waitlist_template: 'ClaudeWaitlist', capacity: 25, hourly_cap: 100 },
 };
 
 // slot 1 = the second date of a campaign that has one.

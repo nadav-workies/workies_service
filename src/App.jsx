@@ -68,6 +68,7 @@ const GuideShare = lazy(() => import('@/pages/GuideShare'));
 const BookingEmails = lazy(() => import('@/pages/BookingEmails'));
 import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
+const ClaudeMeeting3 = lazy(() => import('@/pages/ClaudeMeeting3'));
 
 
 const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/catalog'];
@@ -171,6 +172,7 @@ const AuthenticatedApp = () => {
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
       <Route path="/workies-ai" element={<WorkiesAI />} />
       <Route path="/claude-marketing" element={<ClaudeMarketing />} />
+      <Route path="/claude-marketing-3" element={<ClaudeMeeting3 />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
     </Suspense>

@@ -49,7 +49,7 @@ export default async function (req) {
         return Response.json(same ? { ok: true, slot: lead.slot || 0, waitlisted: !!lead.waitlisted, confirmation_sent: !!lead.confirmation_sent, calendar_saved: !!lead.calendar_saved, rsvp_status: lead.rsvp_status || '', registered_at: lead.created_date } : { ok: false });
       }
       if (body.action === 'calendar') {
-        if (body.campaign !== 'claude_marketing') return Response.json({ error: 'Unknown action' }, { status: 400 });
+        if (!def.capacity) return Response.json({ error: 'Unknown action' }, { status: 400 });
         if (!lead.calendar_saved) {
           await entity.update(lead.id, { calendar_saved: true, calendar_saved_at: new Date().toISOString() });
           await syncHunter(body.campaign, lead);
@@ -75,7 +75,7 @@ export default async function (req) {
         // A seat was given up while people are waiting: tell the team so they can approve the next one.
         if (def.capacity && body.choice === 'not_attending' && lead.rsvp_status !== 'not_attending' && !lead.waitlisted) {
           const { waiting } = (await waitlistState(base44, body.campaign)).of(lead.slot || 0);
-          if (waiting.length) await notifyNewLead(base44, 'שיווק עם Claude · התפנה מקום', { 'שם': lead.name, 'ביטל/ה הגעה': 'כן', 'הבא/ה ברשימת ההמתנה': waiting[0].name, 'טלפון': waiting[0].phone, 'ממתינים': String(waiting.length) }, ['nadav@selfiebiz.co.il']);
+          if (waiting.length) await notifyNewLead(base44, `${def.title} · התפנה מקום`, { 'שם': lead.name, 'ביטל/ה הגעה': 'כן', 'הבא/ה ברשימת ההמתנה': waiting[0].name, 'טלפון': waiting[0].phone, 'ממתינים': String(waiting.length) }, ['nadav@selfiebiz.co.il']);
         }
         return Response.json({ rsvp_status: body.choice });
       }
@@ -90,7 +90,7 @@ export default async function (req) {
         first_name: String(lead.name || '').trim().split(' ')[0],
         event_name: s.event_name, event_date: hebrewDate(s.event_date), event_time: s.event_time,
         event_location: s.event_location, rsvp_status: lead.rsvp_status || '',
-        calendar: body.campaign === 'claude_marketing' && !lead.waitlisted ? calendarOf(s) : null, waitlisted: !!lead.waitlisted, calendar_saved: !!lead.calendar_saved,
+        calendar: def.capacity && !lead.waitlisted ? calendarOf(s) : null, waitlisted: !!lead.waitlisted, calendar_saved: !!lead.calendar_saved,
       });
     }
 

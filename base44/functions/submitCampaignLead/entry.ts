@@ -19,7 +19,7 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
     const { campaign, name: rawName, phone: rawPhone } = body;
-    const entity = { office: 'DailyOfficeLead', podcast: 'PodcastLead', workies_ai: 'WorkiesAILead', hr_meetup: 'HRMeetupLead', claude_marketing: 'ClaudeMarketingLead', eventor: 'EventorLead' }[campaign];
+    const entity = { office: 'DailyOfficeLead', podcast: 'PodcastLead', workies_ai: 'WorkiesAILead', hr_meetup: 'HRMeetupLead', claude_marketing: 'ClaudeMarketingLead', claude_marketing_3: 'ClaudeMeeting3Lead', eventor: 'EventorLead' }[campaign];
     if (!entity) return Response.json({ error: 'קמפיין לא תקין' }, { status: 400 });
     if (!await campaignIsActive(base44, campaign)) return Response.json({ error: 'ההרשמה הסתיימה' }, { status: 400 });
     if (campaign === 'hr_meetup' && body.step === 'details') {
@@ -80,6 +80,26 @@ export default async function(req) {
       await db.ClaudeMarketingLead.update(lead.id, { hunter_synced: !!synced });
       // The second date no longer opens by itself. Nadav opens it from Hunter (workshopMove, action open_second).
       return Response.json({ success: true, token: lead.rsvp_token, waitlisted: lead.waitlisted, slot });
+    }
+    // Meeting 3: people from the earlier meetings register again, so it has its own list. One date, then a waiting list.
+    if (campaign === 'claude_marketing_3') {
+      if (!/^05\d{8}$/.test(phone.replace(/[\s-]/g, ''))) return Response.json({ error: 'מספר הטלפון לא תקין.' }, { status: 400 });
+      if (body.marketing_consent !== true) return Response.json({ error: 'צריך לאשר דיוור כדי להירשם.' }, { status: 400 });
+      const db = base44.asServiceRole.entities, leads = db.ClaudeMeeting3Lead;
+      const address = email.toLowerCase();
+      const { items: same } = await leads.filter({ email: address, status: { $ne: 'not_relevant' } }, { limit: 1 });
+      if (same.length) return Response.json({ success: true, already_registered: true, waitlisted: !!same[0].waitlisted });
+      const lead = await leads.create({ name, phone, email: address, status: 'new', rsvp_token: crypto.randomUUID(), marketing_consent: true, consent_at: new Date().toISOString(), calendar_saved: false, waitlisted: false, slot: 0 });
+      lead.waitlisted = await belongsInWaitlist(base44, campaign, lead);
+      if (lead.waitlisted) await leads.update(lead.id, { waitlisted: true });
+      await upsertContacts(db.MailContact, [{ email: address, name, phone }], { source: campaign, consent: 'subscribed' }).catch((e) => console.error('mail contact failed', e.message));
+      const [, , sent] = await Promise.all([
+        notifyNewLead(base44, lead.waitlisted ? 'שיווק עם Claude #3 · רשימת המתנה' : 'שיווק עם Claude #3', { 'שם': name, 'טלפון': phone, 'מייל': address, 'מועד': 'רביעי 6.1, 15:00', 'מצב': lead.waitlisted ? 'נכנס/ה לרשימת המתנה. כל המקומות תפוסים' : '' }, lead.waitlisted ? ['nadav@selfiebiz.co.il'] : []),
+        sendLeadWebhook(base44, campaign, { lead_id: lead.id, name, phone, email: address, waitlisted: lead.waitlisted }, body.sid),
+        confirm(base44, campaign, lead),
+      ]);
+      await leads.update(lead.id, { confirmation_sent: sent });
+      return Response.json({ success: true, token: lead.rsvp_token, waitlisted: lead.waitlisted });
     }
     if (campaign === 'workies_ai') {
       const business_name = String(body.business_name || '').trim().slice(0, 150);
