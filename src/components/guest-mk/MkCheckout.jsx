@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
-import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy, LOGO } from "@/components/guest-mk/mkUtil";
+import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy, LOGO, servicePhone } from "@/components/guest-mk/mkUtil";
 import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty, creditRate } from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
@@ -553,9 +553,10 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
               <span style={{ fontWeight: 600, color: "#040308" }}>סה״כ</span>
               <strong className="num" style={{ font: "600 20px 'Heebo', sans-serif", color: "#040308" }}>{shownTotal != null ? money(shownTotal, currency) : "—"}</strong>
             </div>
-            {contact?.phone
-              ? <a href={`tel:${contact.phone}`} style={{ fontSize: "13px" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</a>
-              : <span style={{ fontSize: "13px", color: "#0F1B2D" }}>ביטול או שינוי מועד בפנייה לצוות · עד 24 שעות לפני המועד</span>}
+            <span style={{ fontSize: "13px", color: "#0F1B2D" }}>
+              ביטול או שינוי מועד, עד 24 שעות לפני המועד: שירות לקוחות Workies
+              {servicePhone(contact) && <>, בטלפון <a href={`tel:${servicePhone(contact)}`} dir="ltr" style={{ whiteSpace: "nowrap" }}>{servicePhone(contact)}</a></>}
+            </span>
           </aside>
         )}
       </div>

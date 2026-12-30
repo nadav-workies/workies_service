@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import MkShell, { MEMBER_PATH } from "@/components/guest-mk/MkShell";
 import { workies, errorOf, useContent, useBooking, useNow, openPayment, clock, downloadIcs, wazeUrl, bookingIdFromUrl } from "@/lib/guestAio";
-import { dayShort, durLabel, durOf, money, rng } from "@/components/guest-mk/mkUtil";
+import { dayShort, durLabel, durOf, money, rng, servicePhone } from "@/components/guest-mk/mkUtil";
 
 // While the payment is being checked the booking is read again, for a limited time.
 const POLL = { processing: { every: 3000, until: 60_000 }, payment_opened: { every: 5000, until: 120_000 } };
@@ -173,8 +173,8 @@ export default function BookingResult() {
 
       {!closed && (
         <p style={{ fontSize: "13px", color: "#6B7280" }}>
-          ביטול או שינוי מועד, עד 24 שעות לפני המועד: בפנייה לצוות Workies בטלפון, במייל או בוואטסאפ
-          {contact?.phone && <> · <a href={`tel:${contact.phone}`} dir="ltr">{contact.phone}</a></>}
+          ביטול או שינוי מועד, עד 24 שעות לפני המועד: בפנייה לשירות הלקוחות של Workies בטלפון, במייל או בוואטסאפ
+          {servicePhone(contact) && <> · שירות לקוחות: <a href={`tel:${servicePhone(contact)}`} dir="ltr">{servicePhone(contact)}</a></>}
           {contact?.email && <> · <a href={`mailto:${contact.email}`} dir="ltr">{contact.email}</a></>}
         </p>
       )}
