@@ -29,7 +29,10 @@ export default function MkShell({ children, onHome, texts }) {
       <header style={{ background: "#000", color: "#fff" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px", minHeight: "64px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px" }}>
           <button type="button" onClick={onHome} aria-label="Workies · דף הבית של ההזמנות" style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", padding: 0 }}>
-            <img src={LOGO} alt="Workies באר שבע" width="56" height="56" style={{ width: "56px", height: "56px", objectFit: "cover", display: "block" }} />
+            {/* The logo file is a black square with the wordmark in its middle: only the wordmark is shown. */}
+            <span style={{ position: "relative", display: "block", width: "110px", height: "52px", overflow: "hidden" }}>
+              <img src={LOGO} alt="Workies באר שבע" width="140" height="140" style={{ position: "absolute", width: "140px", height: "140px", maxWidth: "none", top: "-52px", right: "-17px" }} />
+            </span>
           </button>
           <nav aria-label="ניווט ראשי" style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
             <button type="button" className="nav nav-on" onClick={onHome} aria-current="page">הזמנת חדר</button>
