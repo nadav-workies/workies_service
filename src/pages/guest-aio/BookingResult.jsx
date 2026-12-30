@@ -65,7 +65,7 @@ export default function BookingResult() {
   const { texts = {}, contact } = content.data || {};
   const home = () => navigate("/book-new");
   const box = (children) => (
-    <MkShell onHome={home} texts={texts}>
+    <MkShell onHome={home} texts={texts} contact={contact}>
       <section style={{ maxWidth: "720px", margin: "16px auto 0", display: "flex", flexDirection: "column", gap: "20px" }}>{children}</section>
     </MkShell>
   );
