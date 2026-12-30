@@ -9,9 +9,9 @@ export const PLANS = {
   meeting_room: { type: "meeting_room", name: "חבילת שעות לחדרי ישיבות", unit: "שעות", one: "שעה", per: "לשעה", base: 160, tiers: [[10, 1440], [20, 2720], [30, 3840], [40, 4800]] },
   daily_office: { type: "daily_office", name: "חבילת כניסות למשרד יומי", unit: "כניסות", one: "כניסה", per: "לכניסה", base: 425, tiers: [[10, 4000], [20, 7500], [30, 10500]] },
 };
-// Packages are hidden for the opening on 31.12: AIO does not sell them through the API yet (agent, 30.12).
+// guest-packages branch: packages are on here. In guest-aio (the opening on 31.12) they are off until AIO can sell them.
 // Set to true when AIO can charge for a package and load its credits.
-export const PACKAGES_ENABLED = false;
+export const PACKAGES_ENABLED = true;
 export const packagesFor = (space) => (PACKAGES_ENABLED && PLANS[space?.type]) || null;
 // Credits per booked hour, as AIO charges tenants: room 70 takes 1.5 credits an hour, the other meeting rooms one (agent, 30.12).
 export const creditRate = (space) => (space?.type === "meeting_room" && /(^|\D)70(\D|$)/.test(space?.name || "") ? 1.5 : 1);
