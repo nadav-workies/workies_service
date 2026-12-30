@@ -1,5 +1,5 @@
 /* Additions of meeting 3 on top of ClaudeMarketing.css */
-.cmk.m3 .num{color:#7FE3EC}
+.cmk.m3 .num{color:#7FE3EC;font-size:.62em}
 .cmk.m3 .tp{margin-top:36px;border-top:2px solid var(--teal)}
 .cmk.m3 .tp li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding-block:26px;border-bottom:1px solid var(--line)}
 .cmk.m3 .no{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--turq);font-size:calc(30px/var(--z));font-weight:800;line-height:1}
