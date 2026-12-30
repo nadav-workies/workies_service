@@ -87,13 +87,13 @@ export default function BookNew() {
     show("checkout");
   };
   const openQuote = (space, date, people, from) => {
-    setQuote({ target: { space, date: date || q.date, people: people || q.att, type: q.types.length === 1 ? q.types[0] : "" }, from, key: Date.now() });
+    setQuote({ target: { space, date: date || q.date, people: people || q.att, hours: q.start && q.end ? `${q.start}–${q.end}` : "", type: q.types.length === 1 ? q.types[0] : "" }, from, key: Date.now() });
     show("quote");
   };
   const home = () => { setBooking(null); setQuote(null); show("search"); };
 
   return (
-    <MkShell onHome={home} texts={texts}>
+    <MkShell onHome={home} texts={texts} contact={contact}>
       {screen === "search" && (
         <>
           <MkSearch catalog={catalog.data} value={q} onChange={setQ} onSubmit={search} nowFree={nowFree}
