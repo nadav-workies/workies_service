@@ -54,12 +54,16 @@ export const CANCEL_POLICY = [
 const CANCEL_HTML = `<ul>${CANCEL_POLICY.map((l) => `<li>${l}</li>`).join("")}</ul>`;
 const isCancel = (t) => t?.type === "cancellation" || /ביטול/.test(t?.title || "");
 // Terms documents from AIO, with the cancellation policy replaced by the approved text.
-export const withPolicy = (terms = []) => terms.map((t) => (isCancel(t) ? { ...t, html: CANCEL_HTML } : t));
-// The terms points from AIO without its lines about cancelling or changing, followed by the approved policy.
-export const termsPoints = (raw) => [
-  ...String(raw || "").split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => !/ביטול|שינוי מועד|שינוי או|דחייה/.test(l)),
-  ...CANCEL_POLICY,
-];
+// AIO's own text is shown when it already carries the approved policy (AIO switched on 30.12, test key included),
+// so the customer sees exactly what AIO records as accepted. The local copy only covers an old text.
+const isApproved = (text) => /10%/.test(String(text || ""));
+export const withPolicy = (terms = []) => terms.map((t) => (isCancel(t) && !isApproved(t.html) ? { ...t, html: CANCEL_HTML } : t));
+// The terms points as AIO sends them; only if they still hold the old cancellation text are those lines swapped for the approved policy.
+export const termsPoints = (raw) => {
+  const lines = String(raw || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (isApproved(raw) || !lines.length) return lines.length ? lines : CANCEL_POLICY;
+  return [...lines.filter((l) => !/ביטול|שינוי מועד|שינוי או|דחייה/.test(l)), ...CANCEL_POLICY];
+};
 
 // The Workies logo, the same file the existing booking pages and emails use (white on black).
 export const LOGO = "https://media.base44.com/images/public/6a1d5a36316988d9f113f88e/1c0d76342_1.png";

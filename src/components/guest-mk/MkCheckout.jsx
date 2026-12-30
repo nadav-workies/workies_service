@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { workies, errorOf, useSpace, usePrice, useCalendar, priceParams, bookBody, savedDetails, keepDetails, addDays, todayIL, clock, openPayment, safeHtml } from "@/lib/guestAio";
 import MkWeekGrid from "@/components/guest-mk/MkWeekGrid";
 import { DOW, dowOf, short, dayShort, durLabel, durOf, money, plusVat, unitPrice, bgOf, rng, termsPoints, withPolicy, LOGO } from "@/components/guest-mk/mkUtil";
-import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty } from "@/components/guest-mk/MkPackages";
+import MkPackages, { packagesFor, rowsOf, pkgLabel, plain, qty, creditRate } from "@/components/guest-mk/MkPackages";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", email: "", idNumber: "", business: false, businessName: "", address: "", companyId: "", noIsraeliId: false, notes: "", remember: false };
 const LABELS = { room: "בחירת חדר ומועד", addons: "תוספות", details: "פרטי ההזמנה", summary: "סיכום ותשלום" };
@@ -133,7 +133,7 @@ export default function MkCheckout({ chosen, strip, searched, texts, contact, cu
   // With a package picked, the booking is drawn from the package: the room line goes to zero and the package price is charged.
   // AIO does not sell packages through the guest API yet, so such an order goes to the team with the package request in its notes.
   const plan = packagesFor(space);
-  const units = byDay ? 1 : dur / 60;
+  const units = byDay ? 1 : (dur / 60) * creditRate(space);
   const pkg = plan && pkgPick != null && p ? rowsOf(plan)[pkgPick] : null;
   const roomLine = p?.lines?.find((l) => l.kind === "space") || p?.lines?.[0];
   const otherLines = p ? p.lines.filter((l) => l !== roomLine && l.kind !== "discount") : [];

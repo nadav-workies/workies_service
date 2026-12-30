@@ -10,6 +10,8 @@ export const PLANS = {
   daily_office: { type: "daily_office", name: "חבילת כניסות למשרד יומי", unit: "כניסות", one: "כניסה", per: "לכניסה", base: 425, tiers: [[10, 4000], [20, 7500], [30, 10500]] },
 };
 export const packagesFor = (space) => PLANS[space?.type] || null;
+// Credits per booked hour, as AIO charges tenants: room 70 takes 1.5 credits an hour, the other meeting rooms one (agent, 30.12).
+export const creditRate = (space) => (space?.type === "meeting_room" && /(^|\D)70(\D|$)/.test(space?.name || "") ? 1.5 : 1);
 export const rowsOf = (plan) => plan.tiers.map(([n, total]) => ({ n, total, each: total / n, off: Math.round((1 - total / n / plan.base) * 100) }));
 export const pkgLabel = (plan, r) => `${plan.name} · ${r.n} ${plan.unit}`;
 export const plain = (n) => `${Number(n).toLocaleString("he-IL", { maximumFractionDigits: 2 })} ₪`;
