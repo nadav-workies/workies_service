@@ -1,0 +1,24 @@
+/* Accessibility settings chosen by the visitor. Each one is a class on <html>, saved on this device only. */
+html.a11y-text-1 { font-size: 112.5%; }
+html.a11y-text-2 { font-size: 125%; }
+html.a11y-text-3 { font-size: 140%; }
+
+html.a11y-contrast { filter: contrast(1.4) saturate(1.15); }
+html.a11y-gray { filter: grayscale(1); }
+html.a11y-contrast.a11y-gray { filter: grayscale(1) contrast(1.4); }
+
+html.a11y-links a { text-decoration: underline !important; text-underline-offset: 3px; }
+html.a11y-links a, html.a11y-links button { outline: 2px dashed currentColor; outline-offset: 2px; }
+
+html.a11y-font, html.a11y-font * { font-family: Arial, "Segoe UI", Tahoma, sans-serif !important; letter-spacing: 0.02em; }
+html.a11y-spacing p, html.a11y-spacing li { line-height: 1.9 !important; }
+
+html.a11y-focus *:focus-visible { outline: 3px solid #1d4ed8 !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px #fff !important; }
+
+html.a11y-still *, html.a11y-still *::before, html.a11y-still *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+
+/* The menu itself is never filtered twice and keeps its size readable. */
+.a11y-skip { position: absolute; inset-inline-start: 0.5rem; top: -4rem; z-index: 1000; }
+.a11y-skip:focus { top: 0.5rem; }
