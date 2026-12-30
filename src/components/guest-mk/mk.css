@@ -76,4 +76,4 @@
 .mk .rc:hover{border-color:#A9A9A2}
 .mk .rc-on{border:2px solid #0F1B2D;padding:7px;background:#F7F9FC}
 .mk button:focus-visible,.mk a:focus-visible,.mk input:focus-visible,.mk select:focus-visible,.mk textarea:focus-visible{outline:3px solid #0F1B2D;outline-offset:2px}
-.mk button{font-family:inherit}.mk select.inp{appearance:auto}.mk .mk-skip{position:absolute;right:-9999px}.mk .mk-skip:focus{right:16px;top:8px;z-index:50;background:#FFC55A;color:#040308;padding:10px 14px;border-radius:10px}
+.mk button{font-family:inherit}.mk select.inp{appearance:auto}.mk .mk-skip{position:absolute;right:16px;top:8px;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.mk .mk-skip:focus{width:auto;height:auto;overflow:visible;clip-path:none;z-index:50;background:#FFC55A;color:#040308;padding:10px 14px;border-radius:10px}
