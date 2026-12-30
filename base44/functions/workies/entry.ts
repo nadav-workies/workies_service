@@ -1,6 +1,7 @@
 // workies: one server function for all guest-booking screens (AIO guest doc v1.0, chapter 3).
 // The key stays on the server. Screens never call Workies directly.
-// Reads only the AIO_TEST_API_KEY secret. It does not touch AIO_API_KEY, aio.ts or any table.
+// Reads the AIO_GUEST_API_KEY secret (the real guest key) and, while it is missing, AIO_TEST_API_KEY.
+// It does not touch AIO_API_KEY (the tenants' key), aio.ts or any table.
 // Calls only /api/ext/v1/guest paths, plus /api/ext/v1/ping for the connection check (chapter 7).
 import { secrets } from 'base44:runtime';
 
@@ -34,7 +35,7 @@ export default async function (req) {
     if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) {
       return Response.json(fail('BAD_REQUEST', 'פעולה לא מוכרת', false));
     }
-    const key = String(secrets.get('AIO_TEST_API_KEY') || '').trim();
+    const key = String(secrets.get('AIO_GUEST_API_KEY') || secrets.get('AIO_TEST_API_KEY') || '').trim();
     if (!key) return Response.json(fail('KEY_REVOKED', 'ההזמנה באינטרנט סגורה כרגע', false));
 
     const [method, path, body] = ACTIONS[action](params || {});
