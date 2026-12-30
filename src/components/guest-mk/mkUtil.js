@@ -41,6 +41,11 @@ export const bgOf = (id = "") => BG[[...id].reduce((a, c) => a + c.charCodeAt(0)
 
 // מדיניות הביטול לאורחים, כפי שאושרה מול AIO ב-28.12.2026 (הנוסח שהמנכ"ל בחר, דמי ביטול 10%).
 // מוצגת כאן במקום הנוסח ש-AIO מחזיר, עד ש-AIO יעדכן את עיקרי התקנון ואת מסמך מדיניות הביטול.
+// Customer-service phone for cancelling or changing a booking. AIO's contact phone comes first;
+// this fills in only when AIO sends none (left empty until the service-line number is confirmed).
+export const SERVICE_PHONE = "";
+export const servicePhone = (contact) => String(contact?.phone || SERVICE_PHONE || "").trim() || null;
+
 export const CANCEL_POLICY = [
   "ביטול הזמנה נעשה בפנייה לצוות Workies: בטלפון, במייל או בוואטסאפ.",
   "ביטול 24 שעות או יותר לפני המועד: החזר בניכוי דמי ביטול של 10% מסכום ההזמנה.",
