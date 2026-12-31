@@ -15,7 +15,7 @@ const ICON = {
 // What the customer is told and offered in each state. Only the server's status decides.
 function view(b, held, waitedOut) {
   switch (b.status) {
-    case "confirmed": return { icon: "ok", title: "ההזמנה אושרה", text: "האישור והחשבונית נשלחים למייל.", done: true };
+    case "confirmed": return { icon: "ok", title: "ההזמנה אושרה", text: "אישור ההזמנה נשלח למייל. חשבונית מס תישלח אליך במייל אוטומטית בשעה 15:25.", done: true };
     case "paid_review": return { icon: "ok", title: "התשלום התקבל · ממתינה לאישור", text: "כשהצוות מאשר, תקבלו מייל.", done: true };
     case "processing": return { icon: "wait", title: "בודקים את התשלום", text: waitedOut ? "האישור יגיע למייל. אין צורך לשלם שוב." : "זה לוקח כמה שניות, והמסך מתעדכן לבד." };
     case "payment_opened": return { icon: "wait", title: "שילמתם? אל תשלמו שוב", text: "האישור מגיע תוך דקה או שתיים, והמסך מתעדכן לבד.", pay: "עוד לא שילמתי, לתשלום", quiet: true, clock: held };
