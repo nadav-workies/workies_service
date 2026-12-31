@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import campaigns from '@/components/landing/campaigns';
 const ThankYou = lazy(() => import('@/pages/ThankYou'));
 import { Toaster } from "@/components/ui/toaster"
+import AccessibilityMenu from '@/components/a11y/AccessibilityMenu';
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
@@ -61,6 +62,9 @@ const RoomBooking = lazy(() => import('@/pages/RoomBooking'));
 const RoomBookingManage = lazy(() => import('@/pages/RoomBookingManage'));
 const BookSpace = lazy(() => import('@/pages/BookSpace'));
 const BookingStatus = lazy(() => import('@/pages/BookingStatus'));
+const BookNew = lazy(() => import('@/pages/guest-aio/BookNew'));
+const BookingResult = lazy(() => import('@/pages/guest-aio/BookingResult'));
+const Welcome = lazy(() => import('@/pages/guest-aio/Welcome'));
 const GuestArea = lazy(() => import('@/pages/GuestArea'));
 const Mfa = lazy(() => import('@/pages/Mfa'));
 const Guide = lazy(() => import('@/pages/Guide'));
@@ -71,7 +75,14 @@ const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
 const ClaudeMeeting3 = lazy(() => import('@/pages/ClaudeMeeting3'));
 
 
-const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/catalog'];
+// Someone who is not signed in and opens the service address lands on the entry page, not on a sign-in form.
+// Any other protected page still asks to sign in.
+const SignedOut = () => {
+  const { pathname } = useLocation();
+  return <Navigate to={pathname === '/' ? '/welcome' : '/login'} replace />;
+};
+
+const PUBLIC_ROUTES = ['/feedback', '/onboarding/access', '/referral-share', '/daily-office', '/podcast', '/workies-ai', '/hr-meetup', '/thank-you', '/unsubscribe', '/oauth/consent', '/rsvp', '/catering-order', '/workies-events', '/eventor-game', '/book', '/claude-marketing', '/catalog', '/welcome'];
 // '/book' also covers '/booking-emails', the public page behind the mute link in booking emails.
 
 const AuthenticatedApp = () => {
@@ -110,7 +121,7 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/mfa" element={<Mfa />} />
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route element={<ProtectedRoute unauthenticatedElement={<SignedOut />} />}>
         <Route path="/eventor-game/host" element={<EventorGameHost />} />
         <Route path="/my-bookings" element={<GuestArea />} />
         <Route element={<AppLayout />}>
@@ -167,6 +178,9 @@ const AuthenticatedApp = () => {
       <Route path="/catalog" element={<SpacesCatalog />} />
       <Route path="/eventor-game" element={<EventorGame />} />
       <Route path="/book" element={<BookSpace />} />
+      <Route path="/book-new" element={<BookNew />} />
+      <Route path="/booking" element={<BookingResult />} />
+      <Route path="/welcome" element={<Welcome />} />
       <Route path="/booking-emails" element={<BookingEmails />} />
       <Route path="/book/:token" element={<BookingStatus />} />
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
@@ -187,6 +201,7 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        <AccessibilityMenu />
       </QueryClientProvider>
     </AuthProvider>
   );
