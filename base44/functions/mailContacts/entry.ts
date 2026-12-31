@@ -7,6 +7,7 @@ const LEAD_SOURCES = {
   workies_ai: 'WorkiesAILead',
   hr_meetup: 'HRMeetupLead',
   claude_marketing: 'ClaudeMarketingLead',
+  claude_marketing_3: 'ClaudeMeeting3Lead',
   tenants: 'RoomTenant',
 };
 

@@ -72,6 +72,7 @@ const GuideShare = lazy(() => import('@/pages/GuideShare'));
 const BookingEmails = lazy(() => import('@/pages/BookingEmails'));
 import WorkiesAI from '@/pages/WorkiesAI';
 const ClaudeMarketing = lazy(() => import('@/pages/ClaudeMarketing'));
+const ClaudeMeeting3 = lazy(() => import('@/pages/ClaudeMeeting3'));
 
 
 // Someone who is not signed in and opens the service address lands on the entry page, not on a sign-in form.
@@ -185,6 +186,7 @@ const AuthenticatedApp = () => {
       {Object.values(campaigns).filter(c => c.thankYou).map(c => <Route key={c.thankYou} path={c.thankYou} element={<ThankYou />} />)}
       <Route path="/workies-ai" element={<WorkiesAI />} />
       <Route path="/claude-marketing" element={<ClaudeMarketing />} />
+      <Route path="/claude-marketing-3" element={<ClaudeMeeting3 />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
     </Suspense>
